@@ -1,0 +1,309 @@
+// Matches the indicators of a known campaign against this machine.
+//
+// A campaign is data, not code: a JSON file in feed/campaigns/ listing indicators that
+// researchers published. Each indicator has a `type` handled by one small function here.
+// Adding a new incident is therefore a matter of adding a file, which is what makes a
+// same-day check possible.
+
+import path from 'node:path';
+import { isFile, lstat, listDir, readText } from '../util/fs.mjs';
+import { sha256File } from '../util/hash.mjs';
+import { textFilesOf } from '../inventory/components.mjs';
+import { plural } from '../util/format.mjs';
+
+const LEVELS = ['note', 'warning', 'critical'];
+
+function expandAll(env, value) {
+  const list = Array.isArray(value) ? value : [value];
+  return list.map((p) => env.expand(p)).filter(Boolean);
+}
+
+/** Existing paths that match `p`, where any part of the path may contain `*`. */
+function globLast(p) {
+  const parts = path.normalize(p).split(path.sep);
+  let found = [parts[0] === '' ? path.sep : parts[0] + path.sep];
+  for (const part of parts.slice(1)) {
+    if (part === '') continue;
+    const next = [];
+    if (!part.includes('*')) {
+      for (const dir of found) next.push(path.join(dir, part));
+    } else {
+      const re = new RegExp(`^${part.split('*').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'i');
+      for (const dir of found) for (const e of listDir(dir, null)) if (re.test(e.name)) next.push(path.join(dir, e.name));
+    }
+    found = next;
+    if (found.length === 0 || found.length > 5000) break;
+  }
+  return found.filter((f) => lstat(f));
+}
+
+/** The text files that make up an inventory item: its own file, or the files of its folder. */
+function filesOf(item) {
+  if (Array.isArray(item._entries)) return textFilesOf(item._entries, 400).map((e) => e.abs);
+  return isFile(item.path) ? [item.path] : [];
+}
+
+function describe(item, env) {
+  const where = item.via ? ` (from plugin ${item.via})` : item.project ? ` (project ${env.display(item.project)})` : '';
+  return `${item.kind} "${item.name}"${where}`;
+}
+
+// Lower-cased file texts, kept for the length of one run so that several indicators can
+// search the same files without reading them again.
+const textCaches = new WeakMap();
+function lowerText(ctx, file) {
+  let cache = textCaches.get(ctx.inventory);
+  if (!cache) textCaches.set(ctx.inventory, (cache = new Map()));
+  if (!cache.has(file)) cache.set(file, (readText(file, null, 1024 * 1024) ?? '').toLowerCase());
+  return cache.get(file);
+}
+
+/**
+ * One function per indicator type. Each receives the indicator, the context, and `out`
+ * with arrays to push to: findings, coverage (what was examined), limits (what was not).
+ */
+const MATCHERS = {
+  /**
+   * A specific build of an editor extension.
+   * { type, extensionId, versions:[…], editors?:[…], level, meaning }
+   * `editors` limits the match to the editors whose marketplace carried the build.
+   */
+  'extension-version'(ind, ctx, out) {
+    const { inventory: inv, env } = ctx;
+    const id = String(ind.extensionId).toLowerCase();
+    const versions = new Set(ind.versions ?? []);
+    const editors = ind.editors ? new Set(ind.editors) : null;
+    const traces = (inv.extensionTraces ?? []).filter((t) => t.id === id);
+    const scoped = editors ? traces.filter((t) => editors.has(t.editor)) : traces;
+    const editorNames = (inv.editors ?? []).filter((e) => e.found && (!editors || editors.has(e.id))).map((e) => e.name);
+    out.coverage.push(editorNames.length ? `extensions of ${editorNames.join(', ')}` : 'no affected editor is installed');
+    // One finding per editor and version, described by the strongest trace of it.
+    const strength = ['folder', 'removal list', 'installed list'];
+    const groups = new Map();
+    for (const t of scoped) {
+      if (!versions.has(t.version)) continue;
+      const key = `${t.editor}|${t.version}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
+    }
+    for (const traces of groups.values()) {
+      traces.sort((a, b) => strength.indexOf(a.where) - strength.indexOf(b.where));
+      const t = traces[0];
+      const editor = (inv.editors ?? []).find((e) => e.id === t.editor)?.name ?? t.editor;
+      const how =
+        t.where === 'folder'
+          ? `is installed in ${editor}`
+          : t.where === 'removal list'
+            ? `was installed in ${editor} and is waiting to be deleted`
+            : `is in ${editor}'s list of installed extensions, though its folder is gone`;
+      const installedAt = traces.map((x) => x.installedAt).find(Boolean);
+      out.findings.push({
+        level: ind.level ?? 'warning',
+        title: `${ind.extensionId} ${t.version} ${how}`,
+        location: t.path,
+        detail: ind.meaning,
+        evidence: installedAt ? [`installed ${installedAt}`] : [],
+      });
+    }
+    // The same version number in an editor whose marketplace was not affected is worth saying, without alarm.
+    if (editors) {
+      for (const t of traces) {
+        if (editors.has(t.editor) || !versions.has(t.version) || t.where !== 'folder') continue;
+        const editor = (inv.editors ?? []).find((e) => e.id === t.editor)?.name ?? t.editor;
+        out.notes.push(ind.elsewhere ? `${ind.extensionId} ${t.version} is installed in ${editor}. ${ind.elsewhere}` : `${ind.extensionId} ${t.version} is installed in ${editor}, which the reports do not name as affected.`);
+      }
+    }
+  },
+
+  /** A file or folder the attack leaves behind. { type, paths:[…], level, meaning } */
+  'path-exists'(ind, ctx, out) {
+    const candidates = expandAll(ctx.env, ind.paths ?? ind.path);
+    out.coverage.push(ind.covers ?? plural(candidates.length, 'known file location'));
+    for (const p of candidates) {
+      for (const hit of globLast(p)) {
+        out.findings.push({ level: ind.level ?? 'critical', title: `Found ${ctx.env.display(hit)}`, location: hit, detail: ind.meaning, evidence: [] });
+      }
+    }
+  },
+
+  /** A known string inside a specific file. { type, paths:[…], needles:[…], level, meaning } */
+  'file-contains'(ind, ctx, out) {
+    const needles = (ind.needles ?? []).map((n) => String(n));
+    if (ind.covers) out.coverage.push(ind.covers);
+    for (const p of expandAll(ctx.env, ind.paths ?? ind.path)) {
+      for (const file of globLast(p)) {
+        if (!isFile(file)) continue;
+        const text = readText(file, ctx.inventory.issues, 8 * 1024 * 1024);
+        if (text === null) continue;
+        if (!ind.covers) out.coverage.push(ctx.env.display(file));
+        // Windows tools sometimes save text as UTF-16; dropping the NUL bytes makes plain text searchable either way.
+        const lower = text.replace(/\0/g, '').toLowerCase();
+        // `unless`: strings whose presence means a stronger indicator already covers this file.
+        if ((ind.unless ?? []).some((u) => lower.includes(String(u).toLowerCase()))) continue;
+        for (const n of needles) {
+          if (!lower.includes(n.toLowerCase())) continue;
+          out.findings.push({ level: ind.level ?? 'critical', title: `${ctx.env.display(file)} contains a known indicator`, location: file, detail: ind.meaning, evidence: [`matched: ${ind.label ? (ind.showMatch ? `${ind.label}: ${shorten(n)}` : ind.label) : shorten(n)}`] });
+          break; // one finding per file is enough
+        }
+      }
+    }
+  },
+
+  /**
+   * A known string anywhere in the files of installed items.
+   * { type, in:[kinds], needles:[…], level, meaning }
+   */
+  'content-contains'(ind, ctx, out) {
+    const kinds = ind.in ?? ['skill', 'plugin', 'hook', 'mcp-server', 'instructions', 'command', 'subagent', 'settings-file'];
+    const needles = (ind.needles ?? []).map((n) => String(n).toLowerCase());
+    const items = ctx.inventory.items.filter((i) => kinds.includes(i.kind));
+    let files = 0;
+    const reported = new Set();
+    for (const item of items) {
+      for (const file of filesOf(item)) {
+        files += 1;
+        const lower = lowerText(ctx, file);
+        if (!lower) continue;
+        for (const n of needles) {
+          if (!lower.includes(n)) continue;
+          const key = `${file}|${n}`;
+          if (reported.has(key)) continue;
+          reported.add(key);
+          out.findings.push({
+            level: ind.level ?? 'critical',
+            title: `Known indicator in ${describe(item, ctx.env)}`,
+            location: file,
+            detail: ind.meaning,
+            evidence: [`matched: ${ind.label ?? shorten(n)}`],
+          });
+        }
+      }
+    }
+    out.coverage.push(`${plural(files, 'file')} of ${plural(items.length, 'installed item')}`);
+  },
+
+  /** A file with a known hash inside installed items. { type, in:[kinds], sha256:[…], level, meaning } */
+  'file-sha256'(ind, ctx, out) {
+    const kinds = ind.in ?? ['skill', 'plugin', 'extension'];
+    const hashes = new Set((ind.sha256 ?? []).map((h) => String(h).toLowerCase()));
+    const items = ctx.inventory.items.filter((i) => kinds.includes(i.kind));
+    let files = 0;
+    for (const item of items) {
+      const candidates = [];
+      if (Array.isArray(item._entries)) for (const e of item._entries) candidates.push([e.abs, e.sha256]);
+      if (item.sha256 && !item._entries) candidates.push([item.path, item.sha256]);
+      if (item.details?.mainSha256) candidates.push([path.join(item.path, item.details.main ?? ''), item.details.mainSha256]);
+      for (const [file, hash] of candidates) {
+        files += 1;
+        if (hash && hashes.has(hash)) {
+          out.findings.push({ level: ind.level ?? 'critical', title: `A known malicious file is present in ${describe(item, ctx.env)}`, location: file, detail: ind.meaning, evidence: [`sha256 ${hash}`] });
+        }
+      }
+    }
+    out.coverage.push(`hashes of ${plural(files, 'file')}`);
+  },
+
+  /** A file with a known hash at a specific location. { type, paths:[…], sha256:[…], level, meaning } */
+  'path-sha256'(ind, ctx, out) {
+    const hashes = new Set((ind.sha256 ?? []).map((h) => String(h).toLowerCase()));
+    for (const p of expandAll(ctx.env, ind.paths ?? ind.path)) {
+      for (const file of globLast(p)) {
+        if (!isFile(file)) continue;
+        const hash = sha256File(file);
+        if (hash && hashes.has(hash)) out.findings.push({ level: ind.level ?? 'critical', title: `A known malicious file is present: ${ctx.env.display(file)}`, location: file, detail: ind.meaning, evidence: [`sha256 ${hash}`] });
+      }
+    }
+  },
+
+  /**
+   * Where an installed skill came from, as recorded by the tool that installed it.
+   * { type, repos?:[owner/repo], owners?:[…], hosts?:[…], hostSuffixes?:[…], repoPatterns?:[regex], level, meaning }
+   */
+  'skill-source'(ind, ctx, out) {
+    const skills = ctx.inventory.ofKind('skill');
+    const withSource = skills.filter((s) => s.source && (s.source.repo || s.source.url));
+    const repos = new Set((ind.repos ?? []).map((r) => r.toLowerCase()));
+    const owners = new Set((ind.owners ?? []).map((r) => r.toLowerCase()));
+    const hosts = new Set((ind.hosts ?? []).map((r) => r.toLowerCase()));
+    const suffixes = (ind.hostSuffixes ?? []).map((r) => r.toLowerCase());
+    const patterns = (ind.repoPatterns ?? []).map((r) => new RegExp(r, 'i'));
+    // Installed skills first, then installer records whose skill folder is no longer there.
+    const seenRecords = new Set(withSource.map((s) => s.source));
+    const gone = (ctx.inventory.skillRecords ?? []).filter((r) => !seenRecords.has(r.source));
+    const subjects = [...withSource.map((s) => ({ name: s.name, path: s.path, source: s.source, present: true })), ...gone.map((r) => ({ name: r.name, path: r.source.lockFile, source: r.source, present: false }))];
+    for (const s of subjects) {
+      const repo = (s.source.repo ?? '').toLowerCase();
+      const host = s.source.host ?? hostOf(s.source.url);
+      const why =
+        (repo && repos.has(repo) && `source repository ${repo}`) ||
+        (repo && owners.has(repo.split('/')[0]) && `source account ${repo.split('/')[0]}`) ||
+        (host && hosts.has(host) && `source host ${host}`) ||
+        (host && suffixes.some((x) => host.endsWith(x)) && `source host ${host}`) ||
+        (repo && patterns.some((re) => re.test(repo)) && `source repository ${repo} matches the campaign's naming pattern`);
+      if (!why) continue;
+      if (s.present) out.findings.push({ level: ind.level ?? 'critical', title: `Skill "${s.name}" was installed from a campaign source`, location: s.path, detail: ind.meaning, evidence: [why] });
+      else out.findings.push({ level: ind.level ?? 'critical', title: `The installer's record shows skill "${s.name}" was installed from a campaign source`, location: s.path, detail: `${ind.meaning} The skill's folder was not found in the places examined, but the record of installing it remains.`, evidence: [why] });
+    }
+    out.coverage.push(`${plural(skills.length, 'installed skill')} (${withSource.length} with a recorded source)${gone.length ? ` and ${plural(gone.length, 'other installer record')}` : ''}`);
+    if (skills.length > withSource.length) {
+      out.limits.push(`${plural(skills.length - withSource.length, 'skill')} ${skills.length - withSource.length === 1 ? 'has' : 'have'} no recorded source, so only ${skills.length - withSource.length === 1 ? 'its' : 'their'} content could be compared with the campaign.`);
+    }
+  },
+};
+
+function hostOf(url) {
+  if (typeof url !== 'string') return '';
+  const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/@]*@)?([^/:?#]+)/i.exec(url);
+  return m ? m[1].toLowerCase() : '';
+}
+
+function shorten(s) {
+  const t = String(s);
+  return t.length <= 48 ? t : `${t.slice(0, 45)}…`;
+}
+
+export function knownIndicatorTypes() {
+  return Object.keys(MATCHERS);
+}
+
+/**
+ * @param {object} campaign  A feed entry (see feed/README.md)
+ * @param {{env:object, inventory:import('../inventory/model.mjs').Inventory}} ctx
+ */
+export function runCampaign(campaign, ctx) {
+  const out = { findings: [], coverage: [], limits: [...(campaign.limits ?? [])], notes: [] };
+  for (const ind of campaign.indicators ?? []) {
+    if (Array.isArray(ind.platforms) && !ind.platforms.includes(ctx.env.platform)) continue;
+    const match = MATCHERS[ind.type];
+    if (!match) {
+      out.limits.push(`This version does not understand the indicator type "${ind.type}". Update wasihit to check it.`);
+      continue;
+    }
+    const before = out.findings.length;
+    match(ind, ctx, out);
+    for (const f of out.findings.slice(before)) f.indicator = ind.id;
+  }
+  const worst = out.findings.reduce((m, f) => Math.max(m, LEVELS.indexOf(f.level)), -1);
+  const status = worst === 2 ? 'hit' : worst === 1 ? 'exposed' : worst === 0 ? 'note' : 'clear';
+  const headline =
+    status === 'clear'
+      ? 'No sign of this campaign.'
+      : status === 'hit'
+        ? `${plural(out.findings.filter((f) => f.level === 'critical').length, 'indicator')} of this campaign found.`
+        : `${plural(out.findings.length, 'thing')} to look at.`;
+  return {
+    id: campaign.id,
+    kind: 'campaign',
+    title: campaign.title,
+    disclosed: campaign.disclosed,
+    summary: campaign.summary,
+    sources: campaign.sources ?? [],
+    status,
+    headline,
+    findings: out.findings,
+    notes: out.notes,
+    coverage: [...new Set(out.coverage)],
+    limits: [...new Set(out.limits)],
+    remediation: status === 'clear' ? [] : (campaign.remediation ?? []),
+  };
+}

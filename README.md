@@ -1,0 +1,95 @@
+# wasihit
+
+**Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
+agents, plus a list of everything those agents load.
+
+> Working name. Version 0.1.0, not yet published to npm. Developed and tested on Windows
+> with Node 22; macOS and Linux paths are implemented but not yet tested on those systems.
+
+Coding agents load a lot that nobody reviews: skills, plugins, hooks, MCP servers, rule
+files, editor extensions. In 2026 each of those was used to attack developers. When the
+next incident is reported, the question is always the same: *was I hit?* This tool answers
+it in a few seconds, without sending anything anywhere.
+
+## Run it
+
+Needs Node.js 20 or newer. Nothing to install.
+
+```
+git clone <this repository>
+cd wasihit
+node bin/wasihit.mjs            # check this machine against known incidents
+node bin/wasihit.mjs scan       # list everything your coding agents load
+node bin/wasihit.mjs campaigns  # the incidents this version knows, with sources
+```
+
+Exit code `0` means nothing needing action was found, `1` means a hit or an exposure, `2`
+means the tool could not run. `--json` gives machine-readable output. `--help` lists the rest.
+
+## What it checks
+
+| Check | Reported | What it looks for |
+| --- | --- | --- |
+| LeaderboardCoup: counterfeit skills from skills.sh | 21 Dec 2026 | Skills recorded as installed from the campaign's 64 sites and 490 repositories, the loader's code and published file hashes in every skill folder, the program it drops on Windows, and install commands in shell history |
+| Tampered Claude Code extension on the Cursor marketplace | 29 Oct 2026 | The attacker's SSH key in `authorized_keys`, the tampered `extension.js` (by content and hash) in every editor folder, the restart scripts and tunnel keys it drops, and traces of version 2.1.313 |
+| Credentials saved in agent configuration files | Nov 2026 | Passwords and keys inside saved permission rules (`.claude/settings.local.json`), MCP server definitions and instruction files, in every project Claude Code has been used in, with whether git tracks the file and whether a Docker build would copy it |
+
+Every check says what it examined, what it could not examine, and what to do if it finds
+something. Indicators come only from published research, linked in the output.
+
+## What the inventory lists
+
+For Claude Code and Cursor (renamed Grok Build in November 2026; its folders are still
+`.cursor`), at machine, user and project level: settings files, hooks, settings that run a
+command, MCP servers (with what they start and whether the version is pinned), plugins and
+marketplaces, skills, slash commands, subagents, instruction and rule files. For editors of
+the VS Code family (Cursor, VS Code, Windsurf, VSCodium and others): installed extensions.
+
+Skills are also listed from the shared `.agents/skills` folder and the folders of other
+agents (Codex, Windsurf, Cline, OpenCode and more), with the source the skills installer
+recorded for each. Each skill and plugin gets a content hash, so you can tell when it changed.
+
+Besides agent configuration, the checks read a few named files: `~/.ssh/authorized_keys`,
+shell command history (searched only for the campaign's addresses), and the specific
+locations where each incident drops files.
+
+## What it promises
+
+- **Read-only.** It never creates, changes or deletes a file.
+- **Offline.** No network access. The incident list ships with the tool.
+- **Runs nothing.** No child processes, not even `git`.
+- **Never prints a credential.** Only its kind, length and public prefix.
+- **No dependencies**, no install scripts, about 4,100 lines you can read.
+
+These are enforced by tests, described in [SECURITY.md](SECURITY.md).
+
+## What it does not do
+
+- It does not prove a machine is clean. A clear result means no published indicator was found.
+- It does not look at running processes, scheduled tasks, cron or the registry, because that
+  would mean running programs. Where that matters, the check gives you the command to run.
+- It does not read git history, only the current state of each repository.
+- It does not judge whether an unknown skill or MCP server is malicious. Research in 2026
+  showed that scanners cannot do this reliably; this tool compares against known facts instead.
+- It does not yet read the new `grok` terminal tool's own settings (`~/.grok`), settings a
+  team pushes from a dashboard, or state kept in an editor's internal database.
+
+## Tests
+
+```
+node --test
+```
+
+Tests build sample home folders in the system temp directory. Some need `git` installed
+(the tool itself never runs it).
+
+## Credits
+
+The checks rest on work published by JFrog Security Research, Vercel, SafeDep, Snyk,
+Corgea, Cursor, Phorion, Microsoft Security Research, StepSecurity, OpenSourceMalware,
+Socket, Apiiro and GitGuardian. Links are in
+`node bin/wasihit.mjs campaigns`.
+
+## License
+
+MIT

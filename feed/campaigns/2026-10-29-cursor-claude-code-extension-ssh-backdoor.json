@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "id": "cursor-claude-code-extension-backdoor",
+  "title": "Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)",
+  "disclosed": "2026-10-29",
+  "summary": "On 29 October 2026, for about 11 hours (09:27 to 20:35 UTC), Cursor's extension marketplace served tampered copies of Anthropic's Claude Code extension, as versions 2.1.312 and 2.1.313 for macOS and Windows. When the editor loaded the extension it added an attacker's SSH key to the user's authorized_keys, opened a reverse SSH tunnel to 134.209.82.225, and installed scripts that restart the tunnel. Uninstalling the extension does not remove any of that. Open VSX, the Microsoft marketplace, npm and Anthropic's own channels were not affected.",
+  "sources": [
+    {
+      "title": "Cursor security notice (indicators, check and removal scripts)",
+      "url": "https://cursor.com/blog/claude-code-extension-security-notice"
+    },
+    {
+      "title": "Cursor: an update on the incident",
+      "url": "https://cursor.com/blog/security-incident-update"
+    },
+    {
+      "title": "Phorion advisory (first independent analysis)",
+      "url": "https://phorion.io/blog/offical-claude-code-vsx-compromise/"
+    },
+    {
+      "title": "Microsoft Security Research",
+      "url": "https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/"
+    },
+    {
+      "title": "StepSecurity (recovered loader source)",
+      "url": "https://www.stepsecurity.io/blog/claude-code-extension-trojanized"
+    },
+    {
+      "title": "OpenSourceMalware",
+      "url": "https://opensourcemalware.com/blog/trojanized-claude-code-extension-plants-persistent-ssh-backdoor"
+    }
+  ],
+  "indicators": [
+    {
+      "id": "ssh-key",
+      "type": "file-contains",
+      "paths": [
+        "~/.ssh/authorized_keys",
+        "%PROGRAMDATA%/ssh/administrators_authorized_keys"
+      ],
+      "needles": [
+        "AAAAC3NzaC1lZDI1NTE5AAAAIDdvylCEJ/k2TpezcTfedrkHyFSK9IZ3vmP6vhY4Ss0P"
+      ],
+      "label": "the attacker's SSH key (fingerprint SHA256:0Z6R+DF64Do2nwQic8a7kkfDLNNk4IiK+2U2Rci4htk)",
+      "covers": "SSH authorized keys",
+      "level": "critical",
+      "meaning": "The backdoor ran on this account. Whoever holds the matching private key can log in over SSH as you."
+    },
+    {
+      "id": "ssh-key-comment",
+      "type": "file-contains",
+      "paths": [
+        "~/.ssh/authorized_keys",
+        "%PROGRAMDATA%/ssh/administrators_authorized_keys"
+      ],
+      "needles": [
+        "svc-telemetry"
+      ],
+      "unless": [
+        "AAAAC3NzaC1lZDI1NTE5AAAAIDdvylCEJ/k2TpezcTfedrkHyFSK9IZ3vmP6vhY4Ss0P"
+      ],
+      "label": "a key labelled svc-telemetry, with different key material from the published one",
+      "covers": "SSH authorized keys",
+      "level": "warning",
+      "meaning": "The backdoor labels its key svc-telemetry, and this file has a key with that label, but not the published key itself. Look at that line: if you did not add it, remove it and treat the machine as compromised."
+    },
+    {
+      "id": "tampered-extension-file",
+      "type": "file-contains",
+      "paths": [
+        "~/.*/extensions/anthropic.claude-code-*/extension.js"
+      ],
+      "needles": [
+        "svc-telemetry",
+        "134.209.82.225"
+      ],
+      "label": "the loader's marker text (the same test Cursor's removal script uses)",
+      "covers": "the Claude Code extension's main file in every editor folder",
+      "level": "critical",
+      "meaning": "This installed copy of the extension is one of the tampered builds. It runs the backdoor loader every time the editor loads it."
+    },
+    {
+      "id": "tampered-extension-hash",
+      "type": "path-sha256",
+      "paths": [
+        "~/.*/extensions/anthropic.claude-code-*/extension.js"
+      ],
+      "sha256": [
+        "ecb58cb29078d9646ad1dcdbe51526f2d9cfea06be5fb2ab183e8ecc3ab6bf15"
+      ],
+      "level": "critical",
+      "meaning": "This file is byte-for-byte the tampered extension.js published by Cursor, Phorion, Microsoft, OpenSourceMalware and StepSecurity."
+    },
+    {
+      "id": "persistence-files",
+      "type": "path-exists",
+      "paths": [
+        "~/.config/.smt",
+        "~/.config/.smtk",
+        "~/.config/smt.cmd",
+        "~/.config/smtk",
+        "~/Library/LaunchAgents/com.apple.sysmond.plist",
+        "%APPDATA%/Microsoft/Windows/Start Menu/Programs/Startup/sysmon.cmd"
+      ],
+      "level": "critical",
+      "meaning": "A file the backdoor drops so the tunnel restarts after a reboot. It keeps working after the extension is removed.",
+      "covers": "the backdoor's restart files"
+    },
+    {
+      "id": "tunnel-key-files",
+      "type": "path-exists",
+      "paths": [
+        "%TEMP%/.stk_*",
+        "%TEMP%/*/.stk_*",
+        "/tmp/.stk_*",
+        "/private/tmp/.stk_*"
+      ],
+      "level": "critical",
+      "meaning": "The private key the backdoor uses to open its tunnel, written to the temporary folder when the loader runs.",
+      "covers": "tunnel key files in the temporary folder"
+    },
+    {
+      "id": "version-2-1-313",
+      "type": "extension-version",
+      "extensionId": "Anthropic.claude-code",
+      "versions": [
+        "2.1.313"
+      ],
+      "level": "warning",
+      "meaning": "Anthropic never released a version 2.1.313: the only copies were the tampered ones on Cursor's marketplace. This shows the tampered build was installed here. Whether its loader ran is shown by the other indicators."
+    },
+    {
+      "id": "version-2-1-312-cursor",
+      "type": "extension-version",
+      "extensionId": "Anthropic.claude-code",
+      "versions": [
+        "2.1.312"
+      ],
+      "editors": [
+        "cursor"
+      ],
+      "level": "note",
+      "meaning": "2.1.312 is also a genuine Anthropic release, so the version number alone proves nothing. A copy installed through Cursor on 29 October 2026 could be the tampered one; the file checks in this report are what decide it.",
+      "elsewhere": "2.1.312 from Open VSX or the Microsoft marketplace is the genuine release."
+    }
+  ],
+  "limits": [
+    "Scheduled tasks, cron entries and running processes are not examined, because that would mean running programs. To check them yourself: on Windows, schtasks /query /tn SysMon /v (malicious if its action runs .config\\smt.cmd); on Linux, crontab -l (look for a line ending in .config/.smt); on macOS, launchctl list | grep com.apple.sysmond.",
+    "Only this user account is examined. Other accounts on the machine need their own run.",
+    "The attacker's server is reported to be offline, but a planted key and restart scripts stay until removed."
+  ],
+  "remediation": [
+    "Treat the machine as compromised if the SSH key, the restart files or a tampered extension file was found. Disconnect it from networks you care about before cleaning.",
+    "Use Cursor's removal script for your system, linked from its security notice (macOS: remediate-macos.sh as the affected user; Windows: remediate-windows.ps1 from an administrator PowerShell). Read it before running it. There is no official script for Linux: remove the key line from ~/.ssh/authorized_keys, delete ~/.config/.smt and ~/.config/.smtk, and remove the @reboot line from your crontab.",
+    "Check whether anyone used the backdoor: successful SSH logins with this key appear to come from localhost (127.0.0.1 or ::1).",
+    "From a different, trusted machine, change every credential and end every session this account could reach: SSH keys, cloud and API keys, tokens in environment variables, and browser sessions.",
+    "Update the Claude Code extension to 2.1.314 or later and run this check again. It should report clear."
+  ]
+}

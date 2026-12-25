@@ -1,0 +1,133 @@
+// Command line. Everything here is synchronous: read, compare, print, exit.
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createEnv } from './env.mjs';
+import { buildInventory, publicItem } from './inventory/index.mjs';
+import { exitCodeFor, listChecks, runChecks } from './checks/index.mjs';
+import { renderCampaigns, renderChecks, renderInventory } from './report/text.mjs';
+import { makeStyle } from './util/format.mjs';
+import { readJson } from './util/jsonc.mjs';
+
+const PKG = readJson(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), null) ?? {};
+export const VERSION = PKG.version ?? '0.0.0';
+
+const HELP = `wasihit ${VERSION}
+Was I hit? Checks this machine against known attacks on AI coding agents, and lists
+everything those agents load. Read-only and offline: it reads files, compares, and prints.
+
+Usage
+  wasihit [check] [id…]     Check for known incidents (default). Name ids to run only those.
+  wasihit scan              List everything your coding agents and editors load.
+  wasihit campaigns         List the incidents this version knows about, with sources.
+
+Options
+  --project <dir>     Project folder to include (default: the current folder)
+  --all-projects      Include every folder Claude Code has been used in (default for check)
+  --current-only      Only this machine's own config and the one project folder (default for scan)
+  --all               Do not shorten long lists
+  --verbose           Also list what was examined and what could not be read
+  --json              Machine-readable output
+  --no-color          Plain text (also when NO_COLOR is set or output is not a terminal)
+  --home <dir>        Examine another home folder, such as a mounted backup
+  -h, --help          Show this help
+  -v, --version       Show the version
+
+Exit codes
+  0  nothing needing action was found    1  a hit or an exposure was found    2  the tool could not run
+`;
+
+const OPTIONS = {
+  project: { type: 'string' },
+  'all-projects': { type: 'boolean' },
+  'current-only': { type: 'boolean' },
+  all: { type: 'boolean' },
+  verbose: { type: 'boolean' },
+  json: { type: 'boolean' },
+  'no-color': { type: 'boolean' },
+  color: { type: 'boolean' },
+  home: { type: 'string' },
+  'system-root': { type: 'string' },
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
+};
+
+/**
+ * @param {string[]} argv
+ * @param {{stdout?:{write:Function, isTTY?:boolean}, stderr?:{write:Function}, env?:object, cwd?:string}} [io]
+ * @returns {number} exit code
+ */
+export function main(argv, io = {}) {
+  const stdout = io.stdout ?? process.stdout;
+  const stderr = io.stderr ?? process.stderr;
+  const procEnv = io.env ?? process.env;
+
+  let parsed;
+  try {
+    parsed = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
+  } catch (err) {
+    stderr.write(`wasihit: ${err.message}\nRun "wasihit --help" for usage.\n`);
+    return 2;
+  }
+  const { values, positionals } = parsed;
+  if (values.help) {
+    stdout.write(HELP);
+    return 0;
+  }
+  if (values.version) {
+    stdout.write(`${VERSION}\n`);
+    return 0;
+  }
+
+  const known = ['check', 'scan', 'campaigns', 'help'];
+  let command = 'check';
+  let rest = positionals;
+  if (positionals.length && known.includes(positionals[0])) {
+    command = positionals[0];
+    rest = positionals.slice(1);
+  }
+  if (command === 'help') {
+    stdout.write(HELP);
+    return 0;
+  }
+
+  const useColor = values.color === true || (!values['no-color'] && !procEnv.NO_COLOR && Boolean(stdout.isTTY) && !values.json);
+  const style = makeStyle(useColor);
+  const { checks, problems } = listChecks();
+  for (const p of problems) stderr.write(`wasihit: ignoring feed file ${p.file}: ${p.problems.join('; ')}\n`);
+
+  if (command === 'campaigns') {
+    if (values.json) stdout.write(`${JSON.stringify(checks.map(({ run, ...c }) => c), null, 2)}\n`);
+    else stdout.write(`${renderCampaigns(checks, style)}\n`);
+    return 0;
+  }
+
+  const unknownIds = command === 'check' ? rest.filter((id) => !checks.some((c) => c.id === id)) : rest;
+  if (unknownIds.length) {
+    stderr.write(`wasihit: unknown ${command === 'check' ? 'check id' : 'argument'}: ${unknownIds.join(', ')}\nRun "wasihit campaigns" to list the ids.\n`);
+    return 2;
+  }
+
+  const env = createEnv({ home: values.home, systemRoot: values['system-root'], env: procEnv, cwd: io.cwd });
+  const allProjects = values['current-only'] ? false : values['all-projects'] ? true : command === 'check';
+  const { inventory, state } = buildInventory(env, { project: values.project ? path.resolve(values.project) : undefined, allProjects });
+  const ctx = { env, inventory, state, version: VERSION };
+  const opts = { all: Boolean(values.all), verbose: Boolean(values.verbose) };
+  const stamp = { tool: 'wasihit', version: VERSION, generatedAt: new Date().toISOString(), platform: env.platform };
+
+  if (command === 'scan') {
+    if (values.json) {
+      stdout.write(
+        `${JSON.stringify({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, items: inventory.items.map(publicItem), unreadable: inventory.issues, examined: inventory.looked }, null, 2)}\n`,
+      );
+    } else stdout.write(`${renderInventory(ctx, style, opts)}\n`);
+    return 0;
+  }
+
+  const results = runChecks(ctx, checks, rest);
+  if (values.json) {
+    stdout.write(`${JSON.stringify({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, results, unreadable: inventory.issues }, null, 2)}\n`);
+  } else stdout.write(`${renderChecks(ctx, results, style, opts)}\n`);
+  return exitCodeFor(results);
+}

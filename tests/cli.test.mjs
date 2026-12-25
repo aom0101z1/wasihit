@@ -1,0 +1,203 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { main, VERSION } from '../src/cli.mjs';
+import { clearGitCaches } from '../src/util/git.mjs';
+import { makeHome } from './fixtures.mjs';
+import { capture, fake, git, hasGit } from './helpers.mjs';
+
+const needsGit = { skip: !hasGit() && 'git is not installed' };
+
+function run(args, cwd) {
+  clearGitCaches();
+  const io = capture();
+  const code = main(args, { stdout: io.stdout, stderr: io.stderr, env: {}, cwd });
+  return { code, out: io.out, err: io.err };
+}
+
+const leaky = () => ({
+  'work/app/.claude/settings.local.json': {
+    permissions: { allow: ['Bash(npm test)', `Bash(curl -H "X-N8N-API-KEY: ${fake.n8n()}" https://n8n.example.internal/api/v1/workflows)`, `Bash(PGPASSWORD=${fake.password()} psql -h db.example -U app)`] },
+  },
+  'work/app/.mcp.json': { mcpServers: { gh: { command: 'npx', args: ['-y', '@acme/gh-mcp@1.0.0'], env: { GITHUB_TOKEN: fake.github() } } } },
+  'work/app/CLAUDE.md': `Use ${fake.dbUrl()} for tests.\n`,
+});
+const SECRETS = () => [fake.n8n(), fake.password(), fake.github(), 's3cr3t-Pa55w0rd'];
+
+/** Every file under a folder with its size, time of last change and content hash. */
+function snapshot(root) {
+  const out = [];
+  const visit = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        out.push(`${p}/`);
+        visit(p);
+      } else {
+        const st = fs.statSync(p);
+        out.push(`${p} ${st.size} ${st.mtimeMs} ${crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')}`);
+      }
+    }
+  };
+  visit(root);
+  return out;
+}
+
+test('--version and --help', () => {
+  assert.deepEqual(run(['--version']), { code: 0, out: `${VERSION}\n`, err: '' });
+  const help = run(['--help']);
+  assert.equal(help.code, 0);
+  assert.match(help.out, /^wasihit \d+\.\d+\.\d+\n/);
+  for (const word of ['scan', 'campaigns', '--json', '--project', '--home', 'Exit codes']) assert.ok(help.out.includes(word), `help mentions ${word}`);
+  assert.equal(run(['help']).out, help.out);
+});
+
+test('a mistyped option or check name stops with exit code 2 and says why', () => {
+  const bad = run(['--nonsense']);
+  assert.equal(bad.code, 2);
+  assert.equal(bad.out, '');
+  assert.match(bad.err, /^wasihit: .*nonsense/);
+
+  const d = makeHome();
+  const unknown = run(['check', 'no-such-check', '--home', d.home, '--project', d.project]);
+  assert.equal(unknown.code, 2);
+  assert.match(unknown.err, /unknown check id: no-such-check/);
+});
+
+test('campaigns lists every check with a source that can be followed', () => {
+  const text = run(['campaigns']);
+  assert.equal(text.code, 0);
+  assert.match(text.out, /Credentials saved in agent configuration files/);
+  const list = JSON.parse(run(['campaigns', '--json']).out);
+  assert.ok(list.length >= 1);
+  for (const c of list) {
+    assert.match(c.id, /^[a-z0-9-]+$/);
+    assert.ok(c.title && c.summary && c.disclosed);
+    assert.ok(c.sources.length >= 1, `${c.id} has no source`);
+    for (const s of c.sources) assert.match(s.url, /^https:\/\//);
+    assert.equal(c.run, undefined);
+  }
+});
+
+test('scan prints the inventory and always exits 0', () => {
+  const d = makeHome();
+  const r = run(['scan', '--home', d.home, '--project', d.project]);
+  assert.equal(r.code, 0);
+  assert.equal(r.err, '');
+  for (const line of ['Claude Code: on this machine', 'Cursor: on this machine', 'release-notes', 'helper@acme-market', 'anthropic.claude-code 2.1.300', 'approved-server', 'Summary']) {
+    assert.ok(r.out.includes(line), `inventory shows "${line}"`);
+  }
+  assert.equal(r.out.includes(d.home), false, 'paths are shown from ~, without the user name');
+  assert.equal(/\x1b\[/.test(r.out), false, 'no colour codes when output is not a terminal');
+  assert.equal(/\x1b\[/.test(run(['scan', '--home', d.home, '--project', d.project, '--color']).out), true);
+});
+
+test('scan --json is complete, parseable and free of working data', () => {
+  const d = makeHome();
+  const r = run(['scan', '--json', '--home', d.home, '--project', d.project]);
+  const json = JSON.parse(r.out);
+  assert.equal(json.tool, 'wasihit');
+  assert.equal(json.version, VERSION);
+  assert.match(json.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.deepEqual(json.agents.map((a) => [a.id, a.found]), [['claude-code', true], ['cursor', true]]);
+  assert.ok(json.items.length > 30);
+  assert.equal(r.out.includes('_entries'), false);
+  const skill = json.items.find((i) => i.kind === 'skill' && i.name === 'release-notes');
+  assert.deepEqual(Object.keys(skill).sort(), ['agent', 'bytes', 'details', 'files', 'flags', 'kind', 'name', 'partial', 'path', 'scope', 'sha256']);
+  assert.ok(Array.isArray(json.examined) && json.examined.length > 10);
+});
+
+test('scan lists places it looked, with --verbose', () => {
+  const d = makeHome();
+  const r = run(['scan', '--verbose', '--home', d.home, '--project', d.project]);
+  assert.match(r.out, /Places examined/);
+  assert.match(r.out, /found\s+Claude Code user settings: ~/);
+  assert.match(r.out, /absent\s+Windsurf extensions: ~/);
+});
+
+test('check: nothing found means exit code 0 and a plain statement of what that means', () => {
+  const d = makeHome({ 'work/app/.claude/settings.json': { permissions: { allow: ['Bash(npm run build)'] } } });
+  const r = run(['--home', d.home, '--project', d.project]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /\[CLEAR\]\s+Credentials saved in agent configuration files/);
+  assert.match(r.out, /No sign of the \d+ known incidents? checked\./);
+  assert.match(r.out, /It is not proof that a machine is clean\./);
+});
+
+test('check: a committed credential means exit code 1, a HIT, and steps to take', needsGit, () => {
+  const d = makeHome(leaky());
+  git(d.project, 'init', '-q');
+  git(d.project, 'add', '-f', '.claude/settings.local.json');
+  const r = run(['check', '--home', d.home, '--project', d.project]);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /\[HIT\]\s+Credentials saved in agent configuration files/);
+  assert.match(r.out, /!! 2 credentials in ~[\\/]work[\\/]app[\\/]\.claude[\\/]settings\.local\.json/);
+  assert.match(r.out, /What to do\n\s+1\. Change \(rotate\)/);
+  assert.match(r.out, /1 check found a problem that needs action now\./);
+
+  const json = JSON.parse(run(['check', '--json', '--home', d.home, '--project', d.project]).out);
+  const result = json.results.find((x) => x.id === 'agent-config-secrets');
+  assert.equal(result.status, 'hit');
+  assert.equal(result.findings.filter((f) => f.level === 'critical').length, 1);
+  assert.ok(result.remediation.length >= 3);
+
+  const only = run(['check', 'agent-config-secrets', '--json', '--home', d.home, '--project', d.project]);
+  assert.deepEqual(JSON.parse(only.out).results.map((x) => x.id), ['agent-config-secrets']);
+});
+
+test('no output of any command ever contains a credential', needsGit, () => {
+  const d = makeHome(leaky());
+  git(d.project, 'init', '-q');
+  git(d.project, 'add', '-f', '.');
+  const base = ['--home', d.home, '--project', d.project];
+  const outputs = [
+    run(['check', ...base]),
+    run(['check', '--all', '--verbose', ...base]),
+    run(['check', '--json', ...base]),
+    run(['scan', ...base]),
+    run(['scan', '--all', '--verbose', ...base]),
+    run(['scan', '--json', ...base]),
+  ];
+  for (const o of outputs) {
+    for (const secret of SECRETS()) assert.equal((o.out + o.err).includes(secret), false, 'a credential was printed');
+  }
+  assert.ok(outputs[0].out.includes('…(28 characters)'), 'findings are described by kind and length instead');
+});
+
+test('a run changes nothing on disk', needsGit, () => {
+  const d = makeHome(leaky());
+  git(d.project, 'init', '-q');
+  git(d.project, 'add', '-f', '.');
+  const before = snapshot(d.home);
+  const base = ['--home', d.home, '--project', d.project];
+  run(['check', '--all', '--verbose', ...base]);
+  run(['check', '--json', ...base]);
+  run(['scan', '--all', '--verbose', ...base]);
+  run(['scan', '--json', '--all-projects', ...base]);
+  run(['campaigns']);
+  assert.deepEqual(snapshot(d.home), before);
+});
+
+test('check looks at every project Claude Code has been used in; --current-only does not', needsGit, () => {
+  const d = makeHome(leaky());
+  git(d.project, 'init', '-q');
+  git(d.project, 'add', '-f', '.claude/settings.local.json');
+  // Run from somewhere else: the leaky project is found through Claude Code's history.
+  const elsewhere = path.join(d.home, 'work');
+  const all = run(['check', '--home', d.home, '--project', elsewhere]);
+  assert.equal(all.code, 1);
+  const current = run(['check', '--current-only', '--home', d.home, '--project', elsewhere]);
+  assert.equal(current.code, 0);
+});
+
+test('a home folder with no agents at all is handled calmly', () => {
+  const d = makeHome();
+  const empty = path.join(d.home, 'work', 'app', 'src'); // any folder without agent config
+  const r = run(['scan', '--home', empty, '--project', empty]);
+  assert.equal(r.code, 0);
+  assert.match(r.out, /Claude Code \(not found\), Cursor\/Grok Build \(not found\)/);
+  assert.match(r.out, /0 items loaded/);
+  assert.equal(run(['check', '--home', empty, '--project', empty]).code, 0);
+});

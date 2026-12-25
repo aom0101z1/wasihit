@@ -1,0 +1,35 @@
+{
+  "name": "wasihit",
+  "version": "0.1.0",
+  "description": "Was I hit? A read-only, offline check for known attacks on AI coding agents, plus an inventory of everything your agents load.",
+  "type": "module",
+  "bin": {
+    "wasihit": "bin/wasihit.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "feed",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/wasihit.mjs"
+  },
+  "keywords": [
+    "security",
+    "ai-agents",
+    "claude-code",
+    "cursor",
+    "mcp",
+    "agent-skills",
+    "supply-chain",
+    "incident-response"
+  ],
+  "license": "MIT"
+}
