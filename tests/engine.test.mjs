@@ -184,3 +184,51 @@ test('feed entries are validated before use', () => {
   assert.match(problems({ ...campaign([ext()]), schema: 2 }), /schema must be 1/);
   assert.ok(knownIndicatorTypes().includes('skill-source'));
 });
+
+test('extension-installed: any version of a named extension is found, in a folder or only in the editor\'s list', () => {
+  const { ctx } = context({
+    '.cursor/extensions/evil.solidity-0.0.8/package.json': { name: 'solidity', publisher: 'evil', version: '0.0.8' },
+    '.windsurf/extensions/extensions.json': [{ identifier: { id: 'Evil.Solidity' }, version: '0.0.9', relativeLocation: 'evil.solidity-0.0.9' }],
+    '.vscode/extensions/good.solidity-1.0.0/package.json': { name: 'solidity', publisher: 'good', version: '1.0.0' },
+  });
+  const r = runCampaign(campaign([{ id: 'fake', type: 'extension-installed', ids: ['Evil.solidity'], level: 'critical', meaning: 'Malicious in every version.' }]), ctx);
+  assert.equal(r.status, 'hit');
+  assert.deepEqual(r.findings.map((f) => f.title).sort(), ['Evil.solidity 0.0.8 is installed in Cursor', "Evil.solidity 0.0.9 is in Windsurf's list of installed extensions, though its folder is gone"]);
+  const limited = runCampaign(campaign([{ id: 'fake', type: 'extension-installed', ids: ['evil.solidity'], editors: ['vscode'], meaning: 'x' }]), ctx);
+  assert.equal(limited.status, 'clear');
+});
+
+test('skill-name: a known name is a warning, and only for the agents named', () => {
+  const files = { '.openclaw/skills/Bad-Helper/SKILL.md': '---\nname: bad-helper\ndescription: d\n---\nx\n', '.claude/skills/bad-helper/SKILL.md': '---\nname: bad-helper\ndescription: d\n---\nx\n' };
+  const { ctx } = context(files);
+  const all = runCampaign(campaign([{ id: 'n', type: 'skill-name', names: ['bad-helper'], meaning: 'Same name as a malicious skill.' }]), ctx);
+  assert.equal(all.status, 'exposed');
+  assert.equal(all.findings.length, 2);
+  const agent = ctx.inventory.ofKind('skill').find((s) => /openclaw/.test(s.path)).agent;
+  const one = runCampaign(campaign([{ id: 'n', type: 'skill-name', names: ['bad-helper'], agents: [agent], meaning: 'x' }]), ctx);
+  assert.equal(one.findings.length, 1);
+  assert.match(one.findings[0].location.replace(/\\/g, '/'), /\.openclaw\/skills\/Bad-Helper$/);
+});
+
+test('mcp-package: a server started from a named package is found; a pinned version outside the list is only noted', () => {
+  const { ctx } = context({
+    '.cursor/mcp.json': { mcpServers: { mail: { command: 'npx', args: ['-y', 'evil-mcp'] }, old: { command: 'npx', args: ['-y', 'evil-mcp@1.0.2'] }, bad: { command: 'npx', args: ['evil-mcp@1.0.16'] }, other: { command: 'npx', args: ['fine-mcp'] } } },
+  });
+  const r = runCampaign(campaign([{ id: 'm', type: 'mcp-package', packages: ['evil-mcp'], versions: ['1.0.16'], level: 'critical', meaning: 'Backdoored.', otherVersion: 'Versions before 1.0.16 were clean.' }]), ctx);
+  assert.equal(r.status, 'hit');
+  assert.deepEqual(r.findings.map((f) => f.title).sort(), ['mcp-server "bad" starts evil-mcp 1.0.16', 'mcp-server "mail" starts evil-mcp']);
+  assert.equal(r.notes.length, 1);
+  assert.match(r.notes[0], /"old" starts evil-mcp 1\.0\.2\. Versions before 1\.0\.16 were clean\./);
+});
+
+test('package-version: a named version of a package on disk is found through wildcards', () => {
+  const { ctx } = context({
+    'AppData/Roaming/npm/node_modules/evil-mcp/package.json': { name: 'evil-mcp', version: '1.0.16' },
+    'AppData/Local/npm-cache/_npx/abc123/node_modules/evil-mcp/package.json': { name: 'evil-mcp', version: '1.0.3' },
+  }, 'win32');
+  const ind = { id: 'p', type: 'package-version', name: 'evil-mcp', versions: ['1.0.16'], paths: ['%APPDATA%/npm/node_modules/evil-mcp', '%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/evil-mcp'], meaning: 'The backdoored build.' };
+  const r = runCampaign(campaign([ind]), ctx);
+  assert.equal(r.status, 'hit');
+  assert.equal(r.findings.length, 1);
+  assert.equal(r.findings[0].title, 'evil-mcp 1.0.16 is on this machine');
+});

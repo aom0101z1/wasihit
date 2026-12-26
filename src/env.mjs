@@ -94,6 +94,10 @@ export function createEnv(o = {}) {
     codexHome: vars.CODEX_HOME ? path.resolve(vars.CODEX_HOME) : path.join(home, '.codex'),
     // GEMINI_CLI_HOME names the folder that holds .gemini, not .gemini itself.
     geminiHome: path.join(vars.GEMINI_CLI_HOME ? path.resolve(vars.GEMINI_CLI_HOME) : home, '.gemini'),
+    // OpenClaw keeps its files in ~/.openclaw; OPENCLAW_HOME moves the home folder it starts from,
+    // OPENCLAW_STATE_DIR and OPENCLAW_CONFIG_PATH name the folder and the file directly.
+    openclawDir: vars.OPENCLAW_STATE_DIR ? path.resolve(vars.OPENCLAW_STATE_DIR) : path.join(vars.OPENCLAW_HOME ? path.resolve(vars.OPENCLAW_HOME) : home, '.openclaw'),
+    openclawConfig: vars.OPENCLAW_CONFIG_PATH ? path.resolve(vars.OPENCLAW_CONFIG_PATH) : path.join(vars.OPENCLAW_STATE_DIR ? path.resolve(vars.OPENCLAW_STATE_DIR) : path.join(vars.OPENCLAW_HOME ? path.resolve(vars.OPENCLAW_HOME) : home, '.openclaw'), 'openclaw.json'),
     caseInsensitiveFs: platform === 'win32' || platform === 'darwin',
     /**
      * Expand the placeholders used in feed indicators: `~`, %APPDATA%, %LOCALAPPDATA%,

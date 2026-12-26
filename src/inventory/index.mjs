@@ -10,6 +10,7 @@ import { collectEditorExtensions } from './editors.mjs';
 import { collectCodexProject, collectCodexUser } from './codex.mjs';
 import { collectGeminiProject, collectGeminiUser } from './gemini.mjs';
 import { collectClaudeDesktop } from './claude-desktop.mjs';
+import { collectOpenclawUser } from './openclaw.mjs';
 import { attachSkillSources, collectSharedProject, collectSharedUser, collectTempSkills } from './skills-cli.mjs';
 
 /**
@@ -35,6 +36,8 @@ export function buildInventory(env, opts = {}) {
 
   collectClaudeUser(inv, env, state);
   collectCursorUser(inv, env);
+  // Before the shared folders, so that skills in ~/.openclaw/skills are listed under OpenClaw.
+  collectOpenclawUser(inv, env);
   collectSharedUser(inv, env);
   collectCodexUser(inv, env);
   collectGeminiUser(inv, env);
@@ -65,6 +68,7 @@ export function buildInventory(env, opts = {}) {
     { id: 'codex', name: 'Codex', found: Boolean(inv.codexFound) },
     { id: 'gemini-cli', name: 'Gemini CLI', found: Boolean(inv.geminiFound) },
     { id: 'claude-desktop', name: 'Claude Desktop', found: Boolean(inv.claudeDesktopFound) },
+    { id: 'openclaw', name: 'OpenClaw', found: Boolean(inv.openclawFound) },
   ];
   return { inventory: inv, state };
 }

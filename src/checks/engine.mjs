@@ -8,6 +8,7 @@
 import path from 'node:path';
 import { isFile, lstat, listDir, readText } from '../util/fs.mjs';
 import { sha256File } from '../util/hash.mjs';
+import { readJson, isObject } from '../util/jsonc.mjs';
 import { textFilesOf } from '../inventory/components.mjs';
 import { plural } from '../util/format.mjs';
 
@@ -70,6 +71,11 @@ const MATCHERS = {
    */
   'extension-version'(ind, ctx, out) {
     const { inventory: inv, env } = ctx;
+    // One extension (extensionId + versions) or several ({ extensions: { id: [versions] } }).
+    if (isObject(ind.extensions)) {
+      for (const [extensionId, versions] of Object.entries(ind.extensions)) MATCHERS['extension-version']({ ...ind, extensions: undefined, extensionId, versions }, ctx, out);
+      return;
+    }
     const id = String(ind.extensionId).toLowerCase();
     const versions = new Set(ind.versions ?? []);
     const editors = ind.editors ? new Set(ind.editors) : null;
@@ -111,6 +117,101 @@ const MATCHERS = {
         if (editors.has(t.editor) || !versions.has(t.version) || t.where !== 'folder') continue;
         const editor = (inv.editors ?? []).find((e) => e.id === t.editor)?.name ?? t.editor;
         out.notes.push(ind.elsewhere ? `${ind.extensionId} ${t.version} is installed in ${editor}. ${ind.elsewhere}` : `${ind.extensionId} ${t.version} is installed in ${editor}, which the reports do not name as affected.`);
+      }
+    }
+  },
+
+  /**
+   * An editor extension that is malicious in every version.
+   * { type, ids:[publisher.name…], editors?:[…], level, meaning }
+   */
+  'extension-installed'(ind, ctx, out) {
+    const inv = ctx.inventory;
+    const ids = new Map((ind.ids ?? []).map((i) => [String(i).toLowerCase(), String(i)]));
+    const editors = ind.editors ? new Set(ind.editors) : null;
+    const nameOf = (id) => (inv.editors ?? []).find((e) => e.id === id)?.name ?? id;
+    const editorNames = (inv.editors ?? []).filter((e) => e.found && (!editors || editors.has(e.id))).map((e) => e.name);
+    out.coverage.push(editorNames.length ? `extensions of ${editorNames.join(', ')} (${plural(ids.size, 'known name')})` : 'no affected editor is installed');
+    const strength = ['folder', 'removal list', 'installed list'];
+    const groups = new Map();
+    for (const t of inv.extensionTraces ?? []) {
+      if (!ids.has(t.id) || (editors && !editors.has(t.editor))) continue;
+      const key = `${t.editor}|${t.id}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
+    }
+    for (const traces of groups.values()) {
+      traces.sort((a, b) => strength.indexOf(a.where) - strength.indexOf(b.where));
+      const t = traces[0];
+      const how = t.where === 'folder' ? `is installed in ${nameOf(t.editor)}` : t.where === 'removal list' ? `was installed in ${nameOf(t.editor)} and is waiting to be deleted` : `is in ${nameOf(t.editor)}'s list of installed extensions, though its folder is gone`;
+      const installedAt = traces.map((x) => x.installedAt).find(Boolean);
+      out.findings.push({
+        level: ind.level ?? 'critical',
+        title: `${ids.get(t.id)}${t.version ? ` ${t.version}` : ''} ${how}`,
+        location: t.path,
+        detail: ind.meaning,
+        evidence: installedAt ? [`installed ${installedAt}`] : [],
+      });
+    }
+  },
+
+  /**
+   * An installed skill with a name the campaign used.
+   * { type, names:[…], agents?:[…], level, meaning }
+   * A name proves less than content or a recorded source, so `agents` should limit the
+   * match to the agents whose marketplace carried the skills.
+   */
+  'skill-name'(ind, ctx, out) {
+    const names = new Set((ind.names ?? []).map((n) => String(n).toLowerCase()));
+    const agents = ind.agents ? new Set(ind.agents) : null;
+    const skills = ctx.inventory.ofKind('skill').filter((s) => !agents || agents.has(s.agent));
+    out.coverage.push(`names of ${plural(skills.length, 'installed skill')}${ind.where ? ` ${ind.where}` : ''}`);
+    for (const s of skills) {
+      const folder = String(s.details?.folder ?? path.basename(s.path)).toLowerCase();
+      const hit = names.has(folder) ? folder : names.has(String(s.name).toLowerCase()) ? String(s.name).toLowerCase() : null;
+      if (!hit) continue;
+      out.findings.push({ level: ind.level ?? 'warning', title: `Skill "${s.name}" has a name the campaign used`, location: s.path, detail: ind.meaning, evidence: [`name: ${hit}`] });
+    }
+  },
+
+  /**
+   * An MCP server that is started from a known package.
+   * { type, packages:[…], versions?:[…], level, meaning, otherVersion? }
+   * With `versions`, a server pinned to a version outside the list is a note, not a finding.
+   */
+  'mcp-package'(ind, ctx, out) {
+    const packages = new Set((ind.packages ?? []).map((p) => String(p).toLowerCase()));
+    const versions = ind.versions ? new Set(ind.versions) : null;
+    const servers = ctx.inventory.ofKind('mcp-server');
+    out.coverage.push(`the program each of ${plural(servers.length, 'MCP server')} starts`);
+    for (const s of servers) {
+      const l = s.details?.launcher;
+      const pkg = typeof l?.package === 'string' ? l.package.toLowerCase() : '';
+      if (!packages.has(pkg)) continue;
+      const where = `${describe(s, ctx.env)}`;
+      if (versions && l.version && !versions.has(l.version)) {
+        out.notes.push(`${where} starts ${pkg} ${l.version}. ${ind.otherVersion ?? 'The reports do not name that version as affected.'}`);
+        continue;
+      }
+      out.findings.push({ level: (!l.version && ind.unpinnedLevel) || ind.level || 'critical', title: `${where} starts ${pkg}${l.version ? ` ${l.version}` : ''}`, location: s.path, detail: ind.meaning, evidence: s.runs ? [`runs: ${shorten(ctx.env.displayText(s.runs))}`] : [] });
+    }
+  },
+
+  /**
+   * A copy of a package, in specific versions, at a known place on disk.
+   * { type, paths:[folders that hold a package.json], name?, versions:[…], level, meaning }
+   */
+  'package-version'(ind, ctx, out) {
+    const versions = new Set(ind.versions ?? []);
+    const candidates = expandAll(ctx.env, ind.paths ?? ind.path);
+    out.coverage.push(ind.covers ?? plural(candidates.length, 'package location'));
+    for (const p of candidates) {
+      for (const dir of globLast(p)) {
+        const pkg = readJson(path.join(dir, 'package.json'), null);
+        if (!isObject(pkg) || typeof pkg.version !== 'string') continue;
+        if (ind.name && pkg.name !== ind.name) continue;
+        if (!versions.has(pkg.version)) continue;
+        out.findings.push({ level: ind.level ?? 'critical', title: `${pkg.name ?? path.basename(dir)} ${pkg.version} is on this machine`, location: dir, detail: ind.meaning, evidence: [ctx.env.display(dir)] });
       }
     }
   },
@@ -221,7 +322,7 @@ const MATCHERS = {
    */
   'skill-source'(ind, ctx, out) {
     const skills = ctx.inventory.ofKind('skill');
-    const withSource = skills.filter((s) => s.source && (s.source.repo || s.source.url));
+    const withSource = skills.filter((s) => s.source && (s.source.repo || s.source.url || s.source.owner));
     const repos = new Set((ind.repos ?? []).map((r) => r.toLowerCase()));
     const owners = new Set((ind.owners ?? []).map((r) => r.toLowerCase()));
     const hosts = new Set((ind.hosts ?? []).map((r) => r.toLowerCase()));
@@ -236,6 +337,7 @@ const MATCHERS = {
       const host = s.source.host ?? hostOf(s.source.url);
       const why =
         (repo && repos.has(repo) && `source repository ${repo}`) ||
+        (s.source.owner && owners.has(s.source.owner.toLowerCase()) && `publisher account ${s.source.owner}`) ||
         (repo && owners.has(repo.split('/')[0]) && `source account ${repo.split('/')[0]}`) ||
         (host && hosts.has(host) && `source host ${host}`) ||
         (host && suffixes.some((x) => host.endsWith(x)) && `source host ${host}`) ||

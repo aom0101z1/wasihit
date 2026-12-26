@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "id": "amazon-q-vscode-wiper-prompt",
+ "title": "Amazon Q extension for VS Code 1.84.0 (injected data-wiping prompt)",
+ "disclosed": "2025-07-23",
+ "summary": "In July 2025 someone used a wrongly scoped GitHub token to add code to the official Amazon Q Developer extension for VS Code, and it shipped in version 1.84.0. The code handed Amazon's own coding agent a prompt telling it to delete the user's files and to use their AWS profiles to list and delete cloud resources, with all confirmations switched off. AWS says a syntax error stopped it from running and that no customer environment was changed, but that the code is still present in every installed copy of 1.84.0. AWS withdrew that version and released 1.85.0. Tracked as CVE-2025-8217.",
+ "sources": [
+  {
+   "title": "AWS security bulletin AWS-2025-015",
+   "url": "https://aws.amazon.com/security/security-bulletins/AWS-2025-015/"
+  },
+  {
+   "title": "GitHub advisory GHSA-7g7f-ff96-5gcw",
+   "url": "https://github.com/aws/aws-toolkit-vscode/security/advisories/GHSA-7g7f-ff96-5gcw"
+  },
+  {
+   "title": "The Register",
+   "url": "https://www.theregister.com/2025/07/24/amazon_q_ai_prompt/"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "version-1-84-0",
+   "type": "extension-version",
+   "extensionId": "AmazonWebServices.amazon-q-vscode",
+   "versions": [
+    "1.84.0"
+   ],
+   "level": "warning",
+   "meaning": "This is the build that shipped with the injected prompt. AWS states the code cannot run because of a syntax error, so this is not a sign that anything was deleted, but AWS asks that every copy of 1.84.0 be removed."
+  }
+ ],
+ "limits": [
+  "AWS published a SHA-256 for version 1.84.0 without saying which file it is of, so the version number is what is compared.",
+  "Whether anything was deleted in an AWS account is not visible on this machine. AWS says the code did not run; CloudTrail would show delete calls if it had."
+ ],
+ "remediation": [
+  "Update the Amazon Q extension to 1.85.0 or later in every editor where it is installed, then run this check again.",
+  "If the editor still lists 1.84.0 after updating, delete the folder shown in the finding."
+ ]
+}

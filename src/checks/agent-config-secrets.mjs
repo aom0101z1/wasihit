@@ -203,6 +203,7 @@ export function run(ctx) {
   examine(path.join(env.geminiHome, 'settings.json'), 'json', { byDesignOk: true });
   for (const f of textFilesIn(path.join(env.geminiHome, 'policies'), /\.toml$/)) examine(f, 'markdown');
   examine(path.join(env.appData, 'Claude', 'claude_desktop_config.json'), 'json', { byDesignOk: true });
+  examine(env.openclawConfig, 'json', { byDesignOk: true });
 
   // --- every project folder
   for (const p of inv.projects) {

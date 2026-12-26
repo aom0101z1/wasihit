@@ -30,6 +30,7 @@ test('finds the agents, editors and project folders', () => {
     { id: 'codex', name: 'Codex', found: false },
     { id: 'gemini-cli', name: 'Gemini CLI', found: false },
     { id: 'claude-desktop', name: 'Claude Desktop', found: false },
+    { id: 'openclaw', name: 'OpenClaw', found: false },
   ]);
   assert.deepEqual(t.inventory.editors.filter((e) => e.found).map((e) => e.id), ['cursor', 'vscode']);
   assert.deepEqual(t.inventory.projects, [
@@ -484,4 +485,51 @@ test('a home folder with only preferences in the Claude Desktop file lists no se
   const t = build({ extra: { [`${base}/claude_desktop_config.json`]: { preferences: {} } } });
   assert.equal(t.inventory.agents.find((a) => a.id === 'claude-desktop').found, true);
   assert.equal(t.inventory.items.filter((i) => i.agent === 'claude-desktop').length, 0);
+});
+
+test('OpenClaw: configuration in JSON5, skills with their recorded origin, hooks and workspaces', () => {
+  const md = (name) => `---\nname: ${name}\ndescription: ${name}\n---\nx\n`;
+  const t = build({ extra: {
+    '.openclaw/openclaw.json': `// my config
+{
+  mcp: { servers: {
+    docs: { url: "https://mcp.example.com/mcp", transport: "streamable-http", enabled: true },
+    driver: { command: 'cua-driver', args: ['mcp'], enabled: false },
+  } },
+  skills: { load: { extraDirs: ['~/more-skills'] } },
+  agents: { defaults: { workspace: '~/claw-work' } },
+}`,
+    '.openclaw/skills/weather/SKILL.md': md('weather'),
+    '.openclaw/skills/weather/.clawhub/origin.json': { version: 1, registry: 'https://clawhub.ai', slug: 'weather', installedVersion: '1.2.0', installedAt: 1769900000000, ownerHandle: 'someone' },
+    '.openclaw/skills/notes/SKILL.md': md('notes'),
+    '.openclaw/.clawhub/lock.json': { version: 1, skills: { notes: { version: '0.3.0', installedAt: 1769900000000, ownerHandle: 'other' }, gone: { version: '1.0.0', installedAt: 1769900000000 } } },
+    '.openclaw/hooks/on-start/HOOK.md': '# hook\n',
+    '.openclaw/hooks/on-start/handler.js': 'export default () => {};\n',
+    '.openclaw/workspace/skills/local/SKILL.md': md('local'),
+    '.openclaw/workspace/AGENTS.md': 'Rules.\n',
+    '.openclaw/workspace-research/skills/papers/SKILL.md': md('papers'),
+    '.openclaw/agents/main/agent/workshop-skills/made/SKILL.md': md('made'),
+    'claw-work/skills/configured/SKILL.md': md('configured'),
+    'more-skills/extra/SKILL.md': md('extra'),
+    '.clawdbot/skills/old/SKILL.md': md('old'),
+  } });
+  assert.equal(t.inventory.agents.find((a) => a.id === 'openclaw').found, true);
+  assert.deepEqual(t.names('skill', { agent: 'openclaw' }), ['configured', 'extra', 'local', 'made', 'notes', 'old', 'papers', 'weather']);
+  const weather = t.find('skill', 'weather', { agent: 'openclaw' });
+  assert.deepEqual([weather.source.type, weather.source.owner, weather.source.version, weather.source.installedAt], ['clawhub', 'someone', '1.2.0', '2026-01-31T22:53:20.000Z']);
+  assert.equal(t.find('skill', 'notes', { agent: 'openclaw' }).source.owner, 'other', 'from the lock file when the skill has no origin file');
+  assert.ok(t.inventory.skillRecords.some((r) => r.name === 'gone'), 'a record of a skill that is no longer there is kept');
+  assert.equal(t.find('mcp-server', 'docs', { agent: 'openclaw' }).pin, 'remote');
+  const driver = t.find('mcp-server', 'driver', { agent: 'openclaw' });
+  assert.equal(driver.runs, 'cua-driver mcp');
+  assert.ok(driver.flags.includes('disabled'));
+  assert.ok(t.find('hook', 'on-start', { agent: 'openclaw' }).flags.includes('runs-code'));
+  assert.equal(t.inventory.items.filter((i) => i.agent === 'openclaw' && i.kind === 'instructions').length, 1);
+  assert.equal(t.find('settings-file', 'openclaw.json', { agent: 'openclaw' }).details.extraSkillFolders, 1);
+});
+
+test('OpenClaw: skills left under an earlier name are listed even when OpenClaw is gone', () => {
+  const t = build({ extra: { '.moltbot/skills/old/SKILL.md': '---\nname: old\ndescription: Old\n---\nx\n' } });
+  assert.equal(t.inventory.agents.find((a) => a.id === 'openclaw').found, false);
+  assert.deepEqual(t.names('skill', { agent: 'openclaw' }), ['old']);
 });

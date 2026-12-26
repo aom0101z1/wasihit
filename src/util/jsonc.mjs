@@ -3,6 +3,7 @@
 // tolerant pass second.
 
 import { readText } from './fs.mjs';
+import { parseJson5 } from './json5.mjs';
 
 /** Remove // and /* *\/ comments and trailing commas, leaving string contents alone. */
 export function stripJsonc(s) {
@@ -52,13 +53,17 @@ export function stripJsonc(s) {
   return out;
 }
 
-/** Parse JSON or JSONC text. Throws SyntaxError if neither works. */
+/** Parse JSON, JSONC or JSON5 text. Throws SyntaxError if none of them works. */
 export function parseJsonLoose(text) {
   const t = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   try {
     return JSON.parse(t);
   } catch {
-    return JSON.parse(stripJsonc(t));
+    try {
+      return JSON.parse(stripJsonc(t));
+    } catch {
+      return parseJson5(t);
+    }
   }
 }
 

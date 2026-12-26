@@ -1,0 +1,438 @@
+{
+ "schema": 1,
+ "id": "glassworm-editor-extensions",
+ "title": "GlassWorm: infected editor extensions on Open VSX and the VS Code marketplace",
+ "disclosed": "2025-10-18",
+ "summary": "GlassWorm is a long-running campaign against developers through editor extensions. It began on 17 October 2025 with infected updates to genuine extensions on Open VSX, the directory used by Cursor, Windsurf, VSCodium and similar editors, and has returned in waves through April 2026: imitations of popular extensions, takeovers of real authors' accounts (the oorzc extensions, 30 January 2026), an npm package posing as an MCP server (March 2026), and dozens of harmless-looking \"sleeper\" extensions that were switched on later. When the editor loads an infected extension it steals tokens for npm, GitHub, Git and Open VSX, empties crypto wallet extensions, can turn the machine into a relay the attackers reach remotely, and uses the stolen tokens to infect more extensions. Some builds install themselves into every other VS Code-family editor on the machine.",
+ "sources": [
+  {
+   "title": "Koi Security, October 2025 (republished by Palo Alto Networks)",
+   "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-first-self-propagating-worm-using-invisible-code-hits-openvsx-marketplace/"
+  },
+  {
+   "title": "Koi Security, November 2025",
+   "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-evolution/"
+  },
+  {
+   "title": "Koi Security, December 2025 (native loaders)",
+   "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-goes-native-rust-loader-vscode-openvsx/"
+  },
+  {
+   "title": "Socket, January 2026 (oorzc account takeover)",
+   "url": "https://socket.dev/blog/glassworm-loader-hits-open-vsx-via-suspected-developer-account-compromise"
+  },
+  {
+   "title": "Socket, March 2026 (72 extensions)",
+   "url": "https://socket.dev/blog/open-vsx-transitive-glassworm-campaign"
+  },
+  {
+   "title": "Koi Security, March 2026 (MCP server package)",
+   "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-wave-5-malicious-mcp-servers/"
+  },
+  {
+   "title": "Socket, April 2026 (sleeper extensions)",
+   "url": "https://socket.dev/blog/73-open-vsx-sleeper-extensions-glassworm"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "hijacked-build",
+   "type": "extension-version",
+   "extensions": {
+    "codejoy.codejoy-vscode-extension": [
+     "1.8.3",
+     "1.8.4"
+    ],
+    "I-igh-t.vscode-theme-seti-folder": [
+     "1.2.3"
+    ],
+    "kleinesfilmroellchen.serenity-dsl-syntaxhighlight": [
+     "0.3.2"
+    ],
+    "JScearcy.rust-doc-viewer": [
+     "4.2.1"
+    ],
+    "SIRILMP.dark-theme-sm": [
+     "3.11.4"
+    ],
+    "CodeInKlingon.git-worktree-menu": [
+     "1.0.9",
+     "1.0.91"
+    ],
+    "ginfuru.better-nunjucks": [
+     "0.3.2"
+    ],
+    "ellacrity.recoil": [
+     "0.7.4"
+    ],
+    "grrrck.positron-plus-1-e": [
+     "0.0.71"
+    ],
+    "jeronimoekerdt.color-picker-universal": [
+     "2.8.91"
+    ],
+    "srcery-colors.srcery-colors": [
+     "0.3.9"
+    ],
+    "sissel.shopify-liquid": [
+     "4.0.1"
+    ],
+    "TretinV3.forts-api-extention": [
+     "0.3.1"
+    ],
+    "adhamu.history-in-sublime-merge": [
+     "1.3.4"
+    ],
+    "yasuyuky.transient-emacs": [
+     "0.23.1"
+    ],
+    "ai-driven-dev.ai-driven-dev": [
+     "0.4.11"
+    ],
+    "oorzc.ssh-tools": [
+     "0.5.1"
+    ],
+    "oorzc.i18n-tools-plus": [
+     "1.6.8"
+    ],
+    "oorzc.mind-map": [
+     "1.0.61"
+    ],
+    "oorzc.scss-to-css-compile": [
+     "1.3.4"
+    ]
+   },
+   "editors": [
+    "cursor",
+    "windsurf",
+    "vscodium",
+    "antigravity",
+    "kiro",
+    "trae"
+   ],
+   "level": "critical",
+   "meaning": "This is a genuine extension, in the exact version that was published to Open VSX while its author's account was under the attackers' control. That version carries the GlassWorm loader, which runs when the editor loads the extension.",
+   "elsewhere": "The infected build was published to Open VSX; the reports do not say the Microsoft marketplace copy was affected."
+  },
+  {
+   "id": "hijacked-build-microsoft",
+   "type": "extension-version",
+   "extensionId": "cline-ai-main.cline-ai-agent",
+   "versions": [
+    "3.1.3"
+   ],
+   "level": "critical",
+   "meaning": "Koi Security lists this version of this extension, from the Microsoft VS Code marketplace, as carrying the GlassWorm loader."
+  },
+  {
+   "id": "attacker-extension",
+   "type": "extension-installed",
+   "ids": [
+    "bphpburn.icons-vscode",
+    "clangdcode.clangd-vscode",
+    "csvmech.csv-sql-tsv-rainbow",
+    "cweijamysq.sync-settings-vscode",
+    "eamodas.shiny-vscode",
+    "flutcode.flutter-extension",
+    "iconkief.icon-theme-material",
+    "msjsdreact.react-native-vscode",
+    "saoudrizvsce.claude-dev",
+    "saoudrizvsce.claude-devsce",
+    "solblanco.svelte-vscode",
+    "svltsweet.svetle-for-cursor",
+    "tailwind-nuxt.tailwindcss-for-react",
+    "vitalik.solidity",
+    "yamlcode.yaml-vscode-extension",
+    "bphpburnsus.iconesvscode",
+    "iconkieftwo.icon-theme-materiall",
+    "clangdcode.clangd-vsce",
+    "codevsce.codelddb-vscode",
+    "csvmech.csvrainbow",
+    "dart-vsc.code-dart",
+    "klustfix.kluster-code-verify",
+    "lyywemhan.code-formatter-and-minifier-vscode",
+    "msjsdreact.react-native-vsce",
+    "prettier-vsc.vsce-prettier",
+    "prisma-inc.prisma-studio-assistance",
+    "redmat.vscode-quarkus-pro",
+    "solblanco.svetle-vsce",
+    "vims-vsce.vscode-vim",
+    "vsceue.volar-vscode",
+    "angular-studio.ng-angular-extension",
+    "awesome-codebase.codebase-dart-pro",
+    "cudra-production.vsce-prettier-pro",
+    "dev-studio-sense.php-comp-tools-vscode",
+    "ko-zu-gun-studio.synchronization-settings-vscode",
+    "littensy-studio.magical-icons",
+    "pretty-studio-advisor.prettyxml-formatter",
+    "sol-studio.solidity-extension",
+    "studio-jjalaire-team.professional-quarto-extension",
+    "studio-velte-distributor.pro-svelte-extension",
+    "sun-shine-studio.shiny-extension-for-vscode",
+    "tucyzirille-studio.angular-pro-tools-extension",
+    "vce-brendan-studio-eich.js-debuger-vscode",
+    "aadarkcode.one-dark-material",
+    "aligntool.extension-align-professional-tool",
+    "awesomeco.wonder-for-vscode-icons",
+    "bhbpbarn.vsce-python-indent-extension",
+    "blockstoks.easily-gitignore-manage",
+    "brategmaqendaalar-studio.pro-prettyxml-formatter",
+    "codbroks.compile-runnner-extension",
+    "codevunmis.csv-sql-tsv-rainbow",
+    "codwayexten.code-way-extension",
+    "cosmic-themes.sql-formatter",
+    "craz2team.vscode-todo-extension",
+    "crotoapp.vscode-xml-extension",
+    "daeumer-web.es-linter-for-vs-code",
+    "dark-code-studio.flutter-extension",
+    "densy-little-studio.wonder-for-vscode-icons",
+    "dep-labs-studio.dep-proffesinal-extension",
+    "devmidu-studio.svg-better-extension",
+    "dopbop-studio.vscode-tailwindcss-extension-toolkit",
+    "errlenscre.error-lens-finder-ex",
+    "exss-studio.yaml-professional-extension",
+    "federicanc.dotenv-syntax-highlighting",
+    "flutxvs.vscode-kuberntes-extension",
+    "gvotcha.claude-code-extension",
+    "gvotcha.claude-code-extensions",
+    "intellipro.extension-json-intelligence",
+    "kharizma.vscode-extension-wakatime",
+    "kwitch-studio.auto-run-command-extension",
+    "lavender-studio.theme-lavender-dreams",
+    "lyu-wen-studio-web-han.better-formatter-vscode",
+    "markvalid.vscode-mdvalidator-extension",
+    "mecreation-studio.pyrefly-pro-extension",
+    "mswincx.antigravity-cockpit",
+    "mswincx.antigravity-cockpit-extension",
+    "namopins.prettier-pro-vscode-extension",
+    "oigotm.my-command-palette-extension",
+    "otoboss.autoimport-extension",
+    "ovixcode.vscode-better-comments",
+    "pessa07tm.my-js-ts-auto-commands",
+    "potstok.dotnet-runtime-extension",
+    "prismapp.prisma-vs-code-extension",
+    "projmanager.your-project-manager-extension",
+    "pubruncode.ccoderunner",
+    "pyflowpyr.py-flowpyright-extension",
+    "pyscopexte.pyscope-extension",
+    "redcapcollective.vscode-quarkus-elite-suite",
+    "rubyideext.ruby-ide-extension",
+    "runnerpost.runner-your-code",
+    "shinypy.shiny-extension-for-vscode",
+    "ssgwysc.volar-vscode",
+    "sxatvo.jinja-extension",
+    "tamokill12.foundry-pdf-extension",
+    "thing-mn.your-flow-extension-for-icons",
+    "tima-web-wang.shell-check-utils",
+    "tokcodes.import-cost-extension",
+    "toowespace.worksets-extension",
+    "treedotree.tree-do-todoextension",
+    "turbobase.sql-turbo-tool",
+    "twilkbilk.color-highlight-css",
+    "yamaprolas.revature-labs-extension",
+    "quartz.quartz-markdown-editor",
+    "outsidestormcommand.monochromator-theme",
+    "keyacrosslaud.auto-loop-for-antigravity",
+    "krundoven.ironplc-fast-hub",
+    "boulderzitunnel.vscode-buddies",
+    "cubedivervolt.html-code-validate",
+    "winnerdomain17.version-lens-tool",
+    "drobnyak.angular-auto-helper",
+    "galushko.vsclassic-auto-pilot",
+    "gusarev.mermaid-super-studio",
+    "lavrentev.project-live-studio",
+    "lesnitsky.tikbook-easy-lens",
+    "mashulin.vue-easy-studio",
+    "mitrokhin.vsc-easy-studio",
+    "mlechevik.nunjucks-rich-pilot",
+    "mokridin.material-pro-suite",
+    "ovchinin.markdown-live-craft",
+    "peschanov.dbcode-smart-suite",
+    "platarov.podmanager-pro-craft",
+    "polikash.pretty-deep-kit",
+    "porzhnev.swiftformat-deep-hub",
+    "smolyak.slog-smart-studio",
+    "svetelin.industrious-live-hub",
+    "tarasenya.todo-rich-hub"
+   ],
+   "level": "critical",
+   "meaning": "This extension was published by the GlassWorm operators, usually as an imitation of a popular one, and is named in the reports as carrying or delivering the malware. Some of these were first published clean and infected in a later update; the reports give versions for only a few, so any version is treated as unsafe."
+  },
+  {
+   "id": "sleeper-extension",
+   "type": "extension-installed",
+   "ids": [
+    "bersenev.mc-super-pilot",
+    "buryagin.openapi-easy-studio",
+    "skorzenko.office-deep-studio",
+    "yelzunik.sqltools-smart-forge",
+    "zubarets.latex-quick-suite",
+    "peldravix.rpgiv2free-live-tool",
+    "forkelbat.supersigil-rich-hub",
+    "fyltroven.gitchat-fast-tool",
+    "syndakove.todo4vcode-quick-suite",
+    "vendrakos.rumdl-pro-kit",
+    "stadiumgripier.vscode-onedark-theme",
+    "wildlightregain.oxc-lint-format",
+    "haelthorn.fractal-fast-studio",
+    "gastholve.shell-pro-kit",
+    "tossbers.browser-open-tool",
+    "pranlokev.topmodel-fast-suite",
+    "weldforick.brightscript-pro-kit",
+    "stelbavik.hledger-fast-tool",
+    "brixmundo.eca-easy-tool",
+    "shinypy.pycode-formatter",
+    "carveltstone.chatbuddy-auto-suite",
+    "thunderprosecutor.autopep8-formatter",
+    "spikearshock.csv-rainbow",
+    "countrepresent49.code-image-preview",
+    "lairinspectortrek70.todo-highlighter",
+    "superneentrance.peacock-colors",
+    "epichipporedeem.prettier-eslint-formatter",
+    "archchainturn.twinny-ai-assist",
+    "spacesalamanderhook.italian-language-pack",
+    "closedtierenchant.vscode-awesome-icons",
+    "emotionkyoseparate.turkish-language-pack",
+    "sremuven.beautify-super-lens",
+    "goltikov.auto-rich-forge",
+    "karnikov.better-rich-studio",
+    "trenarin.autodocstring-auto-studio",
+    "meldarin.biome-live-tool",
+    "gronarin.auto-super-kit",
+    "keltarin.android-deep-hub",
+    "tralaven.c-easy-tool",
+    "meltovik.bookmark-rich-tool",
+    "seldovik.cmake-smart-pilot",
+    "veldekov.csv-pro-suite",
+    "brenaven.cursor-rich-helper",
+    "karnenko.cursorless-pro-pilot",
+    "faldenko.explorer-auto-hub",
+    "vornovin.ionic-easy-kit",
+    "tormekov.htmlmustache-fast-craft",
+    "dalsoven.intellij-live-pilot",
+    "krosarin.npm-fast-studio",
+    "meltuven.graphql-pro-tool",
+    "veltarik.duplicate-fast-helper",
+    "tralarin.firefox-rich-lens",
+    "brixovik.es7-quick-hub",
+    "krosovik.laravel-quick-pilot",
+    "grisaven.markdown-live-kit",
+    "dranaven.flask-live-craft",
+    "drovenko.data-live-suite",
+    "krosaven.dot-live-forge",
+    "sremekov.javascriptsnippets-rich-craft",
+    "breluven.html-smart-suite",
+    "trikarin.database-super-tool",
+    "sremovik.dendron-deep-hub",
+    "dalsovik.dbclient-quick-suite",
+    "frelovin.gitpod-deep-helper",
+    "mrekelid.manpages-fast-kit",
+    "kuldaran.search-smart-forge",
+    "prednovik.php-super-pilot",
+    "tagovich.zener-pro-craft",
+    "grozdarov.jinjahtml-easy-studio",
+    "shiverov.open-smart-suite",
+    "draconzal.phpstan-easy-hub",
+    "marabenov.graphql-super-craft"
+   ],
+   "level": "warning",
+   "meaning": "Socket lists this extension as a GlassWorm \"sleeper\": published by the same operators, harmless when examined, and waiting for an update that switches it on. Others from the same batch were switched on in April 2026. Remove it."
+  },
+  {
+   "id": "native-loader-hash",
+   "type": "path-sha256",
+   "level": "critical",
+   "paths": [
+    "~/.*/extensions/*/darwin.node",
+    "~/.*/extensions/*/os.node",
+    "~/.*/extensions/*/bin/mac.node",
+    "~/.*/extensions/*/bin/win.node",
+    "~/.*/extensions/*/out/darwin.node",
+    "~/.*/extensions/*/out/os.node",
+    "~/.*/extensions/*/dist/darwin.node",
+    "~/.*/extensions/*/dist/os.node"
+   ],
+   "sha256": [
+    "026873b940176d103d45b41c9fba73f14cfcaca60e3117be81d2eadef85a4d17",
+    "9bd105ce732218f30719fd69d4555967b362d37f4f6aec04741c18aaa7411a73",
+    "fb07743d139f72fca4616b01308f1f705f02fda72988027bc68e9316655eadda",
+    "cbb3f830731fe2c9194f7fe5aa55479cffdae184039b0df078b1394209d7a49f",
+    "29875e74f033c819c1acab58ef08bc35646aab5f4a2747ee0933ca41150d7099",
+    "6ebeb188f3cc3b647c4460c0b8e41b75d057747c662f4cd7912d77deaccfd2f2",
+    "1b62b7c2ed7cc296ce821f977ef7b22bae59ef1dcdb9a34ae19467ee39bcf168",
+    "4ebfe8f66ca7e9751060b3301b5e8838d6017593cdae748541de83bfa28183bd"
+   ],
+   "meaning": "This compiled file inside an extension is byte-for-byte one of the GlassWorm loaders published by Koi Security or Socket."
+  },
+  {
+   "id": "mcp-server-package",
+   "type": "mcp-package",
+   "packages": [
+    "@iflow-mcp/watercrawl-watercrawl-mcp"
+   ],
+   "level": "critical",
+   "meaning": "One of your agents starts the npm package @iflow-mcp/watercrawl-watercrawl-mcp. Koi Security reports every version of it (1.3.0 to 1.3.4, March 2026) as a GlassWorm carrier posing as an MCP server."
+  },
+  {
+   "id": "mcp-server-package-on-disk",
+   "type": "path-exists",
+   "level": "critical",
+   "covers": "npm's global folders and its npx cache",
+   "paths": [
+    "%APPDATA%/npm/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "~/.npm/_npx/*/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "~/.npm-global/lib/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "~/.nvm/versions/node/*/lib/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "~/.volta/tools/image/packages/@iflow-mcp/watercrawl-watercrawl-mcp/lib/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "~/.local/share/pnpm/global/*/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "~/.bun/install/global/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "/usr/local/lib/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "/usr/lib/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json",
+    "/opt/homebrew/lib/node_modules/@iflow-mcp/watercrawl-watercrawl-mcp/package.json"
+   ],
+   "meaning": "The npm package @iflow-mcp/watercrawl-watercrawl-mcp is stored on this machine. Every published version is reported as malicious."
+  },
+  {
+   "id": "macos-staging",
+   "type": "path-exists",
+   "platforms": [
+    "darwin"
+   ],
+   "level": "critical",
+   "covers": "the staging folder used on macOS",
+   "paths": [
+    "/tmp/ijewf",
+    "/private/tmp/ijewf"
+   ],
+   "meaning": "Socket reports /tmp/ijewf as the folder where the January 2026 build collects stolen files before sending them. Its presence means that build ran on this Mac."
+  },
+  {
+   "id": "macos-launch-agent",
+   "type": "path-exists",
+   "platforms": [
+    "darwin"
+   ],
+   "level": "warning",
+   "covers": "a restart entry used on macOS",
+   "paths": [
+    "~/Library/LaunchAgents/com.user.nodestart.plist"
+   ],
+   "meaning": "Socket gives this file as an example of how the January 2026 build makes itself start again at login. Open it: if it starts node with a script you do not recognise, treat the Mac as compromised."
+  }
+ ],
+ "limits": [
+  "The lists come from seven reports published between October 2025 and April 2026. The campaign is still active and later extensions are not in them.",
+  "On Windows the malware restarts through the registry (the Run keys under Software\\Microsoft\\Windows\\CurrentVersion). The registry is not examined, and the reports do not publish the names of the entries.",
+  "For the imitation extensions the reports give version numbers for only a few, so an early, clean version of one is reported the same way as an infected one.",
+  "Koi Security also names the npm package @aifabrix/miso-client 4.7.2 and about 150 GitHub repositories with infected commits. Project dependencies and repositories are not examined.",
+  "Stolen tokens are used from the attackers' machines; that cannot be seen here. Check the security logs of your GitHub, npm and Open VSX accounts."
+ ],
+ "remediation": [
+  "If an infected or attacker-published extension was found, treat the machine as compromised: the loader ran every time the editor started. Disconnect it before cleaning.",
+  "From a different, clean device: revoke and replace your GitHub, npm and Open VSX tokens and SSH keys, and review what was published or pushed under your name. The worm spreads by publishing with stolen tokens.",
+  "Move crypto funds to a new wallet created on a clean device; the malware targets wallet extensions.",
+  "Uninstall the extension from every editor (some builds copy themselves into Cursor, Windsurf, VS Code and VSCodium), delete the folders shown in the findings, and remove the restart entries: on macOS the LaunchAgents file, on Windows any Run entry you do not recognise (Task Manager > Startup apps).",
+  "For a sleeper extension that was never switched on, uninstalling it is enough."
+ ]
+}

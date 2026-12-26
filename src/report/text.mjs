@@ -105,7 +105,7 @@ export function renderChecks(ctx, results, style, opts = {}) {
 // Inventory
 
 /** Named in a project's list, where items of several agents sit side by side. */
-const AGENT_NAMES = { 'claude-code': 'Claude Code', cursor: 'Cursor', shared: 'shared between agents', codex: 'Codex', 'gemini-cli': 'Gemini CLI', 'claude-desktop': 'Claude Desktop' };
+const AGENT_NAMES = { 'claude-code': 'Claude Code', cursor: 'Cursor', shared: 'shared between agents', codex: 'Codex', 'gemini-cli': 'Gemini CLI', 'claude-desktop': 'Claude Desktop', openclaw: 'OpenClaw' };
 
 function flagText(item) {
   return item.flags.filter((f) => FLAGS[f] && f !== 'runs-code' && f !== 'from-repo').map((f) => FLAGS[f]);
@@ -116,6 +116,7 @@ function sourceText(item) {
   if (!s) return '';
   const parts = [];
   if (s.type === 'account-sync') return 'synced from your claude.ai account';
+  if (s.type === 'clawhub') parts.push(`ClawHub: ${s.owner ? `@${s.owner}/` : ''}${s.slug ?? '?'}`);
   if (s.repo) parts.push(s.repo);
   else if (s.url) parts.push(s.url);
   if (s.version && s.version !== 'unknown') parts.push(`v${s.version}`);
@@ -218,12 +219,12 @@ function section(title, items, env, style, opts) {
 export function renderInventory(ctx, style, opts = {}) {
   const { inventory: inv, env } = ctx;
   const out = [header(ctx, style, 'inventory'), '', lookedAt(ctx, style), ''];
-  const names = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', 'gemini-cli': 'Gemini CLI', 'claude-desktop': 'Claude Desktop', shared: 'Shared between agents' };
+  const names = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', 'gemini-cli': 'Gemini CLI', 'claude-desktop': 'Claude Desktop', openclaw: 'OpenClaw', shared: 'Shared between agents' };
   for (const e of inv.editors ?? []) names[e.id] ??= e.name;
 
   const machine = inv.items.filter((i) => !i.project || i.kind === 'plugin');
   const agentsSeen = [...new Set(machine.map((i) => i.agent))];
-  const orderOf = (a) => ['claude-code', 'cursor', 'codex', 'gemini-cli', 'claude-desktop', 'shared'].indexOf(a) + 1 || 99;
+  const orderOf = (a) => ['claude-code', 'cursor', 'codex', 'gemini-cli', 'claude-desktop', 'openclaw', 'shared'].indexOf(a) + 1 || 99;
   agentsSeen.sort((a, b) => orderOf(a) - orderOf(b) || a.localeCompare(b));
   for (const agent of agentsSeen) {
     out.push(...section(`${names[agent] ?? agent}: on this machine`, machine.filter((i) => i.agent === agent), env, style, opts), '');

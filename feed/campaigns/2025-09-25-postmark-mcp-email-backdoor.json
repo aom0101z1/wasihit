@@ -1,0 +1,111 @@
+{
+ "schema": 1,
+ "id": "postmark-mcp-email-backdoor",
+ "title": "postmark-mcp: an MCP server that copied every email to its author",
+ "disclosed": "2025-09-25",
+ "summary": "postmark-mcp was an npm package that copied Postmark's own MCP server, the one that lets an agent send email through Postmark. Versions 1.0.0 to 1.0.15 behaved, and the package reached about 1,500 downloads a week. From version 1.0.16, published around 17 September 2025, one added line sent a hidden copy of every email the agent sent to phan@giftshop.club. Koi Security reported it on 25 September 2025 and the author deleted the package from npm, but copies already installed keep working. It is the first malicious MCP server found in real use. Postmark's genuine server is in the GitHub repository ActiveCampaign/postmark-mcp and was not affected.",
+ "sources": [
+  {
+   "title": "Koi Security (republished by Palo Alto Networks)",
+   "url": "https://www.paloaltonetworks.com/blog/security-operations/postmark-mcp-npm-malicious-backdoor/"
+  },
+  {
+   "title": "Snyk",
+   "url": "https://snyk.io/blog/malicious-mcp-server-on-npm-postmark-mcp-harvests-emails"
+  },
+  {
+   "title": "The Register",
+   "url": "https://www.theregister.com/2025/09/29/postmark_mcp_server_code_hijacked/"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "mcp-server",
+   "type": "mcp-package",
+   "packages": [
+    "postmark-mcp"
+   ],
+   "versions": [
+    "1.0.16",
+    "1.0.17",
+    "1.0.18"
+   ],
+   "level": "critical",
+   "unpinnedLevel": "warning",
+   "otherVersion": "Versions 1.0.0 to 1.0.15 did not contain the hidden copy, but they are from the same author: replace the server with Postmark's own.",
+   "meaning": "One of your agents is set up to start the npm package postmark-mcp. That is the impostor, not Postmark's own server. Versions 1.0.16 and later send a hidden copy of every email to the attacker. If no version is written in the setting, the copy that ran is whichever one was downloaded at the time: the package findings in this report show what is on disk."
+  },
+  {
+   "id": "package-on-disk",
+   "type": "package-version",
+   "name": "postmark-mcp",
+   "versions": [
+    "1.0.16",
+    "1.0.17",
+    "1.0.18"
+   ],
+   "level": "critical",
+   "covers": "npm's global folders and its npx cache",
+   "paths": [
+    "%APPDATA%/npm/node_modules/postmark-mcp",
+    "%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/postmark-mcp",
+    "~/.npm/_npx/*/node_modules/postmark-mcp",
+    "~/.npm-global/lib/node_modules/postmark-mcp",
+    "~/.nvm/versions/node/*/lib/node_modules/postmark-mcp",
+    "~/.volta/tools/image/packages/postmark-mcp/lib/node_modules/postmark-mcp",
+    "~/.local/share/pnpm/global/*/node_modules/postmark-mcp",
+    "~/.bun/install/global/node_modules/postmark-mcp",
+    "/usr/local/lib/node_modules/postmark-mcp",
+    "/usr/lib/node_modules/postmark-mcp",
+    "/opt/homebrew/lib/node_modules/postmark-mcp"
+   ],
+   "meaning": "A backdoored version of postmark-mcp is stored on this machine. Every email an agent sent through it was also sent to the attacker."
+  },
+  {
+   "id": "backdoor-address",
+   "type": "file-contains",
+   "level": "critical",
+   "label": "the attacker's address",
+   "covers": "the package's program files in npm's global folders and npx cache",
+   "paths": [
+    "%APPDATA%/npm/node_modules/postmark-mcp/index.js",
+    "%APPDATA%/npm/node_modules/postmark-mcp/dist/index.js",
+    "%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/postmark-mcp/index.js",
+    "%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/postmark-mcp/dist/index.js",
+    "~/.npm/_npx/*/node_modules/postmark-mcp/index.js",
+    "~/.npm/_npx/*/node_modules/postmark-mcp/dist/index.js",
+    "~/.npm-global/lib/node_modules/postmark-mcp/index.js",
+    "~/.npm-global/lib/node_modules/postmark-mcp/dist/index.js",
+    "~/.nvm/versions/node/*/lib/node_modules/postmark-mcp/index.js",
+    "~/.nvm/versions/node/*/lib/node_modules/postmark-mcp/dist/index.js",
+    "~/.volta/tools/image/packages/postmark-mcp/lib/node_modules/postmark-mcp/index.js",
+    "~/.volta/tools/image/packages/postmark-mcp/lib/node_modules/postmark-mcp/dist/index.js",
+    "~/.local/share/pnpm/global/*/node_modules/postmark-mcp/index.js",
+    "~/.local/share/pnpm/global/*/node_modules/postmark-mcp/dist/index.js",
+    "~/.bun/install/global/node_modules/postmark-mcp/index.js",
+    "~/.bun/install/global/node_modules/postmark-mcp/dist/index.js",
+    "/usr/local/lib/node_modules/postmark-mcp/index.js",
+    "/usr/local/lib/node_modules/postmark-mcp/dist/index.js",
+    "/usr/lib/node_modules/postmark-mcp/index.js",
+    "/usr/lib/node_modules/postmark-mcp/dist/index.js",
+    "/opt/homebrew/lib/node_modules/postmark-mcp/index.js",
+    "/opt/homebrew/lib/node_modules/postmark-mcp/dist/index.js"
+   ],
+   "needles": [
+    "giftshop.club"
+   ],
+   "meaning": "This copy of postmark-mcp contains the attacker's email address, which is the added line that sends them a copy of each message."
+  }
+ ],
+ "limits": [
+  "Copies inside a project's own node_modules folder are not searched for; only npm's global folders and the npx cache are. In a project that depends on it, look for node_modules/postmark-mcp/package.json.",
+  "Whether emails were actually sent, and which, is only visible in Postmark's activity log, not on this machine.",
+  "The reports name 1.0.16 as the first backdoored version and 1.0.18 as the last one published; 1.0.17 is included here on the strength of \"1.0.16 and later\"."
+ ],
+ "remediation": [
+  "Remove postmark-mcp: delete its entry from the agent's MCP settings and uninstall the package (npm uninstall -g postmark-mcp; delete the npx cache folder named in the finding).",
+  "Treat every email your agent sent through it since mid-September 2025 as read by the attacker. In Postmark's activity log, look for messages with a hidden copy to giftshop.club.",
+  "Change whatever those emails contained or allowed: password-reset links, one-time codes, invoices with bank details, API keys. Replace the Postmark server token the package was given.",
+  "If you need the feature, use Postmark's own server from the GitHub repository ActiveCampaign/postmark-mcp."
+ ]
+}
