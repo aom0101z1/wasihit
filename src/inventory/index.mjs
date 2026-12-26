@@ -5,7 +5,7 @@ import path from 'node:path';
 import { isDir } from '../util/fs.mjs';
 import { Inventory } from './model.mjs';
 import { collectClaudeProject, collectClaudeUser, readClaudeState } from './claude-code.mjs';
-import { collectCursorProject, collectCursorUser } from './cursor.mjs';
+import { collectCursorMcpRecords, collectCursorProject, collectCursorUser } from './cursor.mjs';
 import { collectEditorExtensions } from './editors.mjs';
 import { attachSkillSources, collectSharedProject, collectSharedUser, collectTempSkills } from './skills-cli.mjs';
 
@@ -48,6 +48,7 @@ export function buildInventory(env, opts = {}) {
   }
 
   attachSkillSources(inv, env);
+  if (inv.cursorFound) collectCursorMcpRecords(inv, env);
 
   inv.agents = [
     { id: 'claude-code', name: 'Claude Code', found: isDir(env.claudeDir) },

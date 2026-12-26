@@ -1,5 +1,6 @@
 // Read-only file access. Every function here reads; none writes, deletes or renames.
-// (tests/guarantees.test.mjs fails if a write call ever appears in src/ or bin/.)
+// (tests/guarantees.test.mjs fails if a write call ever appears in src/ or bin/, other than
+// the single one in write.mjs that saves a report the user asked for.)
 // Errors are never thrown at callers: a missing file is normal, and anything else is
 // recorded in `issues` so the report can say what could not be examined.
 

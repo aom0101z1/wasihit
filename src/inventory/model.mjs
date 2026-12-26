@@ -74,6 +74,7 @@ export const FLAGS = {
   'sandbox-off': 'turns the sandbox off',
   'custom-extension-gallery': 'extensions come from a non-default marketplace address',
   'links-outside': 'contains a link that points outside its own folder',
+  'not-in-settings': 'loaded by the editor without an entry in its own MCP settings',
   'not-registered': 'present on disk but not in the editor\'s list of installed extensions',
   'pending-removal': 'marked for removal by the editor',
   disabled: 'installed but turned off',

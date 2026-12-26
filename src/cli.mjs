@@ -7,6 +7,8 @@ import { createEnv } from './env.mjs';
 import { buildInventory, publicItem } from './inventory/index.mjs';
 import { exitCodeFor, listChecks, runChecks } from './checks/index.mjs';
 import { renderCampaigns, renderChecks, renderInventory } from './report/text.mjs';
+import { LANGUAGES, renderHtml } from './report/html.mjs';
+import { writeReport } from './util/write.mjs';
 import { makeStyle } from './util/format.mjs';
 import { readJson } from './util/jsonc.mjs';
 
@@ -16,6 +18,7 @@ export const VERSION = PKG.version ?? '0.0.0';
 const HELP = `wasihit ${VERSION}
 Was I hit? Checks this machine against known attacks on AI coding agents, and lists
 everything those agents load. Read-only and offline: it reads files, compares, and prints.
+It writes a file only when you ask for one with --report.
 
 Usage
   wasihit [check] [id…]     Check for known incidents (default). Name ids to run only those.
@@ -29,6 +32,9 @@ Options
   --all               Do not shorten long lists
   --verbose           Also list what was examined and what could not be read
   --json              Machine-readable output
+  --report <file>     Also write the result of the check as a page to open in a browser
+                      (a .html file; the only file this tool ever writes)
+  --lang <en|es>      Language of that page (default: this machine's language, else English)
   --no-color          Plain text (also when NO_COLOR is set or output is not a terminal)
   --home <dir>        Examine another home folder, such as a mounted backup
   -h, --help          Show this help
@@ -45,6 +51,8 @@ const OPTIONS = {
   all: { type: 'boolean' },
   verbose: { type: 'boolean' },
   json: { type: 'boolean' },
+  report: { type: 'string' },
+  lang: { type: 'string' },
   'no-color': { type: 'boolean' },
   color: { type: 'boolean' },
   home: { type: 'string' },
@@ -55,7 +63,7 @@ const OPTIONS = {
 
 /**
  * @param {string[]} argv
- * @param {{stdout?:{write:Function, isTTY?:boolean}, stderr?:{write:Function}, env?:object, cwd?:string}} [io]
+ * @param {{stdout?:{write:Function, isTTY?:boolean}, stderr?:{write:Function}, env?:object, cwd?:string, locale?:string}} [io]
  * @returns {number} exit code
  */
 export function main(argv, io = {}) {
@@ -109,6 +117,15 @@ export function main(argv, io = {}) {
     return 2;
   }
 
+  if (values.report !== undefined && command !== 'check') {
+    stderr.write(`wasihit: --report goes with the check, not with "${command}".\n`);
+    return 2;
+  }
+  if (values.lang !== undefined && !LANGUAGES.includes(values.lang)) {
+    stderr.write(`wasihit: --lang must be one of: ${LANGUAGES.join(', ')}\n`);
+    return 2;
+  }
+
   const env = createEnv({ home: values.home, systemRoot: values['system-root'], env: procEnv, cwd: io.cwd });
   const allProjects = values['current-only'] ? false : values['all-projects'] ? true : command === 'check';
   const { inventory, state } = buildInventory(env, { project: values.project ? path.resolve(values.project) : undefined, allProjects });
@@ -129,5 +146,16 @@ export function main(argv, io = {}) {
   if (values.json) {
     stdout.write(`${JSON.stringify({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, results, unreadable: inventory.issues }, null, 2)}\n`);
   } else stdout.write(`${renderChecks(ctx, results, style, opts)}\n`);
+
+  if (values.report !== undefined) {
+    const lang = values.lang ?? (/^es\b/i.test(io.locale ?? Intl.DateTimeFormat().resolvedOptions().locale) ? 'es' : 'en');
+    const written = writeReport(path.resolve(env.cwd, values.report), renderHtml(ctx, results, { lang }));
+    if (!written.ok) {
+      stderr.write(`wasihit: the report was not written: ${written.problem}\n`);
+      return 2;
+    }
+    // Kept off stdout so that --json output stays parseable.
+    stderr.write(`Report written to ${written.path}\nOpen that file in a browser to read it.\n`);
+  }
   return exitCodeFor(results);
 }

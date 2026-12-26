@@ -128,10 +128,15 @@ function sourceText(item) {
   return parts.join(', ');
 }
 
-function itemLines(item, env, style) {
-  const lines = [];
+/**
+ * One inventory item in words, shared by the text and the HTML report.
+ * @returns {{name:string, extra:string, tags:string[], flags:string[]}}  `extra` follows the name in a quieter voice
+ */
+export function describeItem(item, env) {
   const tags = [];
   let head = item.name;
+  let extra = '';
+  const style = { dim: (s) => ((extra = s.trim()), '') };
   switch (item.kind) {
     case 'settings-file':
       if (item.details?.allowRules) tags.push(plural(item.details.allowRules, 'allow rule'));
@@ -144,6 +149,13 @@ function itemLines(item, env, style) {
       else if (item.runs) head += style.dim(`  ${truncate(item.runs, 70)}`);
       if (item.details?.envNames?.length) tags.push(`env: ${item.details.envNames.join(', ')}`);
       if (item.enabled === undefined && item.scope === 'project' && item.agent === 'claude-code') tags.push('not approved on this machine yet');
+      if (item.details?.recorded) {
+        const d = item.details;
+        tags.push(d.builtIn ? 'part of the editor itself' : `recorded by the editor as loaded${d.workspaces?.length ? ` (workspace ${d.workspaces.join(', ')})` : ''}`);
+        if (d.declaredBy) tags.push(`declared by ${d.declaredBy}`);
+        if (d.tools) tags.push(plural(d.tools, 'tool'));
+        if (d.failed) tags.push('its last start failed');
+      }
       break;
     }
     case 'hook':
@@ -175,9 +187,14 @@ function itemLines(item, env, style) {
     tags.push(PINS[item.pin].split(':')[0]);
   }
   if (item.via) tags.push(`from plugin ${item.via}`);
-  lines.push(`    ${env.displayText(head)}`);
-  const extra = [...tags.map((t) => env.displayText(t)), ...flagText(item).map((t) => style.yellow(t))];
-  if (extra.length) lines.push(style.dim(`      ${extra.join(' · ')}`));
+  return { name: env.displayText(head), extra: env.displayText(extra), tags: tags.map((t) => env.displayText(t)), flags: flagText(item) };
+}
+
+function itemLines(item, env, style) {
+  const d = describeItem(item, env);
+  const lines = [`    ${d.name}${d.extra ? style.dim(`  ${d.extra}`) : ''}`];
+  const more = [...d.tags, ...d.flags.map((t) => style.yellow(t))];
+  if (more.length) lines.push(style.dim(`      ${more.join(' · ')}`));
   return lines;
 }
 

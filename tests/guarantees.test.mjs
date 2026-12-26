@@ -1,5 +1,6 @@
 // The promises in the README, enforced. If any of these fail, the tool no longer does
-// what it says: it only reads, it stays on this machine, and it runs nothing.
+// what it says: it only reads, it stays on this machine, and it runs nothing. The one
+// exception is spelled out below: a report file, written only when --report asks for it.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -74,6 +75,7 @@ test('file access is limited to two modules and to calls that only read', () => 
   const readOnly = new Set(['lstatSync', 'statSync', 'fstatSync', 'realpathSync', 'readlinkSync', 'readFileSync', 'readdirSync', 'openSync', 'readSync', 'closeSync']);
   const mayUseFs = new Set(['src/util/fs.mjs', 'src/util/hash.mjs']);
   for (const { rel, text } of FILES) {
+    if (rel === WRITER) continue; // has its own test below
     const importsFs = /from\s*['"]node:fs(?:\/promises)?['"]/.test(text);
     if (!mayUseFs.has(rel)) {
       assert.equal(importsFs, false, `${rel} imports node:fs; file access belongs in src/util/fs.mjs`);
@@ -90,6 +92,31 @@ test('file access is limited to two modules and to calls that only read', () => 
       assert.match(m[1], /,\s*'r'\s*$/, `${rel}: fs.openSync must be called with the 'r' flag`);
     }
   }
+});
+
+const WRITER = 'src/util/write.mjs';
+
+test('the only write is the report file, in one module that only the command line uses', () => {
+  const writer = FILES.find((f) => f.rel === WRITER);
+  assert.ok(writer, `${WRITER} is missing`);
+  const code = codeOnly(writer.text);
+  const calls = [...code.matchAll(/\bfs\s*\.\s*([A-Za-z_]+)/g)].map((m) => m[1]);
+  assert.deepEqual(calls, ['writeFileSync'], `${WRITER} must make exactly one file call, a single writeFileSync`);
+  assert.equal(/\bfs\s*\[/.test(code), false, `${WRITER} reaches into fs by computed name`);
+
+  for (const { rel, text } of FILES) {
+    const importsWriter = /from\s*['"][^'"]*\/write\.mjs['"]/.test(text);
+    assert.equal(importsWriter, rel === 'src/cli.mjs', `${rel}: only src/cli.mjs may import the writer`);
+  }
+  const cli = codeOnly(FILES.find((f) => f.rel === 'src/cli.mjs').text);
+  assert.equal([...cli.matchAll(/\bwriteReport\s*\(/g)].length, 1, 'the command line calls the writer in exactly one place');
+  assert.match(cli, /values\.report !== undefined\) \{[^}]*writeReport\(/s, 'and only when --report was given');
+});
+
+test('the report page cannot load anything', () => {
+  const html = FILES.find((f) => f.rel === 'src/report/html.mjs').text;
+  assert.match(html, /Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"/);
+  assert.equal(/<script|<link|<img|<iframe|@import|url\(/i.test(html), false, 'the page template pulls in a script, image, frame or stylesheet');
 });
 
 test('only the command line and the environment module read environment variables', () => {

@@ -211,6 +211,66 @@ export function collectCursorUser(inv, env) {
   for (const p of findPluginRoots(pluginsRoot, inv.issues)) addCursorPlugin(inv, p, pluginsRoot);
 }
 
+/**
+ * MCP servers the app itself recorded as loaded. For every workspace it keeps a folder
+ *   ~/.cursor/projects/<workspace>/mcps/<server id>/SERVER_METADATA.json   { serverIdentifier, serverName }
+ * with a tools/ folder (one file per tool) and, when the server failed to start, a
+ * STATUS.md. This layout is not documented: it is what Grok Build wrote on Windows in
+ * December 2026. It matters because the app loads servers that are in none of its own
+ * settings files, such as the ones declared by Claude Code plugins.
+ *
+ * Runs after every settings file has been read, so that a server already listed from its
+ * declaration is not listed twice.
+ */
+export function collectCursorMcpRecords(inv, env) {
+  const root = path.join(env.home, '.cursor', 'projects');
+  const found = new Map();
+  for (const ws of listDir(root, inv.issues)) {
+    if (!ws.isDirectory()) continue;
+    const mcps = path.join(root, ws.name, 'mcps');
+    for (const e of listDir(mcps, inv.issues)) {
+      if (!e.isDirectory()) continue;
+      const dir = path.join(mcps, e.name);
+      const meta = readJson(path.join(dir, 'SERVER_METADATA.json'), inv.issues);
+      if (!isObject(meta)) continue;
+      const id = typeof meta.serverIdentifier === 'string' && meta.serverIdentifier ? meta.serverIdentifier : e.name;
+      const name = typeof meta.serverName === 'string' && meta.serverName ? meta.serverName : id;
+      const rec = found.get(id) ?? { id, name, dir, workspaces: [], tools: 0, failed: false };
+      rec.workspaces.push(ws.name);
+      rec.tools = Math.max(rec.tools, listDir(path.join(dir, 'tools'), inv.issues).filter((t) => t.isFile() && t.name.endsWith('.json')).length);
+      if (isFile(path.join(dir, 'STATUS.md'))) rec.failed = true;
+      found.set(id, rec);
+    }
+  }
+  inv.look('Cursor record of loaded MCP servers', root, found.size > 0);
+
+  const declared = inv.items.filter((i) => i.kind === 'mcp-server');
+  for (const rec of found.values()) {
+    if (declared.some((i) => i.agent === AGENT && i.name === rec.name)) continue;
+    const builtIn = /^cursor-/.test(rec.id);
+    // "plugin-<plugin>-<server>": a server that a Claude Code plugin declares.
+    const origin = /^plugin-/.test(rec.id) ? declared.find((i) => i.agent === 'claude-code' && i.name === rec.name && i.via) : undefined;
+    inv.add({
+      agent: AGENT,
+      kind: 'mcp-server',
+      scope: 'user',
+      name: rec.name,
+      path: rec.dir,
+      runs: origin?.runs,
+      flags: builtIn ? [] : ['not-in-settings'],
+      details: {
+        recorded: true,
+        identifier: rec.id,
+        builtIn: builtIn || undefined,
+        workspaces: rec.workspaces,
+        tools: rec.tools,
+        failed: rec.failed || undefined,
+        declaredBy: origin ? `Claude Code plugin ${origin.via}` : undefined,
+      },
+    });
+  }
+}
+
 export function collectCursorProject(inv, env, root) {
   const dot = path.join(root, '.cursor');
   const base = { agent: AGENT, scope: 'project', project: root, flags: ['from-repo'] };

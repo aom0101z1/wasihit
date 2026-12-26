@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load.
 
-> Working name. Version 0.1.0, not yet published to npm. Developed and tested on Windows
+> Version 0.1.0, not yet published to npm. Developed and tested on Windows
 > with Node 22; macOS and Linux paths are implemented but not yet tested on those systems.
 
 Coding agents load a lot that nobody reviews: skills, plugins, hooks, MCP servers, rule
@@ -53,9 +53,23 @@ Besides agent configuration, the checks read a few named files: `~/.ssh/authoriz
 shell command history (searched only for the campaign's addresses), and the specific
 locations where each incident drops files.
 
+## A report you can open in a browser
+
+```
+node bin/wasihit.mjs --report wasihit-report.html
+```
+
+writes the result of the check and the full inventory as one page: the verdict, each
+incident with what was checked and what to do, and everything your agents load. The page
+loads nothing (no script, font, image or request), so it is as offline as the tool. It is
+in English or Spanish (`--lang en` or `--lang es`; by default, the language of the
+machine); incident descriptions and inventory details are in English. An existing file
+is replaced only if it is an earlier wasihit report.
+
 ## What it promises
 
-- **Read-only.** It never creates, changes or deletes a file.
+- **Read-only.** It never changes or deletes a file, and creates one only when you ask:
+  `--report <file>` saves the result as a page at the path you give.
 - **Offline.** No network access. The incident list ships with the tool.
 - **Runs nothing.** No child processes, not even `git`.
 - **Never prints a credential.** Only its kind, length and public prefix.

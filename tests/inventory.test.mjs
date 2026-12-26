@@ -287,3 +287,34 @@ test('a skill folder that is a link is followed, and links that lead out of a sk
   const rn = inventory.items.find((i) => i.kind === 'skill' && i.name === 'release-notes');
   assert.ok(rn.flags.includes('links-outside'));
 });
+
+test('Cursor: MCP servers the app recorded as loaded, though no settings file of its own lists them', () => {
+  const mcps = '.cursor/projects/empty-window/mcps';
+  const t = build({
+    extra: {
+      [`${mcps}/cursor-app-control/SERVER_METADATA.json`]: { serverIdentifier: 'cursor-app-control', serverName: 'cursor-app-control' },
+      [`${mcps}/cursor-app-control/tools/create_repo.json`]: { name: 'create_repo' },
+      [`${mcps}/cursor-app-control/tools/rename_chat.json`]: { name: 'rename_chat' },
+      [`${mcps}/plugin-acme-search/SERVER_METADATA.json`]: { serverIdentifier: 'plugin-acme-search', serverName: 'search' },
+      [`${mcps}/plugin-acme-search/STATUS.md`]: 'The MCP server errored.',
+      '.cursor/projects/c-work-app/mcps/plugin-acme-search/SERVER_METADATA.json': { serverIdentifier: 'plugin-acme-search', serverName: 'search' },
+      // Already listed from Cursor's own settings file: not listed a second time.
+      [`${mcps}/user-browser/SERVER_METADATA.json`]: { serverIdentifier: 'user-browser', serverName: 'browser' },
+      [`${mcps}/not-a-server/readme.txt`]: 'no metadata here',
+    },
+  });
+  const recorded = t.inventory.items.filter((i) => i.kind === 'mcp-server' && i.details?.recorded);
+  assert.deepEqual(recorded.map((i) => i.name).sort(), ['cursor-app-control', 'search']);
+
+  const builtIn = t.find('mcp-server', 'cursor-app-control');
+  assert.equal(builtIn.agent, 'cursor');
+  assert.equal(builtIn.details.builtIn, true);
+  assert.equal(builtIn.details.tools, 2);
+  assert.deepEqual(builtIn.flags, []);
+
+  const search = recorded.find((i) => i.name === 'search');
+  assert.deepEqual(search.flags, ['not-in-settings']);
+  assert.equal(search.details.failed, true);
+  assert.deepEqual(search.details.workspaces, ['c-work-app', 'empty-window']);
+  assert.equal(t.inventory.items.filter((i) => i.kind === 'mcp-server' && i.name === 'browser').length, 1);
+});

@@ -1,6 +1,9 @@
 // Small helpers for terminal output. Status markers are plain ASCII ("[HIT]", "!!") so
 // the report reads the same in every console, in CI logs and in a pasted issue.
 
+/** Near the start of every HTML report; an existing file is replaced only if it carries this. */
+export const REPORT_MARK = '<meta name="generator" content="wasihit';
+
 export function makeStyle(enabled) {
   const wrap = (code) => (s) => (enabled ? `\x1b[${code}m${s}\x1b[0m` : String(s));
   return {
@@ -58,9 +61,24 @@ export function formatBytes(n) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** YYYY-MM-DD from an ISO string, a Date or a millisecond timestamp; '' when unknown. */
+/**
+ * YYYY-MM-DD from an ISO string, a Date or a millisecond timestamp; '' when unknown.
+ * A moment in time is shown as the day it was on this machine's clock, which is the day
+ * its owner remembers. A value that is already a plain date is returned unchanged.
+ */
 export function day(value) {
   if (value === undefined || value === null || value === '') return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const d = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return '';
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/** YYYY-MM-DD HH:MM on this machine's clock. */
+export function minute(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const two = (n) => String(n).padStart(2, '0');
+  return `${day(d)} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }

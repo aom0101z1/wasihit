@@ -107,3 +107,15 @@ test('paths are shown without the user name, and indicator paths are expanded', 
   const linux = createEnv({ home, platform: 'linux' });
   assert.equal(linux.expand('%APPDATA%/Thing/x.exe'), null, 'a Windows-only location has no meaning elsewhere');
 });
+
+test('a moment is shown as the day on this machine\'s clock; a plain date is left alone', async () => {
+  const { day, minute } = await import('../src/util/format.mjs');
+  const late = new Date(2026, 11, 25, 23, 30); // 25 December, 23:30 local time, whatever the zone
+  assert.equal(day(late), '2026-12-25');
+  assert.equal(day(late.toISOString()), '2026-12-25');
+  assert.equal(day(late.getTime()), '2026-12-25');
+  assert.equal(minute(late), '2026-12-25 23:30');
+  assert.equal(day('2026-12-21'), '2026-12-21');
+  assert.equal(day(''), '');
+  assert.equal(day('not a date'), '');
+});

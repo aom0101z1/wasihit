@@ -201,3 +201,84 @@ test('a home folder with no agents at all is handled calmly', () => {
   assert.match(r.out, /0 items loaded/);
   assert.equal(run(['check', '--home', empty, '--project', empty]).code, 0);
 });
+
+test('--report writes one page, and nothing else on disk changes', needsGit, () => {
+  const d = makeHome(leaky());
+  git(d.project, 'init', '-q');
+  git(d.project, 'add', '-f', '.');
+  const out = fs.mkdtempSync(path.join(d.home, 'out-'));
+  const before = snapshot(d.home);
+  const file = path.join(out, 'report.html');
+  const r = run(['check', '--home', d.home, '--project', d.project, '--report', file, '--lang', 'en']);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /Report written to .*report\.html/);
+  assert.deepEqual(snapshot(d.home).filter((l) => !before.includes(l)).map((l) => l.split(' ')[0]), [file]);
+
+  const html = fs.readFileSync(file, 'utf8');
+  assert.match(html, /^<!doctype html>\n<html lang="en">/);
+  assert.match(html, /<meta name="generator" content="wasihit \d+\.\d+\.\d+">/);
+  assert.match(html, /1 check found a problem that needs action now/);
+  assert.match(html, /Credentials saved in agent configuration files/);
+  assert.match(html, /What to do now/);
+  assert.match(html, /Claude Code: on this machine/);
+  assert.equal(html.includes(d.home), false, 'paths are shown from ~');
+  for (const secret of SECRETS()) assert.equal(html.includes(secret), false, 'a credential is in the report');
+  assert.equal(/<script|<link|<img|<iframe|\ssrc=|url\(/i.test(html), false, 'the page loads something');
+
+  // Text that came from the machine is escaped, not trusted as markup.
+  assert.equal(/<[a-z][^>]*\son[a-z]+=/i.test(html), false);
+
+  // --json stays parseable on stdout while the page is written.
+  const j = run(['check', '--json', '--home', d.home, '--project', d.project, '--report', file, '--lang', 'es']);
+  assert.equal(JSON.parse(j.out).tool, 'wasihit');
+  const es = fs.readFileSync(file, 'utf8');
+  assert.match(es, /<html lang="es">/);
+  assert.match(es, /1 comprobación encontró un problema que requiere actuar ahora/);
+  assert.match(es, /Qué hacer ahora/);
+});
+
+test('--report: a clear machine, the language of the machine, and markup in names', () => {
+  const d = makeHome({ '.cursor/mcp.json': { mcpServers: { '<img src=x onerror=alert(1)>': { command: 'node', args: ['s.js'] } } } });
+  const file = path.join(d.home, 'r.html');
+  const io = capture();
+  clearGitCaches();
+  const code = main(['--home', d.home, '--project', d.project, '--report', file], { stdout: io.stdout, stderr: io.stderr, env: {}, locale: 'es-CO' });
+  assert.equal(code, 0, io.err);
+  const html = fs.readFileSync(file, 'utf8');
+  assert.match(html, /<html lang="es">/);
+  assert.match(html, /Sin señales de los \d+ incidentes conocidos/);
+  assert.match(html, /class="banner is-clear"/);
+  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.equal(html.includes('<img'), false);
+});
+
+test('--report refuses anything that is not a new .html file or an earlier report', () => {
+  const d = makeHome();
+  const base = ['--home', d.home, '--project', d.project, '--lang', 'en'];
+  const notes = path.join(d.home, 'notes.html');
+  fs.writeFileSync(notes, '<p>my own page</p>');
+
+  const cases = [
+    [['--report', path.join(d.home, 'report.txt')], /must end in \.html/],
+    [['--report', path.join(d.home, 'no-such-folder', 'r.html')], /does not exist/],
+    [['--report', notes], /already exists and is not a wasihit report/],
+    [['--report', path.join(d.home, 'r.html'), '--lang', 'fr'], /--lang must be one of: en, es/],
+  ];
+  for (const [args, why] of cases) {
+    const r = run([...base, ...args]);
+    assert.equal(r.code, 2, args.join(' '));
+    assert.match(r.err, why);
+  }
+  assert.equal(fs.readFileSync(notes, 'utf8'), '<p>my own page</p>');
+  assert.equal(fs.existsSync(path.join(d.home, 'report.txt')), false);
+  assert.equal(fs.existsSync(path.join(d.home, 'no-such-folder')), false);
+
+  const scan = run(['scan', ...base, '--report', path.join(d.home, 'r.html')]);
+  assert.equal(scan.code, 2);
+  assert.match(scan.err, /--report goes with the check/);
+
+  // An earlier report is replaced.
+  const again = path.join(d.home, 'again.html');
+  assert.equal(run([...base, '--report', again]).code, 0);
+  assert.equal(run([...base, '--report', again]).code, 0);
+});
