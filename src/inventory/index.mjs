@@ -7,6 +7,9 @@ import { Inventory } from './model.mjs';
 import { collectClaudeProject, collectClaudeUser, readClaudeState } from './claude-code.mjs';
 import { collectCursorMcpRecords, collectCursorProject, collectCursorUser } from './cursor.mjs';
 import { collectEditorExtensions } from './editors.mjs';
+import { collectCodexProject, collectCodexUser } from './codex.mjs';
+import { collectGeminiProject, collectGeminiUser } from './gemini.mjs';
+import { collectClaudeDesktop } from './claude-desktop.mjs';
 import { attachSkillSources, collectSharedProject, collectSharedUser, collectTempSkills } from './skills-cli.mjs';
 
 /**
@@ -33,6 +36,9 @@ export function buildInventory(env, opts = {}) {
   collectClaudeUser(inv, env, state);
   collectCursorUser(inv, env);
   collectSharedUser(inv, env);
+  collectCodexUser(inv, env);
+  collectGeminiUser(inv, env);
+  collectClaudeDesktop(inv, env);
   collectTempSkills(inv, env);
   collectEditorExtensions(inv, env);
 
@@ -44,6 +50,8 @@ export function buildInventory(env, opts = {}) {
     // configuration, already collected above. Only files that sit directly in it are new.
     collectClaudeProject(inv, env, p.root, state.projects.get(id), { rootFilesOnly: id === homeId });
     if (id !== homeId) collectCursorProject(inv, env, p.root);
+    if (id !== homeId) collectCodexProject(inv, env, p.root);
+    if (id !== homeId) collectGeminiProject(inv, env, p.root);
     collectSharedProject(inv, env, p.root, { rootFilesOnly: id === homeId });
   }
 
@@ -54,6 +62,9 @@ export function buildInventory(env, opts = {}) {
     { id: 'claude-code', name: 'Claude Code', found: isDir(env.claudeDir) },
     // Renamed "Grok Build" on 30 November 2026; its folders on disk are still called Cursor.
     { id: 'cursor', name: 'Cursor/Grok Build', found: Boolean(inv.cursorFound) || (inv.editors ?? []).some((e) => e.id === 'cursor' && e.found) },
+    { id: 'codex', name: 'Codex', found: Boolean(inv.codexFound) },
+    { id: 'gemini-cli', name: 'Gemini CLI', found: Boolean(inv.geminiFound) },
+    { id: 'claude-desktop', name: 'Claude Desktop', found: Boolean(inv.claudeDesktopFound) },
   ];
   return { inventory: inv, state };
 }

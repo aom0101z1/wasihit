@@ -101,7 +101,7 @@ test('scan --json is complete, parseable and free of working data', () => {
   assert.equal(json.tool, 'wasihit');
   assert.equal(json.version, VERSION);
   assert.match(json.generatedAt, /^\d{4}-\d{2}-\d{2}T/);
-  assert.deepEqual(json.agents.map((a) => [a.id, a.found]), [['claude-code', true], ['cursor', true]]);
+  assert.deepEqual(json.agents.map((a) => [a.id, a.found]), [['claude-code', true], ['cursor', true], ['codex', false], ['gemini-cli', false], ['claude-desktop', false]]);
   assert.ok(json.items.length > 30);
   assert.equal(r.out.includes('_entries'), false);
   const skill = json.items.find((i) => i.kind === 'skill' && i.name === 'release-notes');

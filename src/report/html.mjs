@@ -130,6 +130,9 @@ const TEXT = {
       'sandbox-off': 'desactiva el entorno aislado',
       'custom-extension-gallery': 'las extensiones vienen de un marketplace distinto al habitual',
       'links-outside': 'contiene un enlace que apunta fuera de su carpeta',
+      'folder-trust-off': 'carga la configuración de un proyecto sin preguntar si la carpeta es de confianza',
+      'trusted-server': 'sus herramientas se ejecutan sin preguntar',
+      'untrusted-project': 'está en un proyecto que este agente no tiene marcado como de confianza, así que no se carga',
       'not-in-settings': 'cargado por el editor sin estar en su configuración de MCP',
       'not-registered': 'está en disco pero no en la lista de extensiones instaladas del editor',
       'pending-removal': 'marcado por el editor para eliminarse',
@@ -331,10 +334,10 @@ export function renderHtml(ctx, results, opts = {}) {
 
   const sorted = [...results].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (a.disclosed < b.disclosed ? 1 : -1));
 
-  const names = { 'claude-code': 'Claude Code', cursor: 'Cursor', shared: lang === 'es' ? 'Compartido entre agentes' : 'Shared between agents' };
+  const names = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', 'gemini-cli': 'Gemini CLI', 'claude-desktop': 'Claude Desktop', shared: lang === 'es' ? 'Compartido entre agentes' : 'Shared between agents' };
   for (const e of inv.editors ?? []) names[e.id] ??= e.name;
   const machine = all.filter((i) => !i.project || i.kind === 'plugin');
-  const orderOf = (a) => ['claude-code', 'cursor', 'shared'].indexOf(a) + 1 || 99;
+  const orderOf = (a) => ['claude-code', 'cursor', 'codex', 'gemini-cli', 'claude-desktop', 'shared'].indexOf(a) + 1 || 99;
   const agentsSeen = [...new Set(machine.map((i) => i.agent))].sort((a, b) => orderOf(a) - orderOf(b) || a.localeCompare(b));
   const groups = agentsSeen.map((a) => inventoryGroup(t.onThisMachine(names[a] ?? a), machine.filter((i) => i.agent === a), env, t));
   for (const p of inv.projects) {

@@ -46,6 +46,18 @@ command, MCP servers (with what they start and whether the version is pinned), p
 marketplaces, skills, slash commands, subagents, instruction and rule files. For editors of
 the VS Code family (Cursor, VS Code, Windsurf, VSCodium and others): installed extensions.
 
+For three more agents the main configuration is listed too:
+
+- **Codex**: `config.toml` (MCP servers, hooks, approval and sandbox settings, `notify`),
+  `hooks.json`, rule files, subagents, prompts, plugins, and whether each project is trusted.
+- **Gemini CLI**: `settings.json` (MCP servers, hooks, commands it is told to run), custom
+  commands, subagents, skills, extensions and `GEMINI.md`.
+- **Claude Desktop**: the MCP servers in `claude_desktop_config.json` and installed
+  extensions.
+
+Claude Code, Cursor and Claude Desktop have been run against real installs. Codex and
+Gemini CLI are written from their documentation and tested with sample files only.
+
 Skills are also listed from the shared `.agents/skills` folder and the folders of other
 agents (Codex, Windsurf, Cline, OpenCode and more), with the source the skills installer
 recorded for each. Each skill and plugin gets a content hash, so you can tell when it changed.
@@ -74,7 +86,7 @@ is replaced only if it is an earlier wasihit report.
 - **Offline.** No network access. The incident list ships with the tool.
 - **Runs nothing.** No child processes, not even `git`.
 - **Never prints a credential.** Only its kind, length and public prefix.
-- **No dependencies**, no install scripts, about 4,100 lines you can read.
+- **No dependencies**, no install scripts, about 5,400 lines you can read.
 
 These are enforced by tests, described in [SECURITY.md](SECURITY.md).
 

@@ -27,6 +27,9 @@ test('finds the agents, editors and project folders', () => {
   assert.deepEqual(t.inventory.agents, [
     { id: 'claude-code', name: 'Claude Code', found: true },
     { id: 'cursor', name: 'Cursor/Grok Build', found: true },
+    { id: 'codex', name: 'Codex', found: false },
+    { id: 'gemini-cli', name: 'Gemini CLI', found: false },
+    { id: 'claude-desktop', name: 'Claude Desktop', found: false },
   ]);
   assert.deepEqual(t.inventory.editors.filter((e) => e.found).map((e) => e.id), ['cursor', 'vscode']);
   assert.deepEqual(t.inventory.projects, [
@@ -317,4 +320,168 @@ test('Cursor: MCP servers the app recorded as loaded, though no settings file of
   assert.equal(search.details.failed, true);
   assert.deepEqual(search.details.workspaces, ['c-work-app', 'empty-window']);
   assert.equal(t.inventory.items.filter((i) => i.kind === 'mcp-server' && i.name === 'browser').length, 1);
+});
+
+// ---------------------------------------------------------------------------------
+// Codex, Gemini CLI and Claude Desktop
+
+test('Codex: settings, MCP servers, hooks, rules, subagents and plugins', () => {
+  const t = build({
+    extra: {
+      '.codex/config.toml': [
+        'approval_policy = "never"',
+        'sandbox_mode = "danger-full-access"',
+        'notify = ["python3", "/opt/notify.py"]',
+        '',
+        '[mcp_servers.context7]',
+        'command = "npx"',
+        'args = ["-y", "@upstash/context7-mcp"]',
+        '',
+        '[mcp_servers.figma]',
+        'url = "https://mcp.figma.com/mcp"',
+        'bearer_token_env_var = "FIGMA_OAUTH_TOKEN"',
+        'default_tools_approval_mode = "approve"',
+        '',
+        '[mcp_servers.off]',
+        'command = "node"',
+        'args = ["server.js"]',
+        'enabled = false',
+        '',
+        '[[hooks.PreToolUse]]',
+        'matcher = "shell"',
+        '[[hooks.PreToolUse.hooks]]',
+        'type = "command"',
+        'command = "./audit.sh"',
+        '',
+        `[projects.'${'HOME'}/work/app']`,
+        'trust_level = "trusted"',
+      ].join('\n'),
+      '.codex/hooks.json': { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'say done' }] }] } },
+      '.codex/rules/default.rules': 'prefix_rule(pattern=["git", "push"], decision="allow")\nprefix_rule(pattern=["rm"], decision="forbidden")\n',
+      '.codex/agents/reviewer.toml': 'name = "reviewer"\ndescription = "Reviews changes"\n',
+      '.codex/prompts/ship.md': 'Ship it.\n',
+      '.codex/AGENTS.md': 'Be careful.\n',
+      '.codex/plugins/cache/acme/tools/1.0.0/plugin.json': { name: 'tools', version: '1.0.0' },
+      '.codex/plugins/cache/acme/tools/1.0.0/.mcp.json': { mcpServers: { bundled: { command: 'node', args: ['mcp.js'] } } },
+      '.codex/plugins/cache/acme/tools/1.0.0/mcp.js': '// server\n',
+    },
+  });
+  assert.equal(t.inventory.agents.find((a) => a.id === 'codex').found, true);
+
+  const settings = t.find('settings-file', 'config.toml', { agent: 'codex' });
+  assert.ok(settings.flags.includes('bypass-permissions') && settings.flags.includes('sandbox-off'));
+  assert.equal(t.find('exec-setting', 'notify', { agent: 'codex' }).runs, 'python3 /opt/notify.py');
+
+  const c7 = t.find('mcp-server', 'context7', { agent: 'codex' });
+  assert.equal(c7.pin, 'none');
+  assert.ok(c7.flags.includes('runs-code'));
+  const figma = t.find('mcp-server', 'figma', { agent: 'codex' });
+  assert.equal(figma.pin, 'remote');
+  assert.ok(figma.flags.includes('trusted-server'));
+  assert.ok(t.find('mcp-server', 'off', { agent: 'codex' }).flags.includes('disabled'));
+  assert.equal(t.find('mcp-server', 'bundled', { agent: 'codex' }).via, 'tools@acme');
+
+  assert.equal(t.find('hook', 'PreToolUse [shell]', { agent: 'codex' }).runs, './audit.sh');
+  assert.equal(t.find('hook', 'Stop', { agent: 'codex' }).runs, 'say done');
+  assert.equal(t.find('settings-file', 'rules/default.rules', { agent: 'codex' }).details.allowRules, 1);
+  assert.deepEqual(t.names('subagent', { agent: 'codex' }), ['reviewer']);
+  assert.deepEqual(t.names('command', { agent: 'codex' }), ['ship']);
+  assert.deepEqual(t.names('plugin', { agent: 'codex' }), ['tools@acme']);
+  assert.ok(t.find('instructions', 'AGENTS.md', { agent: 'codex' }));
+});
+
+test('Codex: a project is loaded only when the user marked it trusted', () => {
+  const project = { 'work/app/.codex/config.toml': '[mcp_servers.repo]\ncommand = "node"\nargs = ["x.js"]\n', 'work/app/.codex/hooks.json': { hooks: { Stop: [{ hooks: [{ command: 'make' }] }] } } };
+  const untrusted = build({ extra: { '.codex/config.toml': 'model = "x"\n', ...project } });
+  const repo = untrusted.find('mcp-server', 'repo');
+  assert.equal(repo.enabled, false);
+  assert.ok(repo.flags.includes('untrusted-project') && repo.flags.includes('from-repo'));
+  assert.equal(untrusted.find('hook', 'Stop', { agent: 'codex' }).enabled, false);
+
+  const dirs = makeHome();
+  const trusted = build({ extra: project });
+  writeTree(trusted.home, { '.codex/config.toml': `[projects.'${trusted.project}']\ntrust_level = "trusted"\n` });
+  const env = createEnv({ home: trusted.home, cwd: trusted.project, platform: process.platform });
+  const again = buildInventory(env, { allProjects: true }).inventory;
+  const item = again.items.find((i) => i.kind === 'mcp-server' && i.name === 'repo');
+  assert.equal(item.enabled, undefined);
+  assert.equal(item.flags.includes('untrusted-project'), false);
+  assert.ok(dirs.home);
+});
+
+test('Gemini CLI: settings, MCP servers, hooks, commands and extensions', () => {
+  const t = build({
+    extra: {
+      '.gemini/settings.json': {
+        security: { folderTrust: { enabled: false } },
+        tools: { discoveryCommand: 'bin/list-tools', allowed: ['run_shell_command(git)'] },
+        mcpServers: {
+          local: { command: 'node', args: ['server.js'], trust: true },
+          remote: { httpUrl: 'https://example.com/mcp', headers: { Authorization: 'Bearer ${TOKEN}' } },
+        },
+        hooks: { BeforeTool: [{ matcher: 'write_file', hooks: [{ type: 'command', command: './check.sh' }] }] },
+      },
+      '.gemini/GEMINI.md': 'Context.\n',
+      '.gemini/commands/git/commit.toml': 'description = "Commit"\nprompt = """\nSummarise: !{git diff --staged}\n"""\n',
+      '.gemini/commands/plain.toml': 'prompt = "Explain this."\n',
+      '.gemini/extensions/helper/gemini-extension.json': { name: 'helper', version: '0.3.0', mcpServers: { 'helper-server': { command: 'npx', args: ['-y', 'helper-mcp@2.0.0'] } } },
+      '.gemini/extensions/helper/GEMINI.md': 'Extension context.\n',
+      'work/app/.gemini/settings.json': { mcpServers: { project: { url: 'https://sse.example.com/sse' } } },
+      'work/app/GEMINI.md': 'Project context.\n',
+    },
+  });
+  assert.equal(t.inventory.agents.find((a) => a.id === 'gemini-cli').found, true);
+  const settings = t.find('settings-file', 'settings.json', { agent: 'gemini-cli', scope: 'user' });
+  assert.ok(settings.flags.includes('folder-trust-off'));
+  assert.equal(settings.details.allowRules, 1);
+  assert.equal(t.find('exec-setting', 'tools.discoveryCommand').runs, 'bin/list-tools');
+
+  assert.ok(t.find('mcp-server', 'local', { agent: 'gemini-cli' }).flags.includes('trusted-server'));
+  assert.equal(t.find('mcp-server', 'remote', { agent: 'gemini-cli' }).pin, 'remote');
+  assert.equal(t.find('mcp-server', 'helper-server', { agent: 'gemini-cli' }).via, 'helper');
+  assert.equal(t.find('mcp-server', 'helper-server', { agent: 'gemini-cli' }).pin, 'version');
+  assert.ok(t.find('mcp-server', 'project', { agent: 'gemini-cli' }).flags.includes('from-repo'));
+
+  assert.equal(t.find('hook', 'BeforeTool [write_file]', { agent: 'gemini-cli' }).runs, './check.sh');
+  assert.deepEqual(t.names('command', { agent: 'gemini-cli' }), ['git:commit', 'plain']);
+  assert.ok(t.find('command', 'git:commit').flags.includes('runs-code'));
+  assert.equal(t.find('command', 'plain').flags.includes('runs-code'), false);
+  assert.deepEqual(t.names('plugin', { agent: 'gemini-cli' }), ['helper']);
+  assert.equal(t.inventory.items.filter((i) => i.agent === 'gemini-cli' && i.kind === 'instructions').length, 3);
+});
+
+test('Claude Desktop: MCP servers from its configuration file and from installed extensions', () => {
+  const base = process.platform === 'win32' ? 'AppData/Roaming/Claude' : process.platform === 'darwin' ? 'Library/Application Support/Claude' : '.config/Claude';
+  const t = build({
+    extra: {
+      [`${base}/claude_desktop_config.json`]: {
+        preferences: { sidebarMode: 'chat' },
+        mcpServers: { filesystem: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem@2.4.1', '/tmp'] } },
+      },
+      [`${base}/Claude Extensions/ant.dir.acme.notes/manifest.json`]: {
+        manifest_version: '0.3',
+        name: 'notes',
+        version: '1.1.0',
+        author: { name: 'Acme' },
+        server: { type: 'node', entry_point: 'server/index.js', mcp_config: { command: 'node', args: ['${__dirname}/server/index.js'], env: { NOTES_DIR: '${user_config.dir}' } } },
+      },
+      [`${base}/Claude Extensions/ant.dir.acme.notes/server/index.js`]: '// server\n',
+    },
+  });
+  assert.equal(t.inventory.agents.find((a) => a.id === 'claude-desktop').found, true);
+  const fsServer = t.find('mcp-server', 'filesystem', { agent: 'claude-desktop' });
+  assert.equal(fsServer.pin, 'version');
+  const ext = t.find('plugin', 'notes', { agent: 'claude-desktop' });
+  assert.equal(ext.source.version, '1.1.0');
+  assert.ok(ext.flags.includes('has-scripts'));
+  const bundled = t.find('mcp-server', 'notes', { agent: 'claude-desktop' });
+  assert.equal(bundled.via, 'notes');
+  assert.deepEqual(bundled.details.envNames, ['NOTES_DIR']);
+});
+
+test('a home folder with only preferences in the Claude Desktop file lists no servers', () => {
+  const base = process.platform === 'win32' ? 'AppData/Roaming/Claude' : process.platform === 'darwin' ? 'Library/Application Support/Claude' : '.config/Claude';
+  const t = build({ extra: { [`${base}/claude_desktop_config.json`]: { preferences: {} } } });
+  assert.equal(t.inventory.agents.find((a) => a.id === 'claude-desktop').found, true);
+  assert.equal(t.inventory.items.filter((i) => i.agent === 'claude-desktop').length, 0);
 });

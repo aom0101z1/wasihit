@@ -34,6 +34,8 @@ export function createEnv(o = {}) {
   let localAppData;
   let managedClaudeDir;
   let managedCursorDir;
+  let managedCodexDir;
+  let managedGeminiDir;
   if (platform === 'win32') {
     appData = vars.APPDATA ?? path.join(home, 'AppData', 'Roaming');
     localAppData = vars.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local');
@@ -41,16 +43,22 @@ export function createEnv(o = {}) {
     const programData = vars.ProgramData ?? 'C:\\ProgramData';
     managedClaudeDir = sys(path.join(programFiles, 'ClaudeCode'), 'Program Files', 'ClaudeCode');
     managedCursorDir = sys(path.join(programData, 'Cursor'), 'ProgramData', 'Cursor');
+    managedCodexDir = sys(path.join(programData, 'OpenAI', 'Codex'), 'ProgramData', 'OpenAI', 'Codex');
+    managedGeminiDir = sys(path.join(programData, 'gemini-cli'), 'ProgramData', 'gemini-cli');
   } else if (platform === 'darwin') {
     appData = path.join(home, 'Library', 'Application Support');
     localAppData = appData;
     managedClaudeDir = sys('/Library/Application Support/ClaudeCode', 'Library', 'Application Support', 'ClaudeCode');
     managedCursorDir = sys('/Library/Application Support/Cursor', 'Library', 'Application Support', 'Cursor');
+    managedCodexDir = sys('/etc/codex', 'etc', 'codex');
+    managedGeminiDir = sys('/Library/Application Support/GeminiCli', 'Library', 'Application Support', 'GeminiCli');
   } else {
     appData = vars.XDG_CONFIG_HOME ?? path.join(home, '.config');
     localAppData = appData;
     managedClaudeDir = sys('/etc/claude-code', 'etc', 'claude-code');
     managedCursorDir = sys('/etc/cursor', 'etc', 'cursor');
+    managedCodexDir = sys('/etc/codex', 'etc', 'codex');
+    managedGeminiDir = sys('/etc/gemini-cli', 'etc', 'gemini-cli');
   }
 
   const xdgConfig = vars.XDG_CONFIG_HOME ?? path.join(home, '.config');
@@ -80,6 +88,12 @@ export function createEnv(o = {}) {
     claudePluginsDir,
     managedClaudeDir,
     managedCursorDir,
+    managedCodexDir,
+    managedGeminiDir,
+    // Codex keeps its files in ~/.codex unless CODEX_HOME moves them.
+    codexHome: vars.CODEX_HOME ? path.resolve(vars.CODEX_HOME) : path.join(home, '.codex'),
+    // GEMINI_CLI_HOME names the folder that holds .gemini, not .gemini itself.
+    geminiHome: path.join(vars.GEMINI_CLI_HOME ? path.resolve(vars.GEMINI_CLI_HOME) : home, '.gemini'),
     caseInsensitiveFs: platform === 'win32' || platform === 'darwin',
     /**
      * Expand the placeholders used in feed indicators: `~`, %APPDATA%, %LOCALAPPDATA%,

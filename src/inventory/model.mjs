@@ -4,7 +4,7 @@
 
 /**
  * @typedef {object} Item
- * @property {string} agent     'claude-code' | 'cursor' | 'vscode' | another editor id | 'shared'
+ * @property {string} agent     'claude-code' | 'cursor' | 'codex' | 'gemini-cli' | 'claude-desktop' | 'vscode' | another editor id | 'shared'
  * @property {string} kind      see KINDS
  * @property {string} scope     'managed' | 'user' | 'project' | 'local' | 'plugin'
  * @property {string} name
@@ -74,6 +74,9 @@ export const FLAGS = {
   'sandbox-off': 'turns the sandbox off',
   'custom-extension-gallery': 'extensions come from a non-default marketplace address',
   'links-outside': 'contains a link that points outside its own folder',
+  'folder-trust-off': 'loads a project\'s configuration without asking whether the folder is trusted',
+  'trusted-server': 'its tools run without asking',
+  'untrusted-project': 'in a project this agent has not been told to trust, so it is not loaded',
   'not-in-settings': 'loaded by the editor without an entry in its own MCP settings',
   'not-registered': 'present on disk but not in the editor\'s list of installed extensions',
   'pending-removal': 'marked for removal by the editor',
