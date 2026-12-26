@@ -2,6 +2,14 @@
   "name": "wasihit",
   "version": "0.1.0",
   "description": "Was I hit? A read-only, offline check for known attacks on AI coding agents, plus an inventory of everything your agents load.",
+  "homepage": "https://github.com/aom0101z1/wasihit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aom0101z1/wasihit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aom0101z1/wasihit/issues"
+  },
   "type": "module",
   "bin": {
     "wasihit": "bin/wasihit.mjs"
