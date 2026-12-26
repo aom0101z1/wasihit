@@ -4,7 +4,8 @@
 agents, plus a list of everything those agents load.
 
 > Version 0.1.0, not yet published to npm. Developed on Windows with Node 22; the tests also
-> pass on Linux (Ubuntu 24.04). macOS paths are implemented but not yet run on a Mac.
+> pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
+> or Linux machine that has coding agents installed.
 
 Coding agents load a lot that nobody reviews: skills, plugins, hooks, MCP servers, rule
 files, editor extensions. In 2026 each of those was used to attack developers. When the
