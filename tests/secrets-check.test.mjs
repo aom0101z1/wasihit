@@ -159,3 +159,31 @@ test('the result never contains a credential', needsGit, () => {
   for (const secret of [fake.n8n(), fake.password(), fake.stripe(), 's3cr3t-Pa55w0rd']) assert.equal(dump.includes(secret), false, 'a credential leaked into the result');
   assert.ok(dump.includes('n8n API key'));
 });
+
+test('Codex, Gemini CLI and Claude Desktop files are examined too', needsGit, () => {
+  const desktop = process.platform === 'win32' ? 'AppData/Roaming/Claude' : process.platform === 'darwin' ? 'Library/Application Support/Claude' : '.config/Claude';
+  const dirs = setup(
+    {
+      '.codex/config.toml': `[mcp_servers.gh]\ncommand = "npx"\nargs = ["-y", "gh-mcp@1.0.0"]\nenv = { GITHUB_TOKEN = "${fake.github()}" }\n`,
+      '.gemini/settings.json': { mcpServers: { api: { httpUrl: 'https://api.example.com/mcp', headers: { Authorization: `Bearer ${fake.anthropic()}` } } } },
+      'GEMINI.md': `Deploy with ${fake.dbUrl()}\n`,
+    },
+    {
+      // "Always allow" answers saved by Codex: a credential here is there by accident.
+      '.codex/rules/default.rules': `prefix_rule(pattern=["curl", "-H", "X-N8N-API-KEY: ${fake.n8n()}"], decision="allow")\n`,
+      // Private files where a credential is expected: not findings.
+      '.codex/config.toml': `[mcp_servers.x]\ncommand = "node"\nenv = { STRIPE_KEY = "${fake.stripe()}" }\n`,
+      [`${desktop}/claude_desktop_config.json`]: { mcpServers: { s: { command: 'node', env: { AWS_ACCESS_KEY_ID: fake.aws() } } } },
+    },
+  );
+  git(dirs.project, 'init', '-q');
+  git(dirs.project, 'add', '-f', '.');
+  const r = check(dirs);
+  assert.equal(r.status, 'hit');
+  const files = r.findings.map((f) => path.relative(dirs.home, f.location).split(path.sep).join('/')).sort();
+  assert.deepEqual(files, ['.codex/rules/default.rules', 'work/app/.codex/config.toml', 'work/app/.gemini/settings.json', 'work/app/GEMINI.md']);
+  assert.equal(r.findings.filter((f) => f.level === 'critical').length, 3);
+  assert.equal(r.findings.find((f) => f.location.endsWith('default.rules')).level, 'note');
+  const text = JSON.stringify(r);
+  for (const secret of [fake.github(), fake.anthropic(), fake.n8n(), fake.stripe(), fake.aws(), 's3cr3t-Pa55w0rd']) assert.equal(text.includes(secret), false);
+});

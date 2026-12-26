@@ -9,10 +9,15 @@
 //
 // This check finds those credentials on this machine and says, for each file, whether
 // git is tracking it. It never prints a credential.
+//
+// Other agents keep the same kinds of things in their own files, and those are examined
+// too: Codex (config.toml, and the rule files where "always allow" answers are saved),
+// Gemini CLI (settings.json and its saved policies), Cursor and Claude Desktop (MCP servers).
 
 import path from 'node:path';
 import { isFile, listDir, readText } from '../util/fs.mjs';
 import { readJson, isObject } from '../util/jsonc.mjs';
+import { parseToml } from '../util/toml.mjs';
 import { findSecrets, findSecretsInNamedValue } from '../util/secrets.mjs';
 import { compileIgnore, gitStatusOf, ignoredBy } from '../util/git.mjs';
 import { plural } from '../util/format.mjs';
@@ -96,7 +101,7 @@ export function run(ctx) {
 
   /**
    * @param {string} file
-   * @param {'json'|'markdown'} format
+   * @param {'json'|'toml'|'markdown'} format  'markdown' reads any text file line by line
    * @param {object} o
    * @param {string} [o.project]         project folder the file belongs to
    * @param {boolean} [o.byDesignOk]     credentials are expected here when the file is private (MCP env, user settings env)
@@ -113,6 +118,10 @@ export function run(ctx) {
       const json = readJson(file, inv.issues);
       if (json === undefined) return;
       secrets = o.select ? o.select(json) : secretsInJson(json);
+    } else if (format === 'toml') {
+      const text = readText(file, inv.issues);
+      if (text === null) return;
+      secrets = secretsInJson(parseToml(text).data);
     } else {
       secrets = secretsInMarkdown(readText(file, inv.issues) ?? '');
     }
@@ -187,6 +196,14 @@ export function run(ctx) {
   }
   examine(path.join(env.home, '.cursor', 'mcp.json'), 'json', { byDesignOk: true });
 
+  // --- this user's files for other agents
+  const textFilesIn = (dir, pattern) => listDir(dir, null).filter((e) => e.isFile() && pattern.test(e.name)).map((e) => path.join(dir, e.name));
+  examine(path.join(env.codexHome, 'config.toml'), 'toml', { byDesignOk: true });
+  for (const f of textFilesIn(path.join(env.codexHome, 'rules'), /\.rules$/)) examine(f, 'markdown');
+  examine(path.join(env.geminiHome, 'settings.json'), 'json', { byDesignOk: true });
+  for (const f of textFilesIn(path.join(env.geminiHome, 'policies'), /\.toml$/)) examine(f, 'markdown');
+  examine(path.join(env.appData, 'Claude', 'claude_desktop_config.json'), 'json', { byDesignOk: true });
+
   // --- every project folder
   for (const p of inv.projects) {
     if (!p.exists) continue;
@@ -195,7 +212,10 @@ export function run(ctx) {
     examine(at('.claude', 'settings.json'), 'json', { project: p.root });
     examine(at('.mcp.json'), 'json', { project: p.root });
     examine(at('.cursor', 'mcp.json'), 'json', { project: p.root });
-    for (const md of [at('CLAUDE.md'), at('CLAUDE.local.md'), at('.claude', 'CLAUDE.md'), at('AGENTS.md')]) examine(md, 'markdown', { project: p.root });
+    examine(at('.codex', 'config.toml'), 'toml', { project: p.root });
+    for (const f of textFilesIn(at('.codex', 'rules'), /\.rules$/)) examine(f, 'markdown', { project: p.root });
+    examine(at('.gemini', 'settings.json'), 'json', { project: p.root });
+    for (const md of [at('CLAUDE.md'), at('CLAUDE.local.md'), at('.claude', 'CLAUDE.md'), at('AGENTS.md'), at('GEMINI.md')]) examine(md, 'markdown', { project: p.root });
   }
 
   // --- login files that were committed with a project
@@ -225,7 +245,7 @@ export function run(ctx) {
     } else {
       remediation.push('If any of these files was ever committed, pushed or built into an image, change (rotate) the credentials in it.');
     }
-    remediation.push('Delete the rules that contain credentials: open the file, or run /permissions in Claude Code. Approve the command again with the credential in an environment variable ($NAME), so the saved rule holds the name and not the value.');
+    remediation.push('Delete the rules that contain credentials: open the file, or run /permissions in Claude Code (for Codex and Gemini CLI, edit the rule or policy file named above). Approve the command again with the credential in an environment variable ($NAME), so the saved rule holds the name and not the value.');
     remediation.push("Add .claude/settings.local.json to each project's own .gitignore and .claude/ to .dockerignore. Claude Code's default protection is a rule on this machine only; it does not travel with the repository.");
     remediation.push('To see whether a file was committed in the past: git log --all --oneline -- <file>');
   }

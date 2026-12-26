@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="description" content="Was I hit? A read-only, offline check of your machine against known attacks on AI coding agents.">
+<title>wasihit: was I hit?</title>
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code,pre{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+.page{max-width:920px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:44px}
+header{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+header svg{color:var(--ok)}
+header a{margin-left:auto;font-size:15px;font-weight:500}
+.hero h1{margin:0 0 14px;font-size:clamp(34px,6vw,54px);line-height:1.08;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0 0 22px;max-width:680px;font-size:19px;color:var(--soft)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:14px 20px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font-size:18px}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px}
+pre.term{margin:0;padding:18px 20px;border-radius:14px;background:var(--term);border:1px solid var(--line);color:#C9D3DD;overflow-x:auto}
+pre.term .ok{color:#4ADE80;font-weight:600}
+pre.term .dim{color:#7C8894}
+h2{margin:0 0 16px;font-size:26px;line-height:1.2;letter-spacing:-.01em}
+.lead{margin:-6px 0 18px;color:var(--soft);max-width:700px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:var(--soft);font-size:15px}
+.card .when{display:block;margin-bottom:6px;color:var(--quiet);font-size:13px}
+ul.promises{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 24px}
+ul.promises li{display:flex;gap:10px}
+ul.promises svg{flex:none;margin-top:4px;color:var(--ok)}
+ul.promises b{display:block}
+ul.promises span{color:var(--soft);font-size:15px}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line);color:var(--text)}
+.note p{margin:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--quiet);font-weight:600;border-top:0}
+td:first-child{font-weight:600;white-space:nowrap}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>
+wasihit
+<a href="https://github.com/aom0101z1/wasihit">Source on GitHub</a>
+</header>
+
+<section class="hero">
+<h1>A new attack on AI coding agents was just reported. Was I hit?</h1>
+<p>One command checks your machine against the known attacks on Claude Code, Cursor and other coding agents, and lists everything those agents load. It reads files, compares, and prints. Nothing leaves your machine.</p>
+<div class="cmd"><b>$</b> npx wasihit</div>
+<p class="sub">Needs Node 20 or later. Free and open source (MIT). Windows, macOS and Linux.</p>
+</section>
+
+<section>
+<pre class="term"><span class="dim">wasihit 0.1.0  exposure check · read-only · offline · nothing leaves this machine</span>
+
+<span class="dim">Looked at</span>  Claude Code (found), Cursor/Grok Build (found), Codex (not found), Gemini CLI (not found)
+<span class="dim">Projects </span>  47 folders
+
+<span class="ok">[CLEAR]</span>    LeaderboardCoup: counterfeit agent skills from skills.sh  <span class="dim">reported 2026-12-21</span>
+           No sign of this campaign.
+<span class="ok">[CLEAR]</span>    Credentials saved in agent configuration files  <span class="dim">reported 2026-11</span>
+           No credentials found in 37 agent configuration files.
+<span class="ok">[CLEAR]</span>    Tampered Claude Code extension on the Cursor marketplace  <span class="dim">reported 2026-10-29</span>
+           No sign of this campaign.
+
+<span class="ok">No sign of the 3 known incidents checked.</span>
+<span class="dim">A clear result means none of the known indicators were found. It is not proof that a machine is clean.</span></pre>
+</section>
+
+<section>
+<h2>What it checks today</h2>
+<p class="lead">Each check is built from the indicators that researchers published, and says what it examined and what it could not.</p>
+<div class="grid">
+<div class="card"><span class="when">Reported 21 December 2026</span><h3>Counterfeit skills from skills.sh</h3><p>About 10,000 copies of popular agent skills that install a password stealer. Checks where each of your skills came from, their code and file hashes, and the files the stealer leaves behind.</p></div>
+<div class="card"><span class="when">Reported November 2026</span><h3>Credentials saved by "don't ask again"</h3><p>Approving a command can save the password inside it to a settings file that then gets committed. Finds those credentials, and tells you whether git tracks the file or a Docker build would copy it.</p></div>
+<div class="card"><span class="when">Reported 29 October 2026</span><h3>Tampered Claude Code extension</h3><p>For eleven hours one extension marketplace served a copy that planted an SSH key. Checks your authorized keys, the extension file in every editor, and the scripts it installs.</p></div>
+</div>
+</section>
+
+<section>
+<h2>And a list of everything your agents load</h2>
+<p class="lead"><code>npx wasihit scan</code> shows what is installed, where it came from, what it runs, and whether it can change without you choosing it.</p>
+<table>
+<tr><th>Agent</th><th>What is listed</th></tr>
+<tr><td>Claude Code</td><td>Settings, hooks, MCP servers, plugins and marketplaces, skills, commands, subagents, instruction files</td></tr>
+<tr><td>Cursor</td><td>The same, plus extensions and the MCP servers the editor recorded as loaded</td></tr>
+<tr><td>Codex</td><td>MCP servers, hooks, approval and sandbox settings, rule files, subagents, plugins</td></tr>
+<tr><td>Gemini CLI</td><td>MCP servers, hooks, custom commands, subagents, skills, extensions</td></tr>
+<tr><td>Claude Desktop</td><td>MCP servers and installed extensions</td></tr>
+<tr><td>VS Code family</td><td>Installed extensions in VS Code, Windsurf, VSCodium, Kiro, Trae and others</td></tr>
+</table>
+</section>
+
+<section>
+<h2>What it promises</h2>
+<ul class="promises">
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Read-only</b><span>It changes nothing. It writes one file, a report, only if you ask for it with <code>--report</code>.</span></div></li>
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Offline</b><span>No network access at all. The incident list ships inside the package.</span></div></li>
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Runs nothing</b><span>No child processes, not even git.</span></div></li>
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Never prints a credential</b><span>Only its kind, its length and its public prefix.</span></div></li>
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>No dependencies</b><span>No install scripts, and about 5,400 lines you can read.</span></div></li>
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Enforced by tests</b><span>The test suite fails if the code gains a way to write, connect or start a program.</span></div></li>
+</ul>
+</section>
+
+<section class="note">
+<p><b>What it is not.</b> It is not an antivirus and does not watch your machine. It looks for the published signs of specific incidents, in the places it can read. A clear result is good news about those incidents, not proof that a machine is clean. Codex and Gemini CLI support is written from their documentation and has not yet been run against real installs.</p>
+</section>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. The incident list credits the researchers who found each attack: JFrog, Vercel, SafeDep, StepSecurity, Snyk, Corgea, Cursor, Phorion, Microsoft Security Research, OpenSourceMalware, Socket, Apiiro and GitGuardian.</p>
+</footer>
+
+</div>
+</body>
+</html>

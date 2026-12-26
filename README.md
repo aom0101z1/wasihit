@@ -33,7 +33,7 @@ means the tool could not run. `--json` gives machine-readable output. `--help` l
 | --- | --- | --- |
 | LeaderboardCoup: counterfeit skills from skills.sh | 21 Dec 2026 | Skills recorded as installed from the campaign's 64 sites and 490 repositories, the loader's code and published file hashes in every skill folder, the program it drops on Windows, and install commands in shell history |
 | Tampered Claude Code extension on the Cursor marketplace | 29 Oct 2026 | The attacker's SSH key in `authorized_keys`, the tampered `extension.js` (by content and hash) in every editor folder, the restart scripts and tunnel keys it drops, and traces of version 2.1.313 |
-| Credentials saved in agent configuration files | Nov 2026 | Passwords and keys inside saved permission rules (`.claude/settings.local.json`), MCP server definitions and instruction files, in every project Claude Code has been used in, with whether git tracks the file and whether a Docker build would copy it |
+| Credentials saved in agent configuration files | Nov 2026 | Passwords and keys inside saved permission rules (`.claude/settings.local.json`, Codex rule files, Gemini CLI policies), MCP server definitions (Claude Code, Cursor, Codex, Gemini CLI, Claude Desktop) and instruction files, in every project Claude Code has been used in, with whether git tracks the file and whether a Docker build would copy it |
 
 Every check says what it examined, what it could not examine, and what to do if it finds
 something. Indicators come only from published research, linked in the output.
