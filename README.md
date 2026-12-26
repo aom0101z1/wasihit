@@ -3,8 +3,8 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load.
 
-> Version 0.1.0, not yet published to npm. Developed and tested on Windows
-> with Node 22; macOS and Linux paths are implemented but not yet tested on those systems.
+> Version 0.1.0, not yet published to npm. Developed on Windows with Node 22; the tests also
+> pass on Linux (Ubuntu 24.04). macOS paths are implemented but not yet run on a Mac.
 
 Coding agents load a lot that nobody reviews: skills, plugins, hooks, MCP servers, rule
 files, editor extensions. In 2026 each of those was used to attack developers. When the
