@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load.
 
-> Version 0.1.0, not yet published to npm. Developed on Windows with Node 22; the tests also
+> Version 0.1.1, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -17,12 +17,13 @@ it in a few seconds, without sending anything anywhere.
 Needs Node.js 20 or newer. Nothing to install.
 
 ```
-git clone <this repository>
-cd wasihit
-node bin/wasihit.mjs            # check this machine against known incidents
-node bin/wasihit.mjs scan       # list everything your coding agents load
-node bin/wasihit.mjs campaigns  # the incidents this version knows, with sources
+npx wasihit            # check this machine against known incidents
+npx wasihit scan       # list everything your coding agents load
+npx wasihit campaigns  # the incidents this version knows, with sources
 ```
+
+To run it from source instead: `git clone https://github.com/wasihit/wasihit`, then
+`node bin/wasihit.mjs` in that folder with the same arguments.
 
 Exit code `0` means nothing needing action was found, `1` means a hit or an exposure, `2`
 means the tool could not run. `--json` gives machine-readable output. `--help` lists the rest.
