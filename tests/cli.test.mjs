@@ -74,7 +74,10 @@ test('campaigns lists every check with a source that can be followed', () => {
   assert.ok(list.length >= 1);
   for (const c of list) {
     assert.match(c.id, /^[a-z0-9-]+$/);
-    assert.ok(c.title && c.summary && c.disclosed);
+    assert.ok(c.title && c.summary);
+    // An incident has the date it was reported. A standing check of the machine's own setup may have none.
+    if (c.kind === 'campaign') assert.match(c.disclosed, /^\d{4}-\d{2}(-\d{2})?$/, `${c.id} has no date`);
+    else assert.ok(c.disclosed === undefined || /^\d{4}-\d{2}(-\d{2})?$/.test(c.disclosed));
     assert.ok(c.sources.length >= 1, `${c.id} has no source`);
     for (const s of c.sources) assert.match(s.url, /^https:\/\//);
     assert.equal(c.run, undefined);
@@ -122,8 +125,13 @@ test('check: nothing found means exit code 0 and a plain statement of what that 
   const r = run(['--home', d.home, '--project', d.project]);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /\[CLEAR\]\s+Credentials saved in agent configuration files/);
-  assert.match(r.out, /No sign of the \d+ known incidents? checked\./);
+  assert.match(r.out, /No sign of the \d+ known incidents?, and nothing at risk in the \d+ checks? of your own setup\./);
   assert.match(r.out, /It is not proof that a machine is clean\./);
+  // Asked about incidents only, or about the setup only, the sentence says just that.
+  const one = run(['check', 'postmark-mcp-email-backdoor', '--no-reach', '--home', d.home, '--project', d.project]);
+  assert.match(one.out, /No sign of the 1 known incident checked\./);
+  const own = run(['check', 'agent-config-secrets', '--no-reach', '--home', d.home, '--project', d.project]);
+  assert.match(own.out, /Nothing at risk in the 1 check of your own setup\./);
 });
 
 test('check: a committed credential means exit code 1, a HIT, and steps to take', needsGit, () => {

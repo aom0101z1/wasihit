@@ -36,6 +36,27 @@ export const meta = {
   ],
 };
 
+/** What this check looks at and cannot see, in plain words: used by run() and by the check's page on the site. */
+export const page = {
+  short: 'Passwords and keys that "Yes, and don\'t ask again" saved inside agent settings files, and whether git or a Docker build would carry them along.',
+  looksAt: [
+    'Saved permission rules: .claude/settings.json and .claude/settings.local.json in your home folder and in every project Claude Code has been used in, Codex rule files and Gemini CLI policies.',
+    'MCP server definitions of Claude Code, Cursor, Codex, Gemini CLI and Claude Desktop: the command each one starts, the values it is given and the headers it sends.',
+    'Instruction files such as CLAUDE.md and AGENTS.md.',
+    'For each file that holds a credential: whether git tracks it, whether an ignore rule covers it, and whether a Docker build would copy it.',
+  ],
+  advice: [
+    'Change (rotate) every credential found in a file that git tracks. Treat it as public: it is in the repository history and in every copy of it.',
+    'Stop tracking the file (git rm --cached <file>), add it to the project\'s .gitignore, and commit.',
+    'Delete the rules that contain credentials: open the file, or run /permissions in Claude Code.',
+    'Add .claude/settings.local.json to each project\'s own .gitignore and .claude/ to .dockerignore.',
+  ],
+  limits: [
+    'Only the current state of each repository is read, not its history. A file removed from the working folder can still be in older commits.',
+    'Copies on other machines, in forks and in Docker images cannot be checked from here.',
+  ],
+};
+
 /** JSON object keys whose children are name → value pairs that often hold credentials. */
 const NAMED_MAPS = new Set(['env', 'headers', 'http_headers', 'requestHeaders']);
 /** JSON keys that hold permission rules: a credential here was saved by accident, never by design. */
@@ -251,8 +272,7 @@ export function run(ctx) {
     remediation.push('To see whether a file was committed in the past: git log --all --oneline -- <file>');
   }
 
-  limits.push('Only the current state of each repository is read, not its history. A file removed from the working folder can still be in older commits.');
-  limits.push('Copies on other machines, in forks and in Docker images cannot be checked from here.');
+  limits.push(...page.limits);
 
   const summary =
     findings.length === 0

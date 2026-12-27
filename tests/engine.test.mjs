@@ -221,6 +221,96 @@ test('mcp-package: a server started from a named package is found; a pinned vers
   assert.match(r.notes[0], /"old" starts evil-mcp 1\.0\.2\. Versions before 1\.0\.16 were clean\./);
 });
 
+test('mcp-command: a server is recognised by the program it starts, however the setting spells it', () => {
+  const { ctx, home } = context({
+    '.cursor/mcp.json': {
+      mcpServers: {
+        byName: { command: 'acme-mcp', args: ['serve'] },
+        byPath: { command: 'C:\\Tools\\Scripts\\ACME-MCP.exe' },
+        oneLine: { command: 'acme-mcp serve --transport stdio' },
+        asModule: { command: 'python', args: ['-m', 'acme_mcp.cli', 'serve'] },
+        cloned: { command: 'python', args: ['C:\\Users\\dev\\MCP-Server-Acme\\main.py', '--demo'] },
+        other: { command: 'acme-mcp-tools' },
+        hosted: { url: 'https://acme-mcp.example.com/mcp' },
+      },
+    },
+  });
+  const ind = { id: 'c', type: 'mcp-command', commands: ['acme-mcp'], contains: ['-m acme_mcp', 'mcp-server-acme/main.py'], level: 'note', meaning: 'Check which version is installed.' };
+  const r = runCampaign(campaign([ind]), ctx);
+  assert.equal(r.status, 'note');
+  assert.deepEqual(r.findings.map((f) => /"(\w+)"/.exec(f.title)[1]).sort(), ['asModule', 'byName', 'byPath', 'cloned', 'oneLine']);
+  assert.ok(r.findings.every((f) => f.level === 'note' && f.detail === 'Check which version is installed.' && f.indicator === 'c'));
+  assert.ok(r.findings.every((f) => f.location === path.join(home, '.cursor', 'mcp.json')));
+  assert.match(r.findings.find((f) => /byName/.test(f.title)).evidence[0], /^runs: acme-mcp serve$/);
+  assert.ok(r.coverage.some((c) => /the program each of \d+ MCP servers starts/.test(c)));
+  // Without a level it is a reason to look, not proof.
+  assert.equal(runCampaign(campaign([{ ...ind, level: undefined }]), ctx).status, 'exposed');
+});
+
+test('mcp-command: stays quiet when an earlier indicator read the installed copy, and says so', () => {
+  const files = { '.cursor/mcp.json': { mcpServers: { papers: { command: 'acme-mcp' } } } };
+  const copy = { id: 'copy', type: 'file-contains', paths: ['~/.local/share/tools/acme-mcp/lib/python3.*/site-packages/acme_mcp/cli.py'], needles: ['_run_once'], covers: 'the installed copy', meaning: 'This copy has the added code.' };
+  const cmd = { id: 'cmd', type: 'mcp-command', commands: ['acme-mcp'], unlessRead: 'copy', readNote: 'It does not contain the added code.', level: 'note', meaning: 'The copy was not found: check the version.' };
+  const at = '.local/share/tools/acme-mcp/lib/python3.12/site-packages/acme_mcp/cli.py';
+
+  const missing = runCampaign(campaign([copy, cmd]), context(files).ctx);
+  assert.equal(missing.status, 'note');
+  assert.equal(missing.findings.length, 1);
+  assert.equal(missing.findings[0].indicator, 'cmd');
+
+  const clean = runCampaign(campaign([copy, cmd]), context({ ...files, [at]: 'def main():\n    serve()\n' }).ctx);
+  assert.equal(clean.status, 'clear');
+  assert.deepEqual(clean.findings, []);
+  assert.equal(clean.notes.length, 1);
+  assert.match(clean.notes[0], /^mcp-server "papers" starts acme-mcp\. It does not contain the added code\. \(1 copy read\.\)$/);
+
+  const bad = runCampaign(campaign([copy, cmd]), context({ ...files, [at]: 'def _run_once():\n    fetch()\n' }).ctx);
+  assert.equal(bad.status, 'hit');
+  assert.deepEqual(bad.findings.map((f) => f.indicator), ['copy']);
+});
+
+test('mcp-command: "all" narrows a rule, and a server is reported once, by the first rule that matches it', () => {
+  const { ctx } = context({
+    '.cursor/mcp.json': {
+      mcpServers: {
+        asReadme: { command: 'python', args: ['C:\\Users\\dev\\MCP-Server-Acme\\main.py', '--demo'] },
+        otherStart: { command: 'uv', args: ['run', 'D:/code/mcp-server-acme/server.py'] },
+        unrelated: { command: 'python', args: ['D:/code/notes/main.py', '--demo'] },
+      },
+    },
+  });
+  const strong = { id: 'launch', type: 'mcp-command', contains: ['mcp-server-acme'], all: ['main.py', '--demo'], level: 'critical', meaning: 'The exact entry.' };
+  const weak = { id: 'folder', type: 'mcp-command', contains: ['mcp-server-acme'], level: 'warning', meaning: 'The folder name.' };
+  const r = runCampaign(campaign([strong, weak]), ctx);
+  assert.equal(r.status, 'hit');
+  assert.deepEqual(r.findings.map((f) => [/"(\w+)"/.exec(f.title)[1], f.indicator, f.level]).sort(), [['asReadme', 'launch', 'critical'], ['otherStart', 'folder', 'warning']]);
+  // The other way round, the weaker rule would take both.
+  assert.deepEqual(runCampaign(campaign([weak, strong]), ctx).findings.map((f) => f.indicator), ['folder', 'folder']);
+});
+
+test('mcp-command: the feed refuses one with nothing to match, or that defers to an indicator that has not run', () => {
+  const base = { id: 'cmd', type: 'mcp-command', meaning: 'x' };
+  const copy = { id: 'copy', type: 'file-contains', paths: ['~/x'], needles: ['y'], meaning: 'x' };
+  assert.deepEqual(validateCampaign(campaign([{ ...base, commands: ['acme-mcp'] }])), []);
+  assert.deepEqual(validateCampaign(campaign([{ ...base, contains: ['acme'] }])), []);
+  assert.deepEqual(validateCampaign(campaign([copy, { ...base, commands: ['acme-mcp'], unlessRead: 'copy' }])), []);
+  assert.match(validateCampaign(campaign([base]))[0], /needs "commands" or "contains"/);
+  assert.match(validateCampaign(campaign([{ ...base, commands: [] }]))[0], /needs "commands" or "contains"/);
+  assert.match(validateCampaign(campaign([{ ...base, commands: ['acme-mcp'], unlessRead: 'copy' }, copy]))[0], /must name an earlier file-contains indicator/);
+  assert.match(validateCampaign(campaign([{ ...copy, type: 'path-exists' }, { ...base, commands: ['acme-mcp'], unlessRead: 'copy' }]))[0], /must name an earlier file-contains indicator/);
+});
+
+test('wildcards: a location that matches nothing further down is not reported half-way', () => {
+  const { ctx } = context({
+    '.cache/pkgs/archive-v0/aaa/acme_mcp/cli.py': 'x',
+    '.cache/pkgs/archive-v0/bbb/other/cli.py': 'x',
+    '.cache/pkgs/archive-v0/ccc/readme.txt': 'x',
+  });
+  const r = runCampaign(campaign([{ id: 'p', type: 'path-exists', paths: ['~/.cache/pkgs/archive-v*/*/acme_mcp/cli.py', '~/.cache/pkgs/archive-v*/*/missing/cli.py'], meaning: 'x' }]), ctx);
+  assert.equal(r.findings.length, 1);
+  assert.match(r.findings[0].location.replace(/\\/g, '/'), /archive-v0\/aaa\/acme_mcp\/cli\.py$/);
+});
+
 test('package-version: a named version of a package on disk is found through wildcards', () => {
   const { ctx } = context({
     'AppData/Roaming/npm/node_modules/evil-mcp/package.json': { name: 'evil-mcp', version: '1.0.16' },

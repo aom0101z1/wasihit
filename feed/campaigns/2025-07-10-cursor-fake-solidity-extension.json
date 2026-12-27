@@ -3,6 +3,7 @@
  "id": "cursor-fake-solidity-extension",
  "title": "Fake Solidity extension from Open VSX (Cursor crypto theft)",
  "disclosed": "2025-07-10",
+ "short": "An imitation Solidity extension that outranked the real one inside Cursor and led to a theft of about $500,000.",
  "summary": "In June 2025 a blockchain developer searched for a Solidity extension inside Cursor and installed \"Solidity Language\", a fake that ranked above the real one in Open VSX, the extension directory Cursor and similar editors use. It did nothing for the language: when loaded it ran a PowerShell script from angelic.su that installed the ScreenConnect remote-control tool, then the Quasar backdoor and the PureLogs password stealer. About 500,000 US dollars in crypto was taken. The fake had 54,000 recorded downloads when it was removed on 2 July 2025; the next day the same people published another under a publisher name that imitates the real author's with a capital I in place of the l. The real extension is juanblanco.solidity. The payloads are Windows programs.",
  "sources": [
   {

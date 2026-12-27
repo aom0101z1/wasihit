@@ -3,6 +3,7 @@
  "id": "glassworm-editor-extensions",
  "title": "GlassWorm: infected editor extensions on Open VSX and the VS Code marketplace",
  "disclosed": "2025-10-18",
+ "short": "Hijacked and imitation editor extensions on Open VSX and the VS Code marketplace that steal developer tokens and spread.",
  "summary": "GlassWorm is a long-running campaign against developers through editor extensions. It began on 17 October 2025 with infected updates to genuine extensions on Open VSX, the directory used by Cursor, Windsurf, VSCodium and similar editors, and has returned in waves through April 2026: imitations of popular extensions, takeovers of real authors' accounts (the oorzc extensions, 30 January 2026), an npm package posing as an MCP server (March 2026), and dozens of harmless-looking \"sleeper\" extensions that were switched on later. When the editor loads an infected extension it steals tokens for npm, GitHub, Git and Open VSX, empties crypto wallet extensions, can turn the machine into a relay the attackers reach remotely, and uses the stolen tokens to infect more extensions. Some builds install themselves into every other VS Code-family editor on the machine.",
  "sources": [
   {

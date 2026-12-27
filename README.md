@@ -1,9 +1,9 @@
 # wasihit
 
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
-agents, plus a list of everything those agents load.
+agents, plus a list of everything those agents load and of the keys one of them could take.
 
-> Version 0.1.1, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
+> Version 0.2.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -17,22 +17,32 @@ it in a few seconds, without sending anything anywhere.
 Needs Node.js 20 or newer. Nothing to install.
 
 ```
-npx wasihit            # check this machine against known incidents
+npx wasihit            # check this machine against known incidents and risky setup
+npx wasihit reach      # the keys and logins a program started by your agents could read
 npx wasihit scan       # list everything your coding agents load
-npx wasihit campaigns  # the incidents this version knows, with sources
+npx wasihit campaigns  # the checks this version runs, with sources
 ```
+
+Name one or more ids to run only those checks (`npx wasihit check zotero-mcp-server-hijacked-release`),
+or leave some out with `--skip <id>`. Every incident also has a page at
+[wasihit.com/incidents](https://wasihit.com/incidents/), and the whole list is available as
+data at [wasihit.com/feed.json](https://wasihit.com/feed.json).
 
 To run it from source instead: `git clone https://github.com/wasihit/wasihit`, then
 `node bin/wasihit.mjs` in that folder with the same arguments.
 
 Exit code `0` means nothing needing action was found, `1` means a hit or an exposure, `2`
-means the tool could not run. `--json` gives machine-readable output. `--help` lists the rest.
+means the tool could not run. What `reach` lists never changes the exit code. `--json` gives
+machine-readable output. `--help` lists the rest.
 
 ## What it checks
 
 | Check | Reported | What it looks for |
 | --- | --- | --- |
 | LeaderboardCoup: counterfeit skills from skills.sh | 21 Dec 2026 | Skills recorded as installed from the campaign's 64 sites and 490 repositories, the loader's code and published file hashes in every skill folder, the program it drops on Windows, and install commands in shell history |
+| zotero-mcp-server 0.18.1: a hijacked release | 10 Dec 2026 | The downloader's code in installed copies of the package (the usual uv, pipx and pip folders, and uv's cache), the marker it writes when it runs, the programs it saves on Windows and macOS (by location and hash), and any agent set up to start the server, with whether the installed copy could be read |
+| MIOU: fake Lighter and Aster MCP servers | 26 Nov 2026 | Any agent set up to start `main.py --demo` from a folder named like the fake servers, the clipboard hijacker the attack leaves on Windows (by location, and by the 8 published hashes), the `lighter-points-mcp` package in a setting and the files it keeps, and clone or install commands in shell history |
+| TrojanPony: fake "improved" skills and plugins | 26 Nov 2026 | Skills recorded as installed from the campaign's account, its addresses and the names of its renamed updater inside any skill, plugin, command or hook, the fake ponytail plugin's files in Claude Code's plugin folders, 10 published file hashes, and the trojan's file on Windows |
 | Tampered Claude Code extension on the Cursor marketplace | 29 Oct 2026 | The attacker's SSH key in `authorized_keys`, the tampered `extension.js` (by content and hash) in every editor folder, the restart scripts and tunnel keys it drops, and traces of version 2.1.313 |
 | ClawHavoc: malicious OpenClaw skills from ClawHub | 1 Feb 2026 | OpenClaw skills with one of the 342 published names, skills recorded as published by the 12 attacker accounts, and the campaign's servers and download pages named in any skill or in shell history |
 | GlassWorm: infected editor extensions | 18 Oct 2025 onward | 20 genuine extensions in the versions published while their authors' accounts were hijacked, 126 extensions published by the attackers, 72 "sleeper" extensions, the published loader files, and an npm package posing as an MCP server |
@@ -40,9 +50,33 @@ means the tool could not run. `--json` gives machine-readable output. `--help` l
 | Amazon Q extension for VS Code 1.84.0 | 23 Jul 2025 | The one version that shipped with an injected data-wiping prompt |
 | Fake Solidity extension from Open VSX | 10 Jul 2025 | The two fake extensions, in any version and any editor, and the published malicious files |
 | Credentials saved in agent configuration files | Nov 2026 | Passwords and keys inside saved permission rules (`.claude/settings.local.json`, Codex rule files, Gemini CLI policies), MCP server definitions (Claude Code, Cursor, Codex, Gemini CLI, Claude Desktop) and instruction files, in every project Claude Code has been used in, with whether git tracks the file and whether a Docker build would copy it |
+| Invisible text in the files your agents follow | technique shown 18 Mar 2025 | Characters that no editor draws (Unicode tag characters, runs of variation selectors, direction overrides, long runs of zero-width characters) in instruction and rule files, skills, slash commands and subagents. Hidden text is decoded and shown, with any credential in it masked; ordinary uses such as emoji are left alone |
+| Settings that let an agent act without asking | standing check | Permission modes that skip approval, allow rules that match every command, MCP servers approved in advance, a switched-off sandbox or folder trust, in the settings of Claude Code, Codex, Cursor and Gemini CLI. Each is judged by which settings file holds it, and the result names the file and the setting to change |
 
 Every check says what it examined, what it could not examine, and what to do if it finds
 something. Indicators come only from published research, linked in the output.
+
+## What one of them could take
+
+Every hook, MCP server, plugin program and editor extension starts under your user account,
+so it can read whatever that account can read. `wasihit reach` counts those programs, says
+how many can change without you choosing it (no fixed version, or an automatic update), and
+lists the places on this machine where keys and logins are kept: SSH keys, cloud and
+package-registry logins (AWS, Google Cloud, Azure, npm, PyPI, Docker, Kubernetes, GitHub CLI
+and about thirty others), the agents' own sign-in files, credentials in environment
+variables, in shell profiles and history and in the `.env` files of your projects, browser
+profiles and crypto wallets.
+
+For each place it says whether what is there can be used as it is, or is protected (a
+passphrase on a key, a token kept in the system's credential store). It reports kinds and
+counts, never a value: `1 private key without a passphrase; 1 more protected by a
+passphrase`. Browser profiles and wallets are only checked for existence, never opened.
+The default check ends with a short summary of the same thing; `--no-reach` leaves it
+out, and then none of these places is looked at.
+
+It also says what stands in the way, which today is very little: Claude Code's sandbox
+hides several of these folders from the commands the agent runs, but hooks and local MCP
+servers run outside it.
 
 ## What the inventory lists
 
@@ -73,8 +107,10 @@ agents (Codex, Windsurf, Cline, OpenCode and more), with the source the skills i
 recorded for each. Each skill and plugin gets a content hash, so you can tell when it changed.
 
 Besides agent configuration, the checks read a few named files: `~/.ssh/authorized_keys`,
-shell command history (searched only for the campaign's addresses), and the specific
-locations where each incident drops files.
+shell command history (searched only for the campaign's addresses), the specific
+locations where each incident drops files, and the copy of a named package in the usual
+folders of npm, uv, pipx and pip. `reach` opens the files where credentials are kept, only
+to tell what kind they hold and whether they are protected.
 
 ## A report you can open in a browser
 
@@ -83,7 +119,8 @@ node bin/wasihit.mjs --report wasihit-report.html
 ```
 
 writes the result of the check and the full inventory as one page: the verdict, each
-incident with what was checked and what to do, and everything your agents load. The page
+incident with what was checked and what to do, what your agents' programs could reach, and
+everything your agents load. The page
 loads nothing (no script, font, image or request), so it is as offline as the tool. It is
 in English or Spanish (`--lang en` or `--lang es`; by default, the language of the
 machine); incident descriptions and inventory details are in English. An existing file
@@ -96,7 +133,7 @@ is replaced only if it is an earlier wasihit report.
 - **Offline.** No network access. The incident list ships with the tool.
 - **Runs nothing.** No child processes, not even `git`.
 - **Never prints a credential.** Only its kind, length and public prefix.
-- **No dependencies**, no install scripts, about 5,800 lines you can read.
+- **No dependencies**, no install scripts, under 8,000 lines you can read.
 
 These are enforced by tests, described in [SECURITY.md](SECURITY.md).
 
@@ -108,6 +145,8 @@ These are enforced by tests, described in [SECURITY.md](SECURITY.md).
 - It does not read git history, only the current state of each repository.
 - It does not judge whether an unknown skill or MCP server is malicious. Research in 2026
   showed that scanners cannot do this reliably; this tool compares against known facts instead.
+- It does not block anything. It tells you what is there and what to change; your agents
+  and their programs run as before.
 - It does not yet read the new `grok` terminal tool's own settings (`~/.grok`), settings a
   team pushes from a dashboard, or state kept in an editor's internal database.
 
@@ -124,8 +163,9 @@ Tests build sample home folders in the system temp directory. Some need `git` in
 
 The checks rest on work published by JFrog Security Research, Vercel, SafeDep, Snyk,
 Corgea, Cursor, Phorion, Microsoft Security Research, StepSecurity, OpenSourceMalware,
-Socket, Apiiro and GitGuardian. Links are in
-`node bin/wasihit.mjs campaigns`.
+Socket, Apiiro, GitGuardian, Koi Security, Antiy, Unit 42, Kaspersky, AWS, AIR Research Lab,
+Endor Labs, Oliver Zehentleitner, ArchLinuxAddict, Pillar Security, Embrace The Red and
+Paul Butler. Links are in `npx wasihit campaigns` and on each incident's page.
 
 ## License
 

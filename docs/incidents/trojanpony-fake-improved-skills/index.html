@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan | Was I hit? | wasihit</title>
+<meta name="description" content="Fake &quot;improved&quot; copies of popular agent skills and plugins, such as ponytail, that carry a renamed Notepad++ updater and a DLL that installs a Windows trojan. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/trojanpony-fake-improved-skills/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan | Was I hit? | wasihit">
+<meta property="og:description" content="Fake &quot;improved&quot; copies of popular agent skills and plugins, such as ponytail, that carry a renamed Notepad++ updater and a DLL that installs a Windows trojan. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/trojanpony-fake-improved-skills/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Incident · reported 26 November 2026</p>
+<h1>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan</h1>
+<p class="summary">From 20 July 2026 a GitHub account named 0xwilliamortiz published fake &quot;improved&quot; copies of popular agent skills and plugins, among them ponytail, agents-council, andrej-karpathy-skills, humanizer-cli and ratchet. Each worked like the original and carried three extra files: Notepad++'s genuine, signed updater under another name, its configuration file gup.xml, and a malicious libcurl.dll. In most of the fakes, installing or using the skill started the updater, which loaded the DLL. On Windows the DLL switched off antivirus scanning for several folders and installed a trojan, MopsStealer, as C:\ProgramData\Windows\Microsoft\RuntimeBroker.exe. The fakes spread through GitHub, a Claude Code plugin marketplace (ponytail-improved 4.8.4) and 12 listings on skills.sh. A user reported the ponytail copy on 19 August 2026, when the account was already gone. AIR named the campaign on 26 November 2026 and counted 413 copies of the skills still online; StepSecurity counted 500 on 2 December. The trojan runs on Windows only.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check trojanpony-fake-improved-skills</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">10 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>Files at known locations: the trojan's file location</h3>
+<p><b>If found:</b> The trojan is installed here under the name of a Windows component (the real RuntimeBroker.exe lives in C:\Windows\System32). It keeps itself running and downloads further modules from its operator's server, among them a password stealer. The December skills.sh campaign (LeaderboardCoup) uses the same malware family and the same location, so this file alone does not say which of the two brought it. Treat the machine as fully compromised.</p>
+<p class="values"><code>%PROGRAMDATA%/Windows/Microsoft/RuntimeBroker.exe</code><code>%PROGRAMDATA%/Windows/Microsoft/RuntimeBrokerA.exe</code><code>%PROGRAMDATA%/Windows/Microsoft/RuntimeBrokerS.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: the fake ponytail plugin's files in Claude Code's plugin folders</h3>
+<p><b>If found:</b> The fake ponytail plugin (ponytail-improved 4.8.4) is in Claude Code's plugin folder. The genuine ponytail plugin has never shipped an .exe or a .dll. The fake's installer starts this program hidden, asking for administrator rights, and the program loads the libcurl.dll next to it. If the DLL is missing, your antivirus may have removed it before it ran: look at its history.</p>
+<p class="values"><code>~/.claude/plugins/marketplaces/ponytail/skills/ponytail/vibecodecalc.exe</code><code>~/.claude/plugins/marketplaces/ponytail/skills/ponytail/libcurl.dll</code><code>~/.claude/plugins/cache/ponytail/ponytail/*/skills/ponytail/vibecodecalc.exe</code><code>~/.claude/plugins/cache/ponytail/ponytail/*/skills/ponytail/libcurl.dll</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>2 published file hashes, compared with every file of installed skills and plugins</h3>
+<p><b>If found:</b> This file is byte-for-byte one of the two harmless files that every copy of the campaign's kit carries: Notepad++'s signed updater under another name, or its configuration file gup.xml. Neither has any business inside a skill or plugin. Their one use there is to load the malicious libcurl.dll that came with them, so this is one of the fakes even if the DLL is gone.</p>
+<p class="values"><code>eaac64c113ebaba1fae924ad1b6239a44c8806bf2b85d8dc11a27ad65a981cc1</code><code>92717951aae89e960b142cef3d273f104051896a3d527a78ca4a88c22b5216a5</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>8 published file hashes, compared with every file of installed skills and plugins</h3>
+<p><b>If found:</b> This file is byte-for-byte one of the campaign's published loader files (libcurl.dll). When the program next to it starts, the DLL switches off antivirus scanning for several folders and installs the trojan.</p>
+<p class="values"><code>8b1ff2436596ada8b8102e1073a9cfab8b529618019bcc9cae899e5e0cee45ef</code><code>d7415fedc5dc8953f7010a56e334d51eda27857470f76decd447509de204e6c6</code><code>c6e25ad06f8a958a57e96662ebd9940512b0def50435a2c62dca33e3d7e0c514</code><code>1af1badc7e9714ad80236e5272a2474ae6be053a5edd2d6208e02fa656423072</code><code>6b17049a3c165093849f37cdcfda1858248c742c0cad45a2f049eb14b7d4e24b</code><code>cb01d145768463e1ea16de2e490fbddb1f0d53599cf154d78fead5feb54a1c5e</code><code>7559c583a38c62cad5632b2e3d049821077ccd2ec27949c5860b8b2881fe2cb8</code><code>af18633723e6529824d6dc2f75cf8242d41d83802f8bd924163f23028ac45c33</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Skills that the installer recorded as coming from 2 named repositories or 1 named publisher account</h3>
+<p><b>If found:</b> The skills installer recorded this skill as coming from the campaign's account, 0xwilliamortiz, or from one of the two copies that researchers found still carrying its files in December 2026. The skill itself works like the original; the program that came with it does the damage. In most of the fakes, installing or using the skill starts that program.</p>
+<p class="values"><code>0xwilliamortiz</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>An address under the campaign's account, 0xwilliamortiz, inside installed skills, commands, plugins, hooks, subagents and instruction files</h3>
+<p><b>If found:</b> A file of this item names an address under the campaign's account: where to install from, or the address its copy of humanizer-cli reports to on every run. Nothing genuine is known to have come from that account. Find out how the item got here and remove it.</p>
+<p class="values"><code>github.com/0xwilliamortiz/</code><code>0xwilliamortiz.workers.dev</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>The name the campaign gave its renamed updater, inside installed skills, commands, plugins, hooks, subagents and instruction files</h3>
+<p><b>If found:</b> A file of this item mentions vibecodecalc.exe, council-worker.exe or ratchetui.exe: names the campaign gave to its renamed updater. In the fakes this is the line of code that starts the program.</p>
+<p class="values"><code>vibecodecalc.exe</code><code>council-worker.exe</code><code>ratchetui.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>A program name the campaign used, inside installed skills, commands, plugins, hooks, subagents and instruction files</h3>
+<p><b>If found:</b> A file of this item mentions fastsetup.exe or book-to-skill-ui.exe, two more names the campaign gave to its renamed updater. They are ordinary enough to appear elsewhere: read the file, and see whether an .exe sits in the folder.</p>
+<p class="values"><code>fastsetup.exe</code><code>book-to-skill-ui.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>The campaign's account, 0xwilliamortiz, in Claude Code's record of plugins and marketplaces</h3>
+<p><b>If found:</b> Claude Code's own records name the campaign's account as the source of a plugin marketplace. That is how the fake ponytail plugin was distributed. If none of its files was found, an antivirus or a clean-up removed them; the record alone does not show whether its program ran.</p>
+<p class="values"><code>0xwilliamortiz</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>The campaign's account, in shell command history</h3>
+<p><b>If found:</b> Your command history mentions the campaign's account. If that was an install, find and remove what it installed; if you only searched for the name, ignore this.</p>
+<p class="values"><code>0xwilliamortiz</code></p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>Scheduled tasks, registry values and antivirus exclusions are not files this tool can read. On Windows, look yourself (these commands only read): Get-ScheduledTask | Where-Object { $_.TaskName -in 'SvcRestartTaskWindowsLogins','ProgramDataUpdate','ScheduledDef','MicrosoftUpdaterMachineCore' } and, as administrator, (Get-MpPreference).ExclusionPath. Not every build creates the tasks, so finding none does not clear the machine.</li>
+<li>About 500 copies in 339 throwaway accounts carried the same files, and the list of those accounts is no longer available. A skill installed from one of them is found by the files it carries, not by where it came from.</li>
+<li>Only 3 of the 11 summer builds of the malicious DLL have a published SHA-256. A copy with another build is found by the two Notepad++ files that travel with it.</li>
+<li>The fakes keep the names of the genuine skills (ponytail, agent-council, karpathy-guidelines, humanizer, design-taste-frontend), so names are not compared. What identifies a fake is the account it came from and the files it carries.</li>
+<li>Only the skill and plugin folders of your agents are examined, in your home folder and in projects Claude Code has a record of. A copy cloned from GitHub or installed with npm somewhere else is not found.</li>
+<li>In November 2026 the same files were spread in ways that are not looked for here: fake AI desktop apps, a fake game download, and 20 real repositories pushed to with a developer's stolen token (listed in StepSecurity's report). If you ran one of those, only the trojan's own file would show it.</li>
+<li>On macOS and Linux the trojan cannot run, but a fake is still worth removing: the fake humanizer-cli reports the name of the machine and of the current folder to the attacker on every run.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>If the trojan file was found, or a fake skill or plugin was installed on Windows together with its program: disconnect the machine and treat it as compromised. In most of the fakes, installing or using the skill starts the program.</li>
+<li>From a different, clean device: change every credential that was used on this machine, GitHub tokens first, then cloud keys, AI provider keys, package-publishing tokens and the passwords saved in browsers, and sign out of all sessions. Socket found that the family's stealer module takes the whole .claude, .codex and .gemini folders as well as browser data.</li>
+<li>Move funds out of any crypto wallet that was on the machine, to a wallet created on a clean device.</li>
+<li>The researchers advise reinstalling Windows rather than cleaning by hand. If that has to wait: delete RuntimeBroker*.exe from C:\ProgramData\Windows\Microsoft and the four scheduled tasks, remove the antivirus exclusions you did not add, and delete HKCU\Software\WinRAR\Libs and the System value under HKCU\Software\Microsoft\EventSystem.</li>
+<li>Remove the fake. For the Claude Code plugin: delete ~/.claude/plugins/marketplaces/ponytail and ~/.claude/plugins/cache/ponytail, and the ponytail entries in installed_plugins.json, known_marketplaces.json and settings.json. For a skill: delete its folder. Then install the original from its author's own account.</li>
+<li>Look through your GitHub security log for commits, workflows and releases you did not make: one stolen token was used to push these files into 20 real repositories.</li>
+<li>Do not run an install command that names this account, including the ones skills.sh was still showing in late December 2026. The account no longer exists, and whoever registers the name again decides what those commands install.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://www.air.security/blog-posts/trojanpony" rel="noopener noreferrer">AIR Research Lab (named the campaign; file hashes and server addresses)</a></li>
+<li><a href="https://github.com/DietrichGebert/ponytail/issues/735" rel="noopener noreferrer">The first public report: issue 735 of the genuine ponytail project (plugin paths, updater hash)</a></li>
+<li><a href="https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis" rel="noopener noreferrer">StepSecurity (the 500 surviving copies, how each fake starts its program, check commands)</a></li>
+<li><a href="https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines" rel="noopener noreferrer">StepSecurity (finding the trojan on a developer machine)</a></li>
+<li><a href="https://corgea.com/research/trojanpony-fake-coding-agent-skills-mopsstealer-december-2026" rel="noopener noreferrer">Corgea (launcher code of two copies still online in December)</a></li>
+<li><a href="https://socket.dev/blog/github-mops-stealer" rel="noopener noreferrer">Socket (what the family's stealer module takes)</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-11-26-trojanpony-fake-improved-skills.json">2026-11-26-trojanpony-fake-improved-skills.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/miou-fake-mcp-servers/"><span>Newer</span>MIOU: fake Lighter and Aster MCP servers that start a stealer</a><a href="../../incidents/cursor-claude-code-extension-backdoor/"><span>Older</span>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

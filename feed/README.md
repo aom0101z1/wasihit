@@ -10,6 +10,8 @@ Rules for a campaign file:
 - A name alone proves little. Use `critical` for a name only when it is distinctive (a
   random suffix, a deliberate misspelling); use `warning` for ordinary names.
 - If a report gives no version for an attacker-published extension, say so in `limits`.
+- `short` is one sentence (at most 200 characters) saying what happened, for lists and for
+  the incident's page on wasihit.com. `summary` is the full account.
 - `meaning` says, in plain words, what finding this indicator tells the user.
 - `limits` says what the check cannot see. `remediation` says what to do, most urgent first.
 - `level`: `critical` (the attack ran or its payload is present), `warning` (exposed), `note`.
@@ -23,7 +25,14 @@ Indicator types (see `src/checks/engine.mjs`):
   `hosts`: what the installer recorded), `content-contains` and `file-sha256` (text and
   hashes inside installed items).
 - `mcp-package`: an MCP server started from a named package (`packages`, optional
-  `versions`, `unpinnedLevel`). `package-version`: named versions of a package in a folder.
+  `versions`, `unpinnedLevel`). `mcp-command`: an MCP server recognised by the program
+  it starts (`commands`: program names; `contains`: parts of the command line), for
+  servers that are installed first and started by name. `all` lists parts that must be
+  there as well. A server is reported by the first such indicator that matches it, so put
+  the stronger rule first. With `unlessRead` (the id of an
+  earlier `file-contains` indicator that reads the installed copy) it stays quiet when that
+  indicator found a copy to read, and adds `readNote` as a note instead. `package-version`: named versions
+  of a package in a folder.
 - `path-exists`, `file-contains`, `path-sha256`: files at known locations.
 
 Optional fields: `platforms` (limit an indicator to `win32`, `darwin` or `linux`), `covers`

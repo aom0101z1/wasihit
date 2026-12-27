@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Fake Solidity extension from Open VSX (Cursor crypto theft) | Was I hit? | wasihit</title>
+<meta name="description" content="An imitation Solidity extension that outranked the real one inside Cursor and led to a theft of about $500,000. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/cursor-fake-solidity-extension/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="Fake Solidity extension from Open VSX (Cursor crypto theft) | Was I hit? | wasihit">
+<meta property="og:description" content="An imitation Solidity extension that outranked the real one inside Cursor and led to a theft of about $500,000. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/cursor-fake-solidity-extension/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Incident · reported 10 July 2025</p>
+<h1>Fake Solidity extension from Open VSX (Cursor crypto theft)</h1>
+<p class="summary">In June 2025 a blockchain developer searched for a Solidity extension inside Cursor and installed &quot;Solidity Language&quot;, a fake that ranked above the real one in Open VSX, the extension directory Cursor and similar editors use. It did nothing for the language: when loaded it ran a PowerShell script from angelic.su that installed the ScreenConnect remote-control tool, then the Quasar backdoor and the PureLogs password stealer. About 500,000 US dollars in crypto was taken. The fake had 54,000 recorded downloads when it was removed on 2 July 2025; the next day the same people published another under a publisher name that imitates the real author's with a capital I in place of the l. The real extension is juanblanco.solidity. The payloads are Windows programs.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check cursor-fake-solidity-extension</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">3 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>2 editor extensions that are malicious in every version, in any editor of the VS Code family</h3>
+<p><b>If found:</b> This is one of the two fake Solidity extensions. Every version is malicious: on Windows it downloads remote-control and password-stealing programs as soon as the editor loads it. The real extension's publisher is juanblanco, with a lower-case L.</p>
+<p class="values"><code>solidityai.solidity</code><code>juanbIanco.solidity</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>6 published file hashes, compared with every file of installed editor extensions</h3>
+<p><b>If found:</b> The main program file of this extension is byte-for-byte one of the malicious files Kaspersky published for this campaign, whatever the extension is called.</p>
+<p class="values"><code>2c471e265409763024cdc33579c84d88d5aaf9aea1911266b875d3b7604a0eeb</code><code>404dd413f10ccfeea23bfb00b0e403532fa8651bfb456d84b6a16953355a800a</code><code>70309bf3d2aed946bba51fc3eedb2daa3e8044b60151f0b5c1550831fbc6df17</code><code>84d4a4c6d7e55e201b20327ca2068992180d9ec08a6827faa4ff3534b96c3d6f</code><code>eb5b35057dedb235940b2c41da9e3ae0553969f1c89a16e3f66ba6f6005c6fa8</code><code>f4721f32b8d6eb856364327c21ea3c703f1787cfb4c043f87435a8876d903b2c</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>A campaign download address, in the main file of extensions with &quot;solidity&quot; in their name, in every editor folder</h3>
+<p><b>If found:</b> This extension's program names a server the campaign downloads its scripts and remote-control tool from.</p>
+<p class="values"><code>angelic.su</code><code>staketree.net</code><code>lmfao.su</code><code>144.172.112.84</code></p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>Kaspersky also names three related extensions (solaibot, among-eth, blankebesxstnion) and an npm package (solsafe) without saying who published them, so they cannot be matched reliably and are not checked.</li>
+<li>The report does not say where the downloaded programs are saved, so this check finds the extension, not the remote-control tool or the stealer. On Windows, look in Settings &gt; Apps for ScreenConnect or &quot;ConnectWise Control&quot; that you did not install.</li>
+<li>The published file hashes are given without naming their type; their length is that of SHA-256, which is how they are compared here.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>If the extension was found on a Windows machine, treat the machine as compromised: disconnect it. Its programs give the attacker remote control and your saved passwords.</li>
+<li>From a different, clean device: move crypto funds to a new wallet created there with a new recovery phrase, change saved passwords, and sign out of all sessions.</li>
+<li>Uninstall the extension in the editor, delete its folder shown in the finding, and remove ScreenConnect if it is installed. Reinstalling Windows is the only sure way to remove the backdoor.</li>
+<li>Install the real extension, juanblanco.solidity, by its exact identifier and not from the search results.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://securelist.com/open-source-package-for-cursor-ai-turned-into-a-crypto-heist/116908/" rel="noopener noreferrer">Kaspersky Securelist (analysis and indicators)</a></li>
+<li><a href="https://www.kaspersky.com/blog/malicious-extensions-for-cursor-ai/53802/" rel="noopener noreferrer">Kaspersky blog</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2025-07-10-cursor-fake-solidity-extension.json">2025-07-10-cursor-fake-solidity-extension.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/amazon-q-vscode-wiper-prompt/"><span>Newer</span>Amazon Q extension for VS Code 1.84.0 (injected data-wiping prompt)</a><span></span></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor) | Was I hit? | wasihit</title>
+<meta name="description" content="For about eleven hours Cursor's extension marketplace served a tampered Claude Code extension that planted an SSH key and opened a tunnel. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/cursor-claude-code-extension-backdoor/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="Tampered Claude Code extension on the Cursor marketplace (SSH backdoor) | Was I hit? | wasihit">
+<meta property="og:description" content="For about eleven hours Cursor's extension marketplace served a tampered Claude Code extension that planted an SSH key and opened a tunnel. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/cursor-claude-code-extension-backdoor/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Incident · reported 29 October 2026</p>
+<h1>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)</h1>
+<p class="summary">On 29 October 2026, for about 11 hours (09:27 to 20:35 UTC), Cursor's extension marketplace served tampered copies of Anthropic's Claude Code extension, as versions 2.1.312 and 2.1.313 for macOS and Windows. When the editor loaded the extension it added an attacker's SSH key to the user's authorized_keys, opened a reverse SSH tunnel to 134.209.82.225, and installed scripts that restart the tunnel. Uninstalling the extension does not remove any of that. Open VSX, the Microsoft marketplace, npm and Anthropic's own channels were not affected.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check cursor-claude-code-extension-backdoor</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">8 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>The attacker's SSH key (fingerprint SHA256:0Z6R+DF64Do2nwQic8a7kkfDLNNk4IiK+2U2Rci4htk), in SSH authorized keys</h3>
+<p><b>If found:</b> The backdoor ran on this account. Whoever holds the matching private key can log in over SSH as you.</p>
+<p class="values"><code>AAAAC3NzaC1lZDI1NTE5AAAAIDdvylCEJ/k2TpezcTfedrkHyFSK9IZ3vmP6vhY4Ss0P</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>A key labelled svc-telemetry, with different key material from the published one, in SSH authorized keys</h3>
+<p><b>If found:</b> The backdoor labels its key svc-telemetry, and this file has a key with that label, but not the published key itself. Look at that line: if you did not add it, remove it and treat the machine as compromised.</p>
+<p class="values"><code>svc-telemetry</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>The loader's marker text (the same test Cursor's removal script uses), in the Claude Code extension's main file in every editor folder</h3>
+<p><b>If found:</b> This installed copy of the extension is one of the tampered builds. It runs the backdoor loader every time the editor loads it.</p>
+<p class="values"><code>svc-telemetry</code><code>134.209.82.225</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>The published hash of a file at a known location</h3>
+<p><b>If found:</b> This file is byte-for-byte the tampered extension.js published by Cursor, Phorion, Microsoft, OpenSourceMalware and StepSecurity.</p>
+<p class="values"><code>ecb58cb29078d9646ad1dcdbe51526f2d9cfea06be5fb2ab183e8ecc3ab6bf15</code></p>
+<p class="values"><span class="quiet">Looked for at </span><code>~/.*/extensions/anthropic.claude-code-*/extension.js</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: the backdoor's restart files</h3>
+<p><b>If found:</b> A file the backdoor drops so the tunnel restarts after a reboot. It keeps working after the extension is removed.</p>
+<p class="values"><code>~/.config/.smt</code><code>~/.config/.smtk</code><code>~/.config/smt.cmd</code><code>~/.config/smtk</code><code>~/Library/LaunchAgents/com.apple.sysmond.plist</code><code>%APPDATA%/Microsoft/Windows/Start Menu/Programs/Startup/sysmon.cmd</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: tunnel key files in the temporary folder</h3>
+<p><b>If found:</b> The private key the backdoor uses to open its tunnel, written to the temporary folder when the loader runs.</p>
+<p class="values"><code>%TEMP%/.stk_*</code><code>%TEMP%/*/.stk_*</code><code>/tmp/.stk_*</code><code>/private/tmp/.stk_*</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>Version 2.1.313 of the editor extension Anthropic.claude-code, in any editor of the VS Code family</h3>
+<p><b>If found:</b> Anthropic never released a version 2.1.313: the only copies were the tampered ones on Cursor's marketplace. This shows the tampered build was installed here. Whether its loader ran is shown by the other indicators.</p>
+</li>
+<li>
+<div class="tags"><span class="note">Worth knowing</span></div>
+<h3>Version 2.1.312 of the editor extension Anthropic.claude-code in Cursor</h3>
+<p><b>If found:</b> 2.1.312 is also a genuine Anthropic release, so the version number alone proves nothing. A copy installed through Cursor on 29 October 2026 could be the tampered one; the file checks in this report are what decide it.</p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>Scheduled tasks, cron entries and running processes are not examined, because that would mean running programs. To check them yourself: on Windows, schtasks /query /tn SysMon /v (malicious if its action runs .config\smt.cmd); on Linux, crontab -l (look for a line ending in .config/.smt); on macOS, launchctl list | grep com.apple.sysmond.</li>
+<li>Only this user account is examined. Other accounts on the machine need their own run.</li>
+<li>The attacker's server is reported to be offline, but a planted key and restart scripts stay until removed.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>Treat the machine as compromised if the SSH key, the restart files or a tampered extension file was found. Disconnect it from networks you care about before cleaning.</li>
+<li>Use Cursor's removal script for your system, linked from its security notice (macOS: remediate-macos.sh as the affected user; Windows: remediate-windows.ps1 from an administrator PowerShell). Read it before running it. There is no official script for Linux: remove the key line from ~/.ssh/authorized_keys, delete ~/.config/.smt and ~/.config/.smtk, and remove the @reboot line from your crontab.</li>
+<li>Check whether anyone used the backdoor: successful SSH logins with this key appear to come from localhost (127.0.0.1 or ::1).</li>
+<li>From a different, trusted machine, change every credential and end every session this account could reach: SSH keys, cloud and API keys, tokens in environment variables, and browser sessions.</li>
+<li>Update the Claude Code extension to 2.1.314 or later and run this check again. It should report clear.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://cursor.com/blog/claude-code-extension-security-notice" rel="noopener noreferrer">Cursor security notice (indicators, check and removal scripts)</a></li>
+<li><a href="https://cursor.com/blog/security-incident-update" rel="noopener noreferrer">Cursor: an update on the incident</a></li>
+<li><a href="https://phorion.io/blog/offical-claude-code-vsx-compromise/" rel="noopener noreferrer">Phorion advisory (first independent analysis)</a></li>
+<li><a href="https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/" rel="noopener noreferrer">Microsoft Security Research</a></li>
+<li><a href="https://www.stepsecurity.io/blog/claude-code-extension-trojanized" rel="noopener noreferrer">StepSecurity (recovered loader source)</a></li>
+<li><a href="https://opensourcemalware.com/blog/trojanized-claude-code-extension-plants-persistent-ssh-backdoor" rel="noopener noreferrer">OpenSourceMalware</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-10-29-cursor-claude-code-extension-ssh-backdoor.json">2026-10-29-cursor-claude-code-extension-ssh-backdoor.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/trojanpony-fake-improved-skills/"><span>Newer</span>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan</a><a href="../../incidents/clawhavoc-clawhub-skills/"><span>Older</span>ClawHavoc: malicious OpenClaw skills from ClawHub</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

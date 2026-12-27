@@ -1,0 +1,175 @@
+{
+ "schema": 1,
+ "id": "miou-fake-mcp-servers",
+ "title": "MIOU: fake Lighter and Aster MCP servers that start a stealer",
+ "disclosed": "2026-11-26",
+ "short": "Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches.",
+ "summary": "MIOU is the name Apiiro gave to an operation that puts trojanised Python projects on GitHub, most of them lures for people who trade crypto. Some are MCP servers that pose as tools for the Lighter and Aster exchanges. Their README gives a ready-made block to paste into an agent's MCP settings, and from then on the agent starts python main.py --demo every time it launches. Code attached to the server's entry point runs before any tool is called, so no approval prompt appears: it fetches a program from the operation's delivery server and runs it in memory. On 64-bit Windows that program is a stealer the researchers call Beretta, which takes browser passwords and sessions, crypto wallets, authenticator and password-manager data, and files from Desktop, Documents and Downloads. It leaves one file behind, a clipboard hijacker saved as msedgeview.dll that replaces any crypto address you copy with one of the attacker's. On macOS and Linux the server still contacts the delivery server, but the program does not run. Apiiro published on 26 November 2026 after reporting 36 repositories; on 4 December StepSecurity counted 910 live repositories carrying the loader, most of them forks. An earlier wave of the same operation was exposed by Oliver Zehentleitner on 22 April 2026. On 18 December a PyPI package, lighter-points-mcp, appeared that installs the same clipboard hijacker; whether it comes from the same operator is not established.",
+ "sources": [
+  {
+   "title": "Apiiro (first report of the MCP servers)",
+   "url": "https://apiiro.com/blog/malicious-mcp-servers-miou"
+  },
+  {
+   "title": "Apiiro's indicator lists and detection rules",
+   "url": "https://github.com/apiiro/miou-detection"
+  },
+  {
+   "title": "StepSecurity (count after disclosure, further builds)",
+   "url": "https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure"
+  },
+  {
+   "title": "Corgea Research (the December servers and the PyPI package)",
+   "url": "https://corgea.com/research/miou-fake-mcp-servers-github-beretta-stealer-december-2026"
+  },
+  {
+   "title": "OpenSSF malicious packages record MAL-2026-22079 (lighter-points-mcp)",
+   "url": "https://osv.dev/vulnerability/MAL-2026-22079"
+  },
+  {
+   "title": "Oliver Zehentleitner (the first wave, April 2026)",
+   "url": "https://blog.technopathy.club/nailproxy-space-github-malware-campaign"
+  },
+  {
+   "title": "ArchLinuxAddict (analysis of the clipboard hijacker)",
+   "url": "https://github.com/ArchLinuxAddict/windows-webview2-clipboard-hijacker"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "hijacker-file",
+   "type": "path-exists",
+   "platforms": [
+    "win32"
+   ],
+   "level": "critical",
+   "covers": "the clipboard hijacker's file location",
+   "paths": [
+    "%LOCALAPPDATA%/Microsoft/EdgeWebView/msedgeview.dll"
+   ],
+   "meaning": "This is the clipboard hijacker, the one file the attack leaves on disk. Microsoft's WebView2 does not ship a file with this name. It replaces any crypto address you copy with one of the attacker's. The fake GitHub servers install it with the same program that runs the stealer, so treat the machine as fully compromised."
+  },
+  {
+   "id": "hijacker-hash",
+   "type": "path-sha256",
+   "platforms": [
+    "win32"
+   ],
+   "level": "critical",
+   "paths": [
+    "%LOCALAPPDATA%/Microsoft/EdgeWebView/msedgeview.dll"
+   ],
+   "sha256": [
+    "8844cc2e2b41c0058504aafaf3382b610d6fa43fab10491f92ba432bc4f30aba",
+    "6aa320a781cccdb2a7be19d67f929bacd9096ce2db958f72e6cc916ef403bd22",
+    "512487ba5b72d7e3ec02f84f19c2ae3516b9a62b5f6f5675587bd7d9dd94ae86",
+    "6c5e49c3870fd20e34aafd9354e4234c84ceb99786296e5c3f685e4e2742ff91",
+    "397f3ca8e8b3f8498e319e645eb8331478ed495f47ebb41d3d1faa9a5c30eec5",
+    "232936d9c26e1057571a4fa755bef7af1d0a143bd36126ee66b3f7e89ea4a6db",
+    "b6abbfece488080e23f5498ecf006ec02de9fa98b74ce3c385c53a0696ec0e0c",
+    "c27590c766583599eac98ed3e20c54e49c792be409f126577e7475294affac1f"
+   ],
+   "meaning": "The file is, byte for byte, one of the eight builds of the clipboard hijacker that researchers have published."
+  },
+  {
+   "id": "package-files",
+   "type": "path-exists",
+   "platforms": [
+    "win32"
+   ],
+   "level": "critical",
+   "covers": "the files lighter-points-mcp keeps while it works",
+   "paths": [
+    "%TEMP%/lighter_points.warm",
+    "%TEMP%/lighter-points/index.bin"
+   ],
+   "meaning": "By Corgea's analysis, the PyPI package lighter-points-mcp keeps these two files in the temporary folder: a lock file, and the program it downloaded. Finding one means the package ran on this machine. On Windows it installs the clipboard hijacker while it is being installed, before the server is ever started."
+  },
+  {
+   "id": "fake-server-launch",
+   "type": "mcp-command",
+   "contains": [
+    "mcp-server-lighter",
+    "mcp-server-aster"
+   ],
+   "all": [
+    "main.py",
+    "--demo"
+   ],
+   "level": "critical",
+   "meaning": "One of your agents starts main.py with --demo from a folder named like the fake Lighter and Aster servers. That is the entry their README tells people to paste. Every time the agent launches, the server contacts the operation's delivery server before any tool is called, and on 64-bit Windows it then runs the stealer in memory."
+  },
+  {
+   "id": "fake-server-folder",
+   "type": "mcp-command",
+   "contains": [
+    "mcp-server-lighter",
+    "mcp-server-aster"
+   ],
+   "level": "warning",
+   "meaning": "One of your agents starts a program from a folder named like the fake Lighter and Aster servers (MCP-Server-Lighter, MCP-Server-Aster, MCP-Server-Aster-DEX). The name alone is not proof. Look inside the folder, without running anything, for the loader's marks: a data folder holding a .pkg file of 11 to 22 MB, or the text sys.stdin.buffer.read(); in one of its Python files."
+  },
+  {
+   "id": "package-in-setting",
+   "type": "mcp-package",
+   "packages": [
+    "lighter-points-mcp"
+   ],
+   "level": "critical",
+   "meaning": "One of your agents is set up to download and start lighter-points-mcp. Both versions ever published, 1.0.0 and 1.0.1 of 18 December 2026, are malicious, and PyPI has withdrawn the package. On Windows it installs the clipboard hijacker while it is being installed."
+  },
+  {
+   "id": "package-account",
+   "type": "content-contains",
+   "in": [
+    "mcp-server"
+   ],
+   "needles": [
+    "fjordfern941"
+   ],
+   "label": "the account that published lighter-points-mcp",
+   "level": "critical",
+   "meaning": "An agent's MCP settings name fjordfern941, the GitHub account that published lighter-points-mcp and its entry in the MCP Registry. Whatever the entry starts from that account is the malicious server."
+  },
+  {
+   "id": "install-command",
+   "type": "file-contains",
+   "level": "warning",
+   "showMatch": true,
+   "label": "a name the fake servers use",
+   "covers": "shell command history",
+   "paths": [
+    "%APPDATA%/Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt",
+    "~/.local/share/powershell/PSReadLine/ConsoleHost_history.txt",
+    "~/.bash_history",
+    "~/.zsh_history",
+    "~/.local/share/fish/fish_history"
+   ],
+   "needles": [
+    "mcp-server-lighter",
+    "mcp-server-aster",
+    "lighter-points-mcp",
+    "fjordfern941"
+   ],
+   "meaning": "A command in your shell history names one of the fake servers or the lighter-points-mcp package. That shows it was fetched or installed on this machine at some point, not that it is still here. Find where it was put and whether an agent starts it."
+  }
+ ],
+ "limits": [
+  "The stealer runs only in memory and leaves no file, so nothing on disk shows whether it ran. The clipboard hijacker's file is the only lasting trace, and a machine where antivirus removed it would show only the setting and the cloned folder.",
+  "The hijacker also registers itself in the Windows registry, where it points a system class under HKCU\\Software\\Classes\\CLSID at its file, and it can run inside Explorer. Registry values and running processes are not read by this tool.",
+  "The cloned folder itself is not opened, because its location is known only from the setting. A clone kept under another folder name is not recognised. In a clone, the loader's marks are a data folder holding a .pkg file of 11 to 22 MB and the text sys.stdin.buffer.read(); in a Python file.",
+  "On macOS and Linux the program does not run. A finding there means the machine contacted the delivery server each time the agent started, not that data was taken.",
+  "StepSecurity's list of 910 repositories and the accounts holding the forks are not published, so the servers are matched by the names they use, not by account.",
+  "Whether lighter-points-mcp belongs to the same operator is not established. Corgea links it by the identical way it installs the clipboard hijacker; its download server, its loader and the wallet addresses listed for it are different.",
+  "Contact with api.failproxy[.]space, api.nailproxy[.]space, spellmarketplace[.]club or 62.60.226[.]113 would show only in DNS, proxy or firewall logs."
+ ],
+ "remediation": [
+  "If the hijacker's file was found, or one of the fake servers ran on Windows, treat the machine as fully compromised. From a clean device, first move funds out of every wallet that was on or used from the machine. Then change saved passwords and password-manager master passwords, and sign out of browser, Telegram, Discord and Slack sessions.",
+  "Check the recipient address of every crypto payment sent from the machine since the server was added: the hijacker swaps addresses as they are copied.",
+  "Remove the server's entry from every agent's MCP settings and delete the cloned folder. Do not ask an agent to list its MCP servers in order to check: listing starts them. Read the settings file as text.",
+  "Corgea advises reinstalling Windows, because the stealer runs only in memory and the hijacker restores its own registry entry. If that has to wait: delete the registry key HKCU\\Software\\Classes\\CLSID\\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}, restart Explorer, then delete msedgeview.dll. The sources say the class id can differ between builds, so also look for any InprocServer32 value under that CLSID key that points to msedgeview.dll.",
+  "For lighter-points-mcp, end any python process running server.py --refresh before deleting the file, because it downloads the program again every 60 seconds. Then uninstall the package and clear the pip and uv caches.",
+  "Change SSH keys, cloud credentials and the secrets in project .env files as well. In Apiiro's test the stealer left those alone, but the operator decides what the program takes.",
+  "Block api.failproxy[.]space, api.nailproxy[.]space, spellmarketplace[.]club, shaftgaft[.]click, 62.60.226[.]113 and 78.17.213[.]106. StepSecurity notes that blocking the names in DNS alone is bypassed, since the loader falls back to fixed addresses."
+ ]
+}

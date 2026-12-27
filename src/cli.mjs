@@ -6,7 +6,8 @@ import { parseArgs } from 'node:util';
 import { createEnv } from './env.mjs';
 import { buildInventory, publicItem } from './inventory/index.mjs';
 import { exitCodeFor, listChecks, runChecks } from './checks/index.mjs';
-import { renderCampaigns, renderChecks, renderInventory } from './report/text.mjs';
+import { publicReach, reachSummary, scanReach } from './reach/index.mjs';
+import { renderCampaigns, renderChecks, renderInventory, renderReach } from './report/text.mjs';
 import { LANGUAGES, renderHtml } from './report/html.mjs';
 import { writeReport } from './util/write.mjs';
 import { makeStyle } from './util/format.mjs';
@@ -16,19 +17,22 @@ const PKG = readJson(path.join(path.dirname(fileURLToPath(import.meta.url)), '..
 export const VERSION = PKG.version ?? '0.0.0';
 
 const HELP = `wasihit ${VERSION}
-Was I hit? Checks this machine against known attacks on AI coding agents, and lists
-everything those agents load. Read-only and offline: it reads files, compares, and prints.
-It writes a file only when you ask for one with --report.
+Was I hit? Checks this machine against known attacks on AI coding agents, lists everything
+those agents load, and shows what one of them could take. Read-only and offline: it reads
+files, compares, and prints. It writes a file only when you ask for one with --report.
 
 Usage
-  wasihit [check] [id…]     Check for known incidents (default). Name ids to run only those.
+  wasihit [check] [id…]     Check for known incidents and risky setup (default). Name ids to run only those.
+  wasihit reach             List the keys and logins a program started by your agents could read.
   wasihit scan              List everything your coding agents and editors load.
-  wasihit campaigns         List the incidents this version knows about, with sources.
+  wasihit campaigns         List the checks this version runs, with sources.
 
 Options
   --project <dir>     Project folder to include (default: the current folder)
-  --all-projects      Include every folder Claude Code has been used in (default for check)
+  --all-projects      Include every folder Claude Code has been used in (default for check and reach)
   --current-only      Only this machine's own config and the one project folder (default for scan)
+  --skip <id>         Leave a check out (repeat the option, or separate ids with commas)
+  --no-reach          With check: do not look at the places where credentials are kept
   --all               Do not shorten long lists
   --verbose           Also list what was examined and what could not be read
   --json              Machine-readable output
@@ -42,12 +46,15 @@ Options
 
 Exit codes
   0  nothing needing action was found    1  a hit or an exposure was found    2  the tool could not run
+  (What "reach" lists never changes the exit code.)
 `;
 
 const OPTIONS = {
   project: { type: 'string' },
   'all-projects': { type: 'boolean' },
   'current-only': { type: 'boolean' },
+  skip: { type: 'string', multiple: true },
+  'no-reach': { type: 'boolean' },
   all: { type: 'boolean' },
   verbose: { type: 'boolean' },
   json: { type: 'boolean' },
@@ -88,7 +95,7 @@ export function main(argv, io = {}) {
     return 0;
   }
 
-  const known = ['check', 'scan', 'campaigns', 'help'];
+  const known = ['check', 'reach', 'scan', 'campaigns', 'help'];
   let command = 'check';
   let rest = positionals;
   if (positionals.length && known.includes(positionals[0])) {
@@ -111,7 +118,8 @@ export function main(argv, io = {}) {
     return 0;
   }
 
-  const unknownIds = command === 'check' ? rest.filter((id) => !checks.some((c) => c.id === id)) : rest;
+  const skip = (values.skip ?? []).flatMap((s) => s.split(',')).map((s) => s.trim()).filter(Boolean);
+  const unknownIds = command === 'check' ? [...rest, ...skip].filter((id) => !checks.some((c) => c.id === id)) : rest;
   if (unknownIds.length) {
     stderr.write(`wasihit: unknown ${command === 'check' ? 'check id' : 'argument'}: ${unknownIds.join(', ')}\nRun "wasihit campaigns" to list the ids.\n`);
     return 2;
@@ -127,7 +135,7 @@ export function main(argv, io = {}) {
   }
 
   const env = createEnv({ home: values.home, systemRoot: values['system-root'], env: procEnv, cwd: io.cwd });
-  const allProjects = values['current-only'] ? false : values['all-projects'] ? true : command === 'check';
+  const allProjects = values['current-only'] ? false : values['all-projects'] ? true : command !== 'scan';
   const { inventory, state } = buildInventory(env, { project: values.project ? path.resolve(values.project) : undefined, allProjects });
   const ctx = { env, inventory, state, version: VERSION };
   const opts = { all: Boolean(values.all), verbose: Boolean(values.verbose) };
@@ -142,14 +150,32 @@ export function main(argv, io = {}) {
     return 0;
   }
 
-  const results = runChecks(ctx, checks, rest);
+  if (command === 'reach') {
+    const reach = scanReach(ctx);
+    if (values.json) stdout.write(`${JSON.stringify({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, reach: publicReach(reach, env), unreadable: inventory.issues }, null, 2)}\n`);
+    else stdout.write(`${renderReach(ctx, reach, style, opts)}\n`);
+    return 0;
+  }
+
+  const results = runChecks(ctx, skip.length ? checks.filter((c) => !skip.includes(c.id)) : checks, rest);
+  // What there is to take is extra information: if it cannot be worked out, the check still stands.
+  let reach = null;
+  if (!values['no-reach']) {
+    try {
+      reach = scanReach(ctx);
+    } catch {
+      reach = null;
+    }
+  }
   if (values.json) {
-    stdout.write(`${JSON.stringify({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, results, unreadable: inventory.issues }, null, 2)}\n`);
-  } else stdout.write(`${renderChecks(ctx, results, style, opts)}\n`);
+    stdout.write(
+      `${JSON.stringify({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, results, ...(reach ? { reach: reachSummary(reach) } : {}), unreadable: inventory.issues }, null, 2)}\n`,
+    );
+  } else stdout.write(`${renderChecks(ctx, results, style, { ...opts, reach })}\n`);
 
   if (values.report !== undefined) {
     const lang = values.lang ?? (/^es\b/i.test(io.locale ?? Intl.DateTimeFormat().resolvedOptions().locale) ? 'es' : 'en');
-    const written = writeReport(path.resolve(env.cwd, values.report), renderHtml(ctx, results, { lang }));
+    const written = writeReport(path.resolve(env.cwd, values.report), renderHtml(ctx, results, { lang, reach }));
     if (!written.ok) {
       stderr.write(`wasihit: the report was not written: ${written.problem}\n`);
       return 2;

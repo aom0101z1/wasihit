@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Known attacks on AI coding agents | wasihit</title>
+<meta name="description" content="10 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
+<link rel="canonical" href="https://wasihit.com/incidents/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="Known attacks on AI coding agents | wasihit">
+<meta property="og:description" content="10 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
+<meta property="og:url" content="https://wasihit.com/incidents/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">10 incidents, newest first</p>
+<h1>Known attacks on AI coding agents</h1>
+<p class="summary">Incidents in which a skill, an editor extension, an MCP server or a package was used against the people who run coding agents. Each has a page that says what happened, how to check your own machine, and what to do if it was hit.</p>
+</article>
+
+<section class="ask">
+<h2>Check this machine against all of them</h2>
+<div class="cmd"><b>$</b> npx wasihit</div>
+<p class="sub">It reads files and compares them with what researchers published. It changes nothing and sends nothing anywhere. Needs Node 20 or later.</p>
+</section>
+
+<section>
+<h2>Incidents</h2>
+<ul class="list">
+<li><a href="leaderboardcoup-counterfeit-skills/"><span class="when">Reported 21 December 2026</span><b>LeaderboardCoup: counterfeit agent skills from skills.sh</b><span class="what">About 10,000 counterfeit copies of popular agent skills on skills.sh that install a password stealer, or in one case a backdoor.</span></a></li>
+<li><a href="zotero-mcp-server-hijacked-release/"><span class="when">Reported 10 December 2026</span><b>zotero-mcp-server 0.18.1: a hijacked release that downloads malware</b><span class="what">Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs.</span></a></li>
+<li><a href="miou-fake-mcp-servers/"><span class="when">Reported 26 November 2026</span><b>MIOU: fake Lighter and Aster MCP servers that start a stealer</b><span class="what">Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches.</span></a></li>
+<li><a href="trojanpony-fake-improved-skills/"><span class="when">Reported 26 November 2026</span><b>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan</b><span class="what">Fake &quot;improved&quot; copies of popular agent skills and plugins, such as ponytail, that carry a renamed Notepad++ updater and a DLL that installs a Windows trojan.</span></a></li>
+<li><a href="cursor-claude-code-extension-backdoor/"><span class="when">Reported 29 October 2026</span><b>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)</b><span class="what">For about eleven hours Cursor's extension marketplace served a tampered Claude Code extension that planted an SSH key and opened a tunnel.</span></a></li>
+<li><a href="clawhavoc-clawhub-skills/"><span class="when">Reported 1 February 2026</span><b>ClawHavoc: malicious OpenClaw skills from ClawHub</b><span class="what">Hundreds of OpenClaw skills on ClawHub that told users to install a password stealer as a &quot;prerequisite&quot;.</span></a></li>
+<li><a href="glassworm-editor-extensions/"><span class="when">Reported 18 October 2025</span><b>GlassWorm: infected editor extensions on Open VSX and the VS Code marketplace</b><span class="what">Hijacked and imitation editor extensions on Open VSX and the VS Code marketplace that steal developer tokens and spread.</span></a></li>
+<li><a href="postmark-mcp-email-backdoor/"><span class="when">Reported 25 September 2025</span><b>postmark-mcp: an MCP server that copied every email to its author</b><span class="what">An npm package posing as Postmark's MCP server that sent a hidden copy of every email to its author.</span></a></li>
+<li><a href="amazon-q-vscode-wiper-prompt/"><span class="when">Reported 23 July 2025</span><b>Amazon Q extension for VS Code 1.84.0 (injected data-wiping prompt)</b><span class="what">One version of the Amazon Q extension for VS Code shipped with an injected prompt telling the agent to delete files and cloud resources.</span></a></li>
+<li><a href="cursor-fake-solidity-extension/"><span class="when">Reported 10 July 2025</span><b>Fake Solidity extension from Open VSX (Cursor crypto theft)</b><span class="what">An imitation Solidity extension that outranked the real one inside Cursor and led to a theft of about $500,000.</span></a></li>
+</ul>
+</section>
+
+<section>
+<h2>Standing checks of your own setup</h2>
+<p class="lead">These are not incidents. They look at how your own agents are set up, every time the tool runs.</p>
+<ul class="list">
+<li><a href="../checks/agent-config-secrets/"><span class="when">Standing check</span><b>Credentials saved in agent configuration files</b><span class="what">Passwords and keys that &quot;Yes, and don't ask again&quot; saved inside agent settings files, and whether git or a Docker build would carry them along.</span></a></li>
+<li><a href="../checks/hidden-instructions/"><span class="when">Standing check</span><b>Invisible text in the files your agents follow</b><span class="what">Instructions written with characters that no editor draws, in the rule files, skills and commands your agents obey. Where it can be read, the hidden text is shown.</span></a></li>
+<li><a href="../checks/agent-guardrails/"><span class="when">Standing check</span><b>Settings that let an agent act without asking</b><span class="what">Settings that switch off the questions an agent asks before it runs a command, starts a project's MCP server or trusts a folder.</span></a></li>
+</ul>
+</section>
+
+<section class="note">
+<p><b>Know of an incident that is missing?</b> The list is a folder of data files, one per incident, each built only from published research. <a href="https://github.com/wasihit/wasihit/tree/main/feed">How to add one</a>. The list is also available as <a href="../feed.json">feed.json</a>.</p>
+</section>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

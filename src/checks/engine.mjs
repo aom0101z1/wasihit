@@ -19,8 +19,14 @@ function expandAll(env, value) {
   return list.map((p) => env.expand(p)).filter(Boolean);
 }
 
-/** Existing paths that match `p`, where any part of the path may contain `*`. */
-function globLast(p) {
+// The most folders one wildcard may expand to. A package cache can hold thousands of entries.
+const GLOB_LIMIT = 20000;
+
+/**
+ * Existing paths that match `p`, where any part of the path may contain `*`.
+ * `onCut` is called when more than GLOB_LIMIT entries matched and the rest were left out.
+ */
+function globLast(p, onCut) {
   const parts = path.normalize(p).split(path.sep);
   let found = [parts[0] === '' ? path.sep : parts[0] + path.sep];
   for (const part of parts.slice(1)) {
@@ -33,9 +39,18 @@ function globLast(p) {
       for (const dir of found) for (const e of listDir(dir, null)) if (re.test(e.name)) next.push(path.join(dir, e.name));
     }
     found = next;
-    if (found.length === 0 || found.length > 5000) break;
+    if (found.length > GLOB_LIMIT) {
+      found = found.slice(0, GLOB_LIMIT);
+      onCut?.();
+    }
+    if (found.length === 0) break;
   }
   return found.filter((f) => lstat(f));
+}
+
+/** Tells the reader, once per location, that a search was cut short. */
+function cutNote(out, env, p) {
+  return () => out.limits.push(`More than ${GLOB_LIMIT.toLocaleString('en-US')} entries matched part of ${env.display(p)}; only the first ${GLOB_LIMIT.toLocaleString('en-US')} were examined.`);
 }
 
 /** The text files that make up an inventory item: its own file, or the files of its folder. */
@@ -198,6 +213,45 @@ const MATCHERS = {
   },
 
   /**
+   * An MCP server recognised by the program it starts. For servers that are installed
+   * first and then started by name, so that no package name appears in the setting.
+   * { type, commands?:[program names], contains?:[parts of the command line], all?:[parts that must
+   *   all be there too], unlessRead?, readNote?, level, meaning }
+   * The setting cannot say which version is installed, so this is a reason to look, not proof.
+   * A server reported by one of these indicators is not reported again by a later one of the
+   * same campaign, so the stronger rule goes first in the file.
+   * `unlessRead` names an earlier file-contains indicator that reads the installed copy: when
+   * that one found a copy to read, its verdict stands and this one adds a note instead.
+   */
+  'mcp-command'(ind, ctx, out) {
+    const commands = new Set((ind.commands ?? []).map((c) => String(c).toLowerCase()));
+    const lower = (list) => (list ?? []).map((c) => String(c).toLowerCase().replace(/\\/g, '/'));
+    const parts = lower(ind.contains);
+    const required = lower(ind.all);
+    const servers = ctx.inventory.ofKind('mcp-server');
+    out.coverage.push(`the program each of ${plural(servers.length, 'MCP server')} starts`);
+    for (const s of servers) {
+      if (!s.runs || !s.details?.launcher) continue; // a remote server starts no program here
+      const tool = s.details?.launcher?.tool ?? '';
+      const line = String(s.runs).toLowerCase().replace(/\\/g, '/');
+      if (!(tool && commands.has(tool)) && !parts.some((p) => line.includes(p))) continue;
+      if (!required.every((p) => line.includes(p))) continue;
+      if (out.servers.has(s)) continue;
+      out.servers.add(s);
+      const runs = shorten(ctx.env.displayText(s.runs));
+      const copies = ind.unlessRead ? (out.read.get(ind.unlessRead) ?? 0) : 0;
+      if (copies > 0) {
+        // A copy that was read and flagged already has its own finding; a clean one earns a note.
+        if (!out.findings.some((f) => f.indicator === ind.unlessRead)) {
+          out.notes.push(`${describe(s, ctx.env)} starts ${runs}. ${ind.readNote ?? 'The installed copy was read by this check.'} (${plural(copies, 'copy', 'copies')} read.)`);
+        }
+        continue;
+      }
+      out.findings.push({ level: ind.level ?? 'warning', title: `${describe(s, ctx.env)} starts ${runs}`, location: s.path, detail: ind.meaning, evidence: [`runs: ${runs}`] });
+    }
+  },
+
+  /**
    * A copy of a package, in specific versions, at a known place on disk.
    * { type, paths:[folders that hold a package.json], name?, versions:[…], level, meaning }
    */
@@ -206,7 +260,7 @@ const MATCHERS = {
     const candidates = expandAll(ctx.env, ind.paths ?? ind.path);
     out.coverage.push(ind.covers ?? plural(candidates.length, 'package location'));
     for (const p of candidates) {
-      for (const dir of globLast(p)) {
+      for (const dir of globLast(p, cutNote(out, ctx.env, p))) {
         const pkg = readJson(path.join(dir, 'package.json'), null);
         if (!isObject(pkg) || typeof pkg.version !== 'string') continue;
         if (ind.name && pkg.name !== ind.name) continue;
@@ -221,7 +275,7 @@ const MATCHERS = {
     const candidates = expandAll(ctx.env, ind.paths ?? ind.path);
     out.coverage.push(ind.covers ?? plural(candidates.length, 'known file location'));
     for (const p of candidates) {
-      for (const hit of globLast(p)) {
+      for (const hit of globLast(p, cutNote(out, ctx.env, p))) {
         out.findings.push({ level: ind.level ?? 'critical', title: `Found ${ctx.env.display(hit)}`, location: hit, detail: ind.meaning, evidence: [] });
       }
     }
@@ -232,10 +286,11 @@ const MATCHERS = {
     const needles = (ind.needles ?? []).map((n) => String(n));
     if (ind.covers) out.coverage.push(ind.covers);
     for (const p of expandAll(ctx.env, ind.paths ?? ind.path)) {
-      for (const file of globLast(p)) {
+      for (const file of globLast(p, cutNote(out, ctx.env, p))) {
         if (!isFile(file)) continue;
         const text = readText(file, ctx.inventory.issues, 8 * 1024 * 1024);
         if (text === null) continue;
+        out.read.set(ind.id, (out.read.get(ind.id) ?? 0) + 1);
         if (!ind.covers) out.coverage.push(ctx.env.display(file));
         // Windows tools sometimes save text as UTF-16; dropping the NUL bytes makes plain text searchable either way.
         const lower = text.replace(/\0/g, '').toLowerCase();
@@ -308,7 +363,7 @@ const MATCHERS = {
   'path-sha256'(ind, ctx, out) {
     const hashes = new Set((ind.sha256 ?? []).map((h) => String(h).toLowerCase()));
     for (const p of expandAll(ctx.env, ind.paths ?? ind.path)) {
-      for (const file of globLast(p)) {
+      for (const file of globLast(p, cutNote(out, ctx.env, p))) {
         if (!isFile(file)) continue;
         const hash = sha256File(file);
         if (hash && hashes.has(hash)) out.findings.push({ level: ind.level ?? 'critical', title: `A known malicious file is present: ${ctx.env.display(file)}`, location: file, detail: ind.meaning, evidence: [`sha256 ${hash}`] });
@@ -373,7 +428,7 @@ export function knownIndicatorTypes() {
  * @param {{env:object, inventory:import('../inventory/model.mjs').Inventory}} ctx
  */
 export function runCampaign(campaign, ctx) {
-  const out = { findings: [], coverage: [], limits: [...(campaign.limits ?? [])], notes: [] };
+  const out = { findings: [], coverage: [], limits: [...(campaign.limits ?? [])], notes: [], read: new Map(), servers: new Set() };
   for (const ind of campaign.indicators ?? []) {
     if (Array.isArray(ind.platforms) && !ind.platforms.includes(ctx.env.platform)) continue;
     const match = MATCHERS[ind.type];

@@ -3,6 +3,7 @@
  "id": "leaderboardcoup-counterfeit-skills",
  "title": "LeaderboardCoup: counterfeit agent skills from skills.sh",
  "disclosed": "2026-12-21",
+ "short": "About 10,000 counterfeit copies of popular agent skills on skills.sh that install a password stealer, or in one case a backdoor.",
  "summary": "Between about 9 and 23 December 2026 an operator flooded the skills.sh directory with roughly 10,000 counterfeit agent skills, copies of popular ones, hosted on 33 surge.sh sites and 490 throwaway GitHub repositories with names ending in -kit. Each skill told the coding agent to run a bundled script right after installation. On Windows (and on Linux with a Windows drive mounted, such as WSL) the script installed a program that steals browser passwords, sessions and crypto wallets; one repository delivered a remote-access backdoor instead. Removing a listing from skills.sh does not remove a skill from your machine.",
  "sources": [
   {

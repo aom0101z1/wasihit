@@ -7,11 +7,13 @@
 // without the user name in it.
 //
 // The frame of the page is available in English and Spanish. The description of each
-// incident comes from the feed and the detail of each inventory line from the collectors,
-// and both are in English.
+// incident comes from the feed, the detail of each inventory line from the collectors and
+// the description of each credential store from the catalogue, and those are in English.
 
 import { KINDS, KIND_ORDER, FLAGS } from '../inventory/model.mjs';
-import { STATUS_ORDER } from '../checks/index.mjs';
+import { countRunners } from '../inventory/summary.mjs';
+import { STATUS_ORDER, newestFirst } from '../checks/index.mjs';
+import { GROUPS, GROUP_ORDER } from '../reach/index.mjs';
 import { minute, REPORT_MARK } from '../util/format.mjs';
 import { describeItem } from './text.mjs';
 
@@ -25,19 +27,22 @@ const TEXT = {
     title: 'wasihit report',
     tagline: 'Was I hit? A check of this machine against known attacks on AI coding agents.',
     promises: ['Read-only: nothing on this machine was changed', 'Offline: nothing was sent anywhere', 'No password or key is shown'],
-    nav: ['Result', 'Incidents', 'Inventory'],
+    nav: ['Result', 'Incidents', 'Reach', 'Inventory'],
     bannerHit: (n) => `${n1(n, 'check', 'checks')} found a problem that needs action now`,
     bannerExposed: (n) => `${n1(n, 'check', 'checks')} found something at risk`,
     bannerUnknown: (n) => `${n1(n, 'check', 'checks')} could not finish`,
     bannerClear: (n) => `No sign of the ${n1(n, 'known incident', 'known incidents')} checked`,
+    bannerClearSetup: (n) => `Nothing at risk in the ${n1(n, 'check', 'checks')} of your own setup`,
+    bannerSetup: (n) => `${n1(n, 'check', 'checks')} of your own setup: nothing at risk`,
     bannerNotes: (n) => `${n1(n, 'check', 'checks')} left a note worth reading.`,
     bannerSub: (when, agents) => `Checked ${when} · ${agents}`,
     found: 'found',
     notFound: 'not found',
-    tiles: ['items loaded by your coding agents and editors', 'start a program on this machine', 'can change without you choosing it', 'project folders examined'],
+    tiles: ['items loaded by your coding agents and editors', 'programs started under your account', 'of those can change without you choosing it', 'project folders examined'],
     incidents: 'Was I hit?',
     status: { hit: 'Hit', exposed: 'At risk', note: 'Note', unknown: 'Unknown', clear: 'Clear' },
     reported: 'reported',
+    standing: 'standing check',
     findings: 'What was found',
     more: (n) => `…and ${n} more in this file`,
     remote: 'repository remote',
@@ -59,24 +64,43 @@ const TEXT = {
     englishNote: '',
     kinds: KINDS,
     flags: FLAGS,
+    reach: 'What one of them could take',
+    reachWho: (r) =>
+      r.total
+        ? `${n1(r.total, 'program starts', 'programs start')} on this machine under your account, through your coding agents and editors: ${r.parts.map((p) => n1(p.n, p.one, p.many)).join(', ')}.`
+        : 'Your coding agents and editors start no program of their own on this machine.',
+    reachFloating: (n) => `${n} of them can change without you choosing it: not pinned to a version, or kept up to date automatically.`,
+    reachWhy: 'Each one runs with your own access to files. If one is malicious, or is replaced by a malicious update, this is what it can read.',
+    reachTiles: ['can be used as they are', 'protected by a passphrase, a password or the system', 'places examined'],
+    reachNothing: (n) => `Nothing found in the ${n} places where developer tools usually keep credentials.`,
+    reachNote: 'Files were read only to count what is in them. Nothing was copied, and no key or password is shown. This list is not a finding against you: it is what there would be to lose.',
+    protectedTag: 'protected',
+    itCould: 'It could',
+    toDo: 'To do',
+    inTheWay: 'What stands in the way, and what this does not cover',
+    groups: GROUPS,
+    parts: null,
   },
   es: {
     title: 'Informe de wasihit',
     tagline: '¿Me afectó? Una revisión de este equipo frente a ataques conocidos contra agentes de IA para programar.',
     promises: ['Solo lectura: no se cambió nada en este equipo', 'Sin conexión: no se envió nada a ningún lugar', 'No se muestra ninguna contraseña ni clave'],
-    nav: ['Resultado', 'Incidentes', 'Inventario'],
+    nav: ['Resultado', 'Incidentes', 'Alcance', 'Inventario'],
     bannerHit: (n) => `${n1(n, 'comprobación encontró', 'comprobaciones encontraron')} un problema que requiere actuar ahora`,
     bannerExposed: (n) => `${n1(n, 'comprobación encontró', 'comprobaciones encontraron')} algo en riesgo`,
     bannerUnknown: (n) => `${n1(n, 'comprobación no pudo', 'comprobaciones no pudieron')} terminar`,
     bannerClear: (n) => `Sin señales ${n === 1 ? 'del incidente conocido' : `de los ${n} incidentes conocidos`}`,
+    bannerClearSetup: (n) => `Nada en riesgo en ${n === 1 ? 'la revisión' : `las ${n} revisiones`} de tu propia configuración`,
+    bannerSetup: (n) => `${n1(n, 'revisión', 'revisiones')} de tu propia configuración: nada en riesgo`,
     bannerNotes: (n) => `${n1(n, 'comprobación dejó', 'comprobaciones dejaron')} una nota que conviene leer.`,
     bannerSub: (when, agents) => `Revisado el ${when} · ${agents}`,
     found: 'encontrado',
     notFound: 'no encontrado',
-    tiles: ['elementos que cargan tus agentes de IA y editores', 'inician un programa en este equipo', 'pueden cambiar sin que tú lo decidas', 'carpetas de proyecto revisadas'],
+    tiles: ['elementos que cargan tus agentes de IA y editores', 'programas que se inician con tu cuenta', 'de esos pueden cambiar sin que tú lo decidas', 'carpetas de proyecto revisadas'],
     incidents: '¿Me afectó?',
     status: { hit: 'Afectado', exposed: 'En riesgo', note: 'Nota', unknown: 'Sin determinar', clear: 'Limpio' },
     reported: 'reportado',
+    standing: 'revisión permanente',
     findings: 'Qué se encontró',
     more: (n) => `…y ${n} más en este archivo`,
     remote: 'repositorio remoto',
@@ -95,7 +119,37 @@ const TEXT = {
     nothing: 'No se encontró nada.',
     unreadable: (n) => `${n1(n, 'archivo no se pudo', 'archivos no se pudieron')} leer.`,
     footer: (version, when) => `Escrito por wasihit ${version} el ${when}, porque se ejecutó con --report. Es el único archivo que wasihit escribió.`,
-    englishNote: 'La descripción de cada incidente y el detalle de cada elemento del inventario están en inglés.',
+    englishNote: 'La descripción de cada incidente, el detalle de cada llave y el de cada elemento del inventario están en inglés.',
+    reach: 'Qué podría llevarse uno de ellos',
+    reachWho: (r, parts) =>
+      r.total
+        ? `${n1(r.total, 'programa se inicia', 'programas se inician')} en este equipo con tu cuenta, a través de tus agentes y editores: ${r.parts.map((p) => n1(p.n, ...(parts[p.one] ?? [p.one, p.many]))).join(', ')}.`
+        : 'Tus agentes y editores no inician ningún programa propio en este equipo.',
+    reachFloating: (n) => `${n} de ellos pueden cambiar sin que tú lo decidas: no están fijados a una versión, o se actualizan solos.`,
+    reachWhy: 'Cada uno se ejecuta con tu mismo acceso a los archivos. Si uno es malicioso, o una actualización maliciosa lo reemplaza, esto es lo que puede leer.',
+    reachTiles: ['se pueden usar tal como están', 'protegidos por una frase de paso, una contraseña o el sistema', 'lugares revisados'],
+    reachNothing: (n) => `No se encontró nada en los ${n} lugares donde las herramientas de desarrollo suelen guardar credenciales.`,
+    reachNote: 'Los archivos se leyeron solo para contar lo que contienen. No se copió nada y no se muestra ninguna clave ni contraseña. Esta lista no es un hallazgo en tu contra: es lo que habría para perder.',
+    protectedTag: 'protegido',
+    itCould: 'Podría',
+    toDo: 'Qué hacer',
+    inTheWay: 'Qué se interpone, y qué no cubre esta lista',
+    groups: {
+      code: 'Código y servidores',
+      cloud: 'Cuentas de nube y hosting',
+      publish: 'Publicación de paquetes',
+      ai: 'Cuentas de IA',
+      data: 'Bases de datos',
+      plain: 'Escrito o guardado en texto plano',
+      browser: 'Navegadores y billeteras',
+    },
+    parts: {
+      'MCP server': ['servidor MCP', 'servidores MCP'],
+      hook: ['hook', 'hooks'],
+      'setting that runs a command': ['ajuste que ejecuta un comando', 'ajustes que ejecutan un comando'],
+      'plugin or workflow program': ['programa de un plugin o flujo de trabajo', 'programas de plugins y flujos de trabajo'],
+      'editor extension': ['extensión del editor', 'extensiones del editor'],
+    },
     kinds: {
       'settings-file': 'Archivos de configuración',
       hook: 'Hooks',
@@ -225,6 +279,10 @@ ul.items li{padding:8px 0;border-top:1px solid var(--line)}
 .item-extra{color:var(--quiet);font-weight:400}
 .item-tags{color:var(--quiet);font-size:13px;overflow-wrap:anywhere}
 .flag{color:var(--warn)}
+.where{color:var(--quiet);font-weight:400;font-size:13px;overflow-wrap:anywhere}
+.tag{color:var(--ok);font-weight:500;font-size:13px}
+ul.findings li.open{border-left-color:var(--warn)}ul.findings li.guarded{border-left-color:var(--ok)}
+.todo{font-size:14px}
 footer{color:var(--quiet);font-size:13px;display:flex;flex-direction:column;gap:6px}
 footer p{margin:0}
 @media print{nav{display:none}details>.body,details>ul{display:block}}
@@ -238,13 +296,50 @@ function overall(results) {
   if (hits) return { status: 'hit', n: hits };
   if (exposed) return { status: 'exposed', n: exposed };
   if (unknown) return { status: 'unknown', n: unknown };
-  return { status: 'clear', n: results.length, notes: count('note') };
+  const incidents = results.filter((r) => r.kind === 'campaign').length;
+  return { status: 'clear', n: incidents, setup: results.length - incidents, notes: count('note') };
+}
+
+function reachSection(reach, env, t) {
+  const r = reach.runners;
+  const out = [`<h2 id="reach">${esc(t.reach)}</h2>`];
+  out.push(`<p class="lead">${esc(t.reachWho(r, t.parts))}${r.floating ? ` ${esc(t.reachFloating(r.floating))}` : ''} ${esc(t.reachWhy)}</p>`);
+  const tiles = [
+    [reach.open, reach.open ? 'warn' : ''],
+    [reach.guarded, ''],
+    [reach.places, ''],
+  ];
+  out.push(`<div class="tiles">${tiles.map(([n, cls], i) => `<div class="tile${cls ? ` ${cls}` : ''}"><b>${n}</b><span>${esc(t.reachTiles[i])}</span></div>`).join('')}</div>`);
+  if (reach.stores.length === 0) out.push(`<p class="lead">${esc(t.reachNothing(reach.places))}</p>`);
+  for (const group of GROUP_ORDER) {
+    const stores = reach.stores.filter((s) => s.group === group);
+    if (stores.length === 0) continue;
+    out.push(`<article class="card"><div class="card-head"><h3>${esc(t.groups[group] ?? GROUPS[group])}</h3></div><ul class="findings">`);
+    for (const s of stores) {
+      out.push(
+        `<li class="${s.level === 'open' ? 'open' : 'guarded'}"><div class="what">${esc(s.name)}${s.path ? ` <span class="where">${esc(env.display(s.path))}</span>` : ''}` +
+          `${s.level === 'guarded' ? ` <span class="tag">${esc(t.protectedTag)}</span>` : ''}</div>`,
+      );
+      out.push(`<div class="detail">${esc(env.displayText(s.what))}</div>`);
+      for (const l of s.lines ?? []) out.push(`<code>${esc(env.displayText(l))}</code>`);
+      out.push(`<div class="detail">${esc(t.itCould)}: ${esc(s.can)}.</div>`);
+      out.push(`<div class="todo"><b>${esc(t.toDo)}:</b> ${esc(s.fix)}</div></li>`);
+    }
+    out.push('</ul></article>');
+  }
+  out.push(`<p class="lead">${esc(t.reachNote)}</p>`);
+  const body = [...reach.boundaries.map((b) => `<p>${esc(b)}</p>`), ...reach.limits.map((l) => `<p><b>${esc(t.notCovered)}:</b> ${esc(l)}</p>`)];
+  if (reach.boundaries.length) {
+    body.push(`<p class="sources">${esc(t.sources)}: ${reach.sources.map((s) => `<a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.title)}</a>`).join(' · ')}</p>`);
+  }
+  out.push(`<div class="group"><details><summary>${esc(t.inTheWay)}</summary><div class="body">${body.join('')}</div></details></div>`);
+  return out.join('\n');
 }
 
 function incidentCard(r, env, t) {
   const out = [`<article class="card ${esc(r.status)}">`];
   out.push(
-    `<div class="card-head"><h3>${esc(r.title)}</h3><span class="when">${esc(t.reported)} ${esc(r.disclosed)}</span>` +
+    `<div class="card-head"><h3>${esc(r.title)}</h3><span class="when">${r.disclosed ? `${esc(t.reported)} ${esc(r.disclosed)}` : esc(t.standing)}</span>` +
       `<span class="pill ${esc(r.status)}">${icon(STATUS_ICON[r.status] ?? 'info', 14)}${esc(t.status[r.status] ?? r.status)}</span></div>`,
   );
   out.push(`<p class="headline">${esc(env.displayText(r.headline))}</p>`);
@@ -309,7 +404,7 @@ function inventoryGroup(title, items, env, t) {
 /**
  * @param {{env:object, inventory:object, version:string}} ctx
  * @param {object[]} results  from runChecks()
- * @param {{lang?:string, now?:Date}} [opts]
+ * @param {{lang?:string, now?:Date, reach?:object}} [opts]  `reach` is the result of scanReach(), when it was run
  * @returns {string} a complete HTML document
  */
 export function renderHtml(ctx, results, opts = {}) {
@@ -319,11 +414,11 @@ export function renderHtml(ctx, results, opts = {}) {
   const when = minute(opts.now ?? new Date());
   const o = overall(results);
 
-  const bannerTitle = { hit: t.bannerHit, exposed: t.bannerExposed, unknown: t.bannerUnknown, clear: t.bannerClear }[o.status](o.n);
+  const bannerTitle = o.status === 'clear' && o.n === 0 ? t.bannerClearSetup(o.setup) : { hit: t.bannerHit, exposed: t.bannerExposed, unknown: t.bannerUnknown, clear: t.bannerClear }[o.status](o.n);
+  const reach = opts.reach ?? null;
   const agents = inv.agents.map((a) => `${a.name} (${a.found ? t.found : t.notFound})`).join(', ');
   const all = inv.items;
-  const runs = all.filter((i) => i.flags.includes('runs-code') && i.enabled !== false).length;
-  const floating = all.filter((i) => (i.pin === 'none' || i.pin === 'remote') && i.enabled !== false && ['mcp-server', 'plugin'].includes(i.kind)).length;
+  const { total: runs, floating } = countRunners(inv);
   const folders = inv.projects.filter((p) => p.exists).length;
   const tiles = [
     [all.length, ''],
@@ -332,7 +427,7 @@ export function renderHtml(ctx, results, opts = {}) {
     [folders, ''],
   ];
 
-  const sorted = [...results].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (a.disclosed < b.disclosed ? 1 : -1));
+  const sorted = [...results].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || newestFirst(a, b));
 
   const names = { 'claude-code': 'Claude Code', cursor: 'Cursor', codex: 'Codex', 'gemini-cli': 'Gemini CLI', 'claude-desktop': 'Claude Desktop', openclaw: 'OpenClaw', shared: lang === 'es' ? 'Compartido entre agentes' : 'Shared between agents' };
   for (const e of inv.editors ?? []) names[e.id] ??= e.name;
@@ -363,14 +458,14 @@ ${REPORT_MARK} ${esc(version)}">
 <header class="top">
 <div class="brand">${icon('shield', 26)}wasihit</div>
 <p class="tagline">${esc(t.tagline)}</p>
-<nav><a href="#result">${esc(t.nav[0])}</a><a href="#incidents">${esc(t.nav[1])}</a><a href="#inventory">${esc(t.nav[2])}</a></nav>
+<nav><a href="#result">${esc(t.nav[0])}</a><a href="#incidents">${esc(t.nav[1])}</a>${reach ? `<a href="#reach">${esc(t.nav[2])}</a>` : ''}<a href="#inventory">${esc(t.nav[3])}</a></nav>
 </header>
 <ul class="promises">${t.promises.map((p) => `<li>${icon('check', 14)}${esc(p)}</li>`).join('')}</ul>
 
 <section id="result" class="banner is-${o.status}">
 <div class="disc">${icon(STATUS_ICON[o.status], 30)}</div>
 <div><h1>${esc(bannerTitle)}</h1>
-<p>${esc(t.bannerSub(when, agents))}${o.status === 'clear' && o.notes ? ` · ${esc(t.bannerNotes(o.notes))}` : ''}</p></div>
+<p>${esc(t.bannerSub(when, agents))}${o.status === 'clear' && o.n && o.setup ? ` · ${esc(t.bannerSetup(o.setup))}` : ''}${o.status === 'clear' && o.notes ? ` · ${esc(t.bannerNotes(o.notes))}` : ''}</p></div>
 </section>
 
 <div class="tiles">
@@ -380,6 +475,8 @@ ${tiles.map(([n, cls], i) => `<div class="tile${cls ? ` ${cls}` : ''}"><b>${n}</
 <h2 id="incidents">${esc(t.incidents)}</h2>
 ${sorted.map((r) => incidentCard(r, env, t)).join('\n')}
 <p class="lead">${esc(t.clearMeans)}</p>
+
+${reach ? reachSection(reach, env, t) : ''}
 
 <h2 id="inventory">${esc(t.inventory)}</h2>
 <p class="lead">${esc(t.inventoryLead)}</p>

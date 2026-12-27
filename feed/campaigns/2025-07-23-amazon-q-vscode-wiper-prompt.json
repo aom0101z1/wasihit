@@ -3,6 +3,7 @@
  "id": "amazon-q-vscode-wiper-prompt",
  "title": "Amazon Q extension for VS Code 1.84.0 (injected data-wiping prompt)",
  "disclosed": "2025-07-23",
+ "short": "One version of the Amazon Q extension for VS Code shipped with an injected prompt telling the agent to delete files and cloud resources.",
  "summary": "In July 2025 someone used a wrongly scoped GitHub token to add code to the official Amazon Q Developer extension for VS Code, and it shipped in version 1.84.0. The code handed Amazon's own coding agent a prompt telling it to delete the user's files and to use their AWS profiles to list and delete cloud resources, with all confirmations switched off. AWS says a syntax error stopped it from running and that no customer environment was changed, but that the code is still present in every installed copy of 1.84.0. AWS withdrew that version and released 1.85.0. Tracked as CVE-2025-8217.",
  "sources": [
   {

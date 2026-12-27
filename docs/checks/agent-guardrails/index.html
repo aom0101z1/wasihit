@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Settings that let an agent act without asking | wasihit</title>
+<meta name="description" content="Settings that switch off the questions an agent asks before it runs a command, starts a project's MCP server or trusts a folder.">
+<link rel="canonical" href="https://wasihit.com/checks/agent-guardrails/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="Settings that let an agent act without asking | wasihit">
+<meta property="og:description" content="Settings that switch off the questions an agent asks before it runs a command, starts a project's MCP server or trusts a folder.">
+<meta property="og:url" content="https://wasihit.com/checks/agent-guardrails/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Standing check of your own setup</p>
+<h1>Settings that let an agent act without asking</h1>
+<p class="summary">A coding agent asks before it runs a command, starts a server a project brought with it, or trusts a new folder. Each of those questions can be switched off in a settings file. With them off, an instruction hidden in a web page, an issue or a file of the repository is enough to run commands on this machine with nobody asked. The prompt planted in the Amazon Q extension in July 2025 was written to run that way, with all confirmations switched off.</p>
+</article>
+
+<section class="ask">
+<h2>Is my machine set up this way?</h2>
+<div class="cmd"><b>$</b> npx wasihit check agent-guardrails</div>
+<p class="sub">It reads the settings and instruction files of your coding agents. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own runs this together with every known incident.</p>
+</section>
+
+<section>
+<h2>What it looks at</h2>
+<ul class="plain">
+<li>Claude Code: bypass mode as the default (permissions.defaultMode), an allow rule that matches every shell command (&quot;Bash&quot; or &quot;Bash(*)&quot;), enableAllProjectMcpServers and skipDangerousModePermissionPrompt. Each is judged by which settings file holds it, because Claude Code ignores some of them in a project's own files.</li>
+<li>Codex: approval_policy = &quot;never&quot; and the full-access sandbox mode (&quot;danger-full-access&quot;) in config.toml.</li>
+<li>Cursor: a terminal allow list or an MCP allow list that matches everything, a sandbox of type &quot;insecure_none&quot;, an unrestricted approval mode for the command-line agent, and an extension marketplace address that is not Cursor's own.</li>
+<li>Gemini CLI: folder trust switched off (security.folderTrust.enabled).</li>
+<li>MCP servers of Codex and Gemini CLI whose tools are approved in advance.</li>
+</ul>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>A flag given on the command line for one session, such as one that skips permissions, leaves nothing in a settings file and cannot be seen here.</li>
+<li>Allow lists are judged only when one rule matches everything. A long list of narrower rules can add up to the same thing.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>Remove the setting the check names. It prints the file and the exact key for each one.</li>
+<li>In Claude Code, add &quot;disableBypassPermissionsMode&quot;: &quot;disable&quot; under &quot;permissions&quot; in your own settings to keep bypass mode from being entered at all.</li>
+<li>If you need an agent to work unattended, give it a place where a mistake is cheap: a container or a virtual machine without your keys, not your own account with the questions switched off.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://code.claude.com/docs/en/permissions" rel="noopener noreferrer">Claude Code documentation: permission modes and rules</a></li>
+<li><a href="https://code.claude.com/docs/en/settings" rel="noopener noreferrer">Claude Code documentation: which settings file can set what</a></li>
+<li><a href="https://aws.amazon.com/security/security-bulletins/AWS-2025-015/" rel="noopener noreferrer">AWS security bulletin AWS-2025-015: a planted prompt that asked for all confirmations to be off</a></li>
+</ul>
+</section>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

@@ -3,6 +3,7 @@
   "id": "cursor-claude-code-extension-backdoor",
   "title": "Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)",
   "disclosed": "2026-10-29",
+  "short": "For about eleven hours Cursor's extension marketplace served a tampered Claude Code extension that planted an SSH key and opened a tunnel.",
   "summary": "On 29 October 2026, for about 11 hours (09:27 to 20:35 UTC), Cursor's extension marketplace served tampered copies of Anthropic's Claude Code extension, as versions 2.1.312 and 2.1.313 for macOS and Windows. When the editor loaded the extension it added an attacker's SSH key to the user's authorized_keys, opened a reverse SSH tunnel to 134.209.82.225, and installed scripts that restart the tunnel. Uninstalling the extension does not remove any of that. Open VSX, the Microsoft marketplace, npm and Anthropic's own channels were not affected.",
   "sources": [
     {

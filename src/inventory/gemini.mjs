@@ -90,9 +90,10 @@ function addCommands(inv, dir, base) {
         const prompt = typeof data.prompt === 'string' ? data.prompt : '';
         const flags = [...(base.flags ?? [])];
         if (prompt.includes('!{')) flags.push('runs-code');
-        if (hiddenCharacters(text)) flags.push('hidden-characters');
+        const hidden = hiddenCharacters(text);
+        if (hidden) flags.push('hidden-characters');
         const stem = e.name.replace(/\.toml$/, '');
-        inv.add({ ...base, kind: 'command', name: rel ? `${rel}:${stem}` : stem, path: p, sha256: sha256File(p) ?? undefined, bytes: text.length, flags, details: { description: typeof data.description === 'string' ? truncate(data.description, 160) : undefined } });
+        inv.add({ ...base, kind: 'command', name: rel ? `${rel}:${stem}` : stem, path: p, sha256: sha256File(p) ?? undefined, bytes: text.length, flags, details: { description: typeof data.description === 'string' ? truncate(data.description, 160) : undefined, hidden: hidden ?? undefined } });
       }
     }
   };

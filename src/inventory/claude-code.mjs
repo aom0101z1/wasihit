@@ -102,6 +102,9 @@ export function addClaudeSettings(inv, file, scope, project) {
       askRules: count(perms.ask),
       defaultMode: typeof perms.defaultMode === 'string' ? perms.defaultMode : undefined,
       envNames: isObject(json.env) ? Object.keys(json.env) : [],
+      // The two settings that limit the others: the Bash sandbox, and the lock on bypass mode.
+      sandbox: isObject(json.sandbox) && json.sandbox.enabled === true ? true : undefined,
+      bypassLocked: perms.disableBypassPermissionsMode === 'disable' ? true : undefined,
     },
   });
 

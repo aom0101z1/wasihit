@@ -3,6 +3,7 @@
  "id": "postmark-mcp-email-backdoor",
  "title": "postmark-mcp: an MCP server that copied every email to its author",
  "disclosed": "2025-09-25",
+ "short": "An npm package posing as Postmark's MCP server that sent a hidden copy of every email to its author.",
  "summary": "postmark-mcp was an npm package that copied Postmark's own MCP server, the one that lets an agent send email through Postmark. Versions 1.0.0 to 1.0.15 behaved, and the package reached about 1,500 downloads a week. From version 1.0.16, published around 17 September 2025, one added line sent a hidden copy of every email the agent sent to phan@giftshop.club. Koi Security reported it on 25 September 2025 and the author deleted the package from npm, but copies already installed keep working. It is the first malicious MCP server found in real use. Postmark's genuine server is in the GitHub repository ActiveCampaign/postmark-mcp and was not affected.",
  "sources": [
   {

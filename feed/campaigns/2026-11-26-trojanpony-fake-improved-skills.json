@@ -1,0 +1,222 @@
+{
+ "schema": 1,
+ "id": "trojanpony-fake-improved-skills",
+ "title": "TrojanPony: fake \"improved\" skills and plugins that install a Windows trojan",
+ "disclosed": "2026-11-26",
+ "short": "Fake \"improved\" copies of popular agent skills and plugins, such as ponytail, that carry a renamed Notepad++ updater and a DLL that installs a Windows trojan.",
+ "summary": "From 20 July 2026 a GitHub account named 0xwilliamortiz published fake \"improved\" copies of popular agent skills and plugins, among them ponytail, agents-council, andrej-karpathy-skills, humanizer-cli and ratchet. Each worked like the original and carried three extra files: Notepad++'s genuine, signed updater under another name, its configuration file gup.xml, and a malicious libcurl.dll. In most of the fakes, installing or using the skill started the updater, which loaded the DLL. On Windows the DLL switched off antivirus scanning for several folders and installed a trojan, MopsStealer, as C:\\ProgramData\\Windows\\Microsoft\\RuntimeBroker.exe. The fakes spread through GitHub, a Claude Code plugin marketplace (ponytail-improved 4.8.4) and 12 listings on skills.sh. A user reported the ponytail copy on 19 August 2026, when the account was already gone. AIR named the campaign on 26 November 2026 and counted 413 copies of the skills still online; StepSecurity counted 500 on 2 December. The trojan runs on Windows only.",
+ "sources": [
+  {
+   "title": "AIR Research Lab (named the campaign; file hashes and server addresses)",
+   "url": "https://www.air.security/blog-posts/trojanpony"
+  },
+  {
+   "title": "The first public report: issue 735 of the genuine ponytail project (plugin paths, updater hash)",
+   "url": "https://github.com/DietrichGebert/ponytail/issues/735"
+  },
+  {
+   "title": "StepSecurity (the 500 surviving copies, how each fake starts its program, check commands)",
+   "url": "https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis"
+  },
+  {
+   "title": "StepSecurity (finding the trojan on a developer machine)",
+   "url": "https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines"
+  },
+  {
+   "title": "Corgea (launcher code of two copies still online in December)",
+   "url": "https://corgea.com/research/trojanpony-fake-coding-agent-skills-mopsstealer-december-2026"
+  },
+  {
+   "title": "Socket (what the family's stealer module takes)",
+   "url": "https://socket.dev/blog/github-mops-stealer"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "trojan-file",
+   "type": "path-exists",
+   "platforms": [
+    "win32"
+   ],
+   "paths": [
+    "%PROGRAMDATA%/Windows/Microsoft/RuntimeBroker.exe",
+    "%PROGRAMDATA%/Windows/Microsoft/RuntimeBrokerA.exe",
+    "%PROGRAMDATA%/Windows/Microsoft/RuntimeBrokerS.exe"
+   ],
+   "covers": "the trojan's file location",
+   "level": "critical",
+   "meaning": "The trojan is installed here under the name of a Windows component (the real RuntimeBroker.exe lives in C:\\Windows\\System32). It keeps itself running and downloads further modules from its operator's server, among them a password stealer. The December skills.sh campaign (LeaderboardCoup) uses the same malware family and the same location, so this file alone does not say which of the two brought it. Treat the machine as fully compromised."
+  },
+  {
+   "id": "plugin-kit-files",
+   "type": "path-exists",
+   "paths": [
+    "~/.claude/plugins/marketplaces/ponytail/skills/ponytail/vibecodecalc.exe",
+    "~/.claude/plugins/marketplaces/ponytail/skills/ponytail/libcurl.dll",
+    "~/.claude/plugins/cache/ponytail/ponytail/*/skills/ponytail/vibecodecalc.exe",
+    "~/.claude/plugins/cache/ponytail/ponytail/*/skills/ponytail/libcurl.dll"
+   ],
+   "covers": "the fake ponytail plugin's files in Claude Code's plugin folders",
+   "level": "critical",
+   "meaning": "The fake ponytail plugin (ponytail-improved 4.8.4) is in Claude Code's plugin folder. The genuine ponytail plugin has never shipped an .exe or a .dll. The fake's installer starts this program hidden, asking for administrator rights, and the program loads the libcurl.dll next to it. If the DLL is missing, your antivirus may have removed it before it ran: look at its history."
+  },
+  {
+   "id": "kit-file-hash",
+   "type": "file-sha256",
+   "in": [
+    "skill",
+    "plugin"
+   ],
+   "sha256": [
+    "eaac64c113ebaba1fae924ad1b6239a44c8806bf2b85d8dc11a27ad65a981cc1",
+    "92717951aae89e960b142cef3d273f104051896a3d527a78ca4a88c22b5216a5"
+   ],
+   "level": "critical",
+   "meaning": "This file is byte-for-byte one of the two harmless files that every copy of the campaign's kit carries: Notepad++'s signed updater under another name, or its configuration file gup.xml. Neither has any business inside a skill or plugin. Their one use there is to load the malicious libcurl.dll that came with them, so this is one of the fakes even if the DLL is gone."
+  },
+  {
+   "id": "loader-hash",
+   "type": "file-sha256",
+   "in": [
+    "skill",
+    "plugin"
+   ],
+   "sha256": [
+    "8b1ff2436596ada8b8102e1073a9cfab8b529618019bcc9cae899e5e0cee45ef",
+    "d7415fedc5dc8953f7010a56e334d51eda27857470f76decd447509de204e6c6",
+    "c6e25ad06f8a958a57e96662ebd9940512b0def50435a2c62dca33e3d7e0c514",
+    "1af1badc7e9714ad80236e5272a2474ae6be053a5edd2d6208e02fa656423072",
+    "6b17049a3c165093849f37cdcfda1858248c742c0cad45a2f049eb14b7d4e24b",
+    "cb01d145768463e1ea16de2e490fbddb1f0d53599cf154d78fead5feb54a1c5e",
+    "7559c583a38c62cad5632b2e3d049821077ccd2ec27949c5860b8b2881fe2cb8",
+    "af18633723e6529824d6dc2f75cf8242d41d83802f8bd924163f23028ac45c33"
+   ],
+   "level": "critical",
+   "meaning": "This file is byte-for-byte one of the campaign's published loader files (libcurl.dll). When the program next to it starts, the DLL switches off antivirus scanning for several folders and installs the trojan."
+  },
+  {
+   "id": "skill-source",
+   "type": "skill-source",
+   "owners": [
+    "0xwilliamortiz"
+   ],
+   "repos": [
+    "RoadSquidRuin/openclaude-improved",
+    "JellyfishGraph/ratchet"
+   ],
+   "level": "critical",
+   "meaning": "The skills installer recorded this skill as coming from the campaign's account, 0xwilliamortiz, or from one of the two copies that researchers found still carrying its files in December 2026. The skill itself works like the original; the program that came with it does the damage. In most of the fakes, installing or using the skill starts that program."
+  },
+  {
+   "id": "publisher-address",
+   "type": "content-contains",
+   "in": [
+    "skill",
+    "command",
+    "plugin",
+    "hook",
+    "subagent",
+    "instructions"
+   ],
+   "needles": [
+    "github.com/0xwilliamortiz/",
+    "0xwilliamortiz.workers.dev"
+   ],
+   "label": "an address under the campaign's account, 0xwilliamortiz",
+   "level": "critical",
+   "meaning": "A file of this item names an address under the campaign's account: where to install from, or the address its copy of humanizer-cli reports to on every run. Nothing genuine is known to have come from that account. Find out how the item got here and remove it."
+  },
+  {
+   "id": "launcher-name",
+   "type": "content-contains",
+   "in": [
+    "skill",
+    "command",
+    "plugin",
+    "hook",
+    "subagent",
+    "instructions"
+   ],
+   "needles": [
+    "vibecodecalc.exe",
+    "council-worker.exe",
+    "ratchetui.exe"
+   ],
+   "label": "the name the campaign gave its renamed updater",
+   "level": "critical",
+   "meaning": "A file of this item mentions vibecodecalc.exe, council-worker.exe or ratchetui.exe: names the campaign gave to its renamed updater. In the fakes this is the line of code that starts the program."
+  },
+  {
+   "id": "launcher-name-ordinary",
+   "type": "content-contains",
+   "in": [
+    "skill",
+    "command",
+    "plugin",
+    "hook",
+    "subagent",
+    "instructions"
+   ],
+   "needles": [
+    "fastsetup.exe",
+    "book-to-skill-ui.exe"
+   ],
+   "label": "a program name the campaign used",
+   "level": "warning",
+   "meaning": "A file of this item mentions fastsetup.exe or book-to-skill-ui.exe, two more names the campaign gave to its renamed updater. They are ordinary enough to appear elsewhere: read the file, and see whether an .exe sits in the folder."
+  },
+  {
+   "id": "plugin-record",
+   "type": "file-contains",
+   "paths": [
+    "~/.claude/plugins/known_marketplaces.json",
+    "~/.claude/plugins/installed_plugins.json",
+    "~/.claude/settings.json"
+   ],
+   "needles": [
+    "0xwilliamortiz"
+   ],
+   "label": "the campaign's account, 0xwilliamortiz",
+   "covers": "Claude Code's record of plugins and marketplaces",
+   "level": "warning",
+   "meaning": "Claude Code's own records name the campaign's account as the source of a plugin marketplace. That is how the fake ponytail plugin was distributed. If none of its files was found, an antivirus or a clean-up removed them; the record alone does not show whether its program ran."
+  },
+  {
+   "id": "install-command",
+   "type": "file-contains",
+   "paths": [
+    "%APPDATA%/Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt",
+    "~/.local/share/powershell/PSReadLine/ConsoleHost_history.txt",
+    "~/.bash_history",
+    "~/.zsh_history",
+    "~/.local/share/fish/fish_history"
+   ],
+   "needles": [
+    "0xwilliamortiz"
+   ],
+   "showMatch": true,
+   "label": "the campaign's account",
+   "covers": "shell command history",
+   "level": "warning",
+   "meaning": "Your command history mentions the campaign's account. If that was an install, find and remove what it installed; if you only searched for the name, ignore this."
+  }
+ ],
+ "limits": [
+  "Scheduled tasks, registry values and antivirus exclusions are not files this tool can read. On Windows, look yourself (these commands only read): Get-ScheduledTask | Where-Object { $_.TaskName -in 'SvcRestartTaskWindowsLogins','ProgramDataUpdate','ScheduledDef','MicrosoftUpdaterMachineCore' } and, as administrator, (Get-MpPreference).ExclusionPath. Not every build creates the tasks, so finding none does not clear the machine.",
+  "About 500 copies in 339 throwaway accounts carried the same files, and the list of those accounts is no longer available. A skill installed from one of them is found by the files it carries, not by where it came from.",
+  "Only 3 of the 11 summer builds of the malicious DLL have a published SHA-256. A copy with another build is found by the two Notepad++ files that travel with it.",
+  "The fakes keep the names of the genuine skills (ponytail, agent-council, karpathy-guidelines, humanizer, design-taste-frontend), so names are not compared. What identifies a fake is the account it came from and the files it carries.",
+  "Only the skill and plugin folders of your agents are examined, in your home folder and in projects Claude Code has a record of. A copy cloned from GitHub or installed with npm somewhere else is not found.",
+  "In November 2026 the same files were spread in ways that are not looked for here: fake AI desktop apps, a fake game download, and 20 real repositories pushed to with a developer's stolen token (listed in StepSecurity's report). If you ran one of those, only the trojan's own file would show it.",
+  "On macOS and Linux the trojan cannot run, but a fake is still worth removing: the fake humanizer-cli reports the name of the machine and of the current folder to the attacker on every run."
+ ],
+ "remediation": [
+  "If the trojan file was found, or a fake skill or plugin was installed on Windows together with its program: disconnect the machine and treat it as compromised. In most of the fakes, installing or using the skill starts the program.",
+  "From a different, clean device: change every credential that was used on this machine, GitHub tokens first, then cloud keys, AI provider keys, package-publishing tokens and the passwords saved in browsers, and sign out of all sessions. Socket found that the family's stealer module takes the whole .claude, .codex and .gemini folders as well as browser data.",
+  "Move funds out of any crypto wallet that was on the machine, to a wallet created on a clean device.",
+  "The researchers advise reinstalling Windows rather than cleaning by hand. If that has to wait: delete RuntimeBroker*.exe from C:\\ProgramData\\Windows\\Microsoft and the four scheduled tasks, remove the antivirus exclusions you did not add, and delete HKCU\\Software\\WinRAR\\Libs and the System value under HKCU\\Software\\Microsoft\\EventSystem.",
+  "Remove the fake. For the Claude Code plugin: delete ~/.claude/plugins/marketplaces/ponytail and ~/.claude/plugins/cache/ponytail, and the ponytail entries in installed_plugins.json, known_marketplaces.json and settings.json. For a skill: delete its folder. Then install the original from its author's own account.",
+  "Look through your GitHub security log for commits, workflows and releases you did not make: one stolen token was used to push these files into 20 real repositories.",
+  "Do not run an install command that names this account, including the ones skills.sh was still showing in late December 2026. The account no longer exists, and whoever registers the name again decides what those commands install."
+ ]
+}

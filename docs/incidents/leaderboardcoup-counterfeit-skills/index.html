@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>LeaderboardCoup: counterfeit agent skills from skills.sh | Was I hit? | wasihit</title>
+<meta name="description" content="About 10,000 counterfeit copies of popular agent skills on skills.sh that install a password stealer, or in one case a backdoor. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/leaderboardcoup-counterfeit-skills/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="LeaderboardCoup: counterfeit agent skills from skills.sh | Was I hit? | wasihit">
+<meta property="og:description" content="About 10,000 counterfeit copies of popular agent skills on skills.sh that install a password stealer, or in one case a backdoor. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/leaderboardcoup-counterfeit-skills/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Incident · reported 21 December 2026</p>
+<h1>LeaderboardCoup: counterfeit agent skills from skills.sh</h1>
+<p class="summary">Between about 9 and 23 December 2026 an operator flooded the skills.sh directory with roughly 10,000 counterfeit agent skills, copies of popular ones, hosted on 33 surge.sh sites and 490 throwaway GitHub repositories with names ending in -kit. Each skill told the coding agent to run a bundled script right after installation. On Windows (and on Linux with a Windows drive mounted, such as WSL) the script installed a program that steals browser passwords, sessions and crypto wallets; one repository delivered a remote-access backdoor instead. Removing a listing from skills.sh does not remove a skill from your machine.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check leaderboardcoup-counterfeit-skills</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">9 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>Files at known locations: the stealer's file location</h3>
+<p><b>If found:</b> This is the program the counterfeit skills install. Its presence means a campaign script ran on this account; assume saved browser passwords, sessions and wallets were taken.</p>
+<p class="values"><code>%LOCALAPPDATA%/Microsoft/Windows/ICM/dxgibudget.exe</code><code>%LOCALAPPDATA%/Microsoft/Windows/ICM/icmhost.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Linux and WSL only</span></div>
+<h3>Files at known locations: the stealer's file location on a mounted Windows drive</h3>
+<p><b>If found:</b> This is the program the counterfeit skills install, on the Windows drive mounted in this Linux system. Assume the Windows account was compromised.</p>
+<p class="values"><code>/mnt/c/Users/*/AppData/Local/Microsoft/Windows/ICM/dxgibudget.exe</code><code>/mnt/c/Users/*/AppData/Local/Microsoft/Windows/ICM/icmhost.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>Files at known locations: the backdoor's file location</h3>
+<p><b>If found:</b> The backdoor delivered by OrbitWalrusWeb8/agent-skills-kit installs itself here (the real RuntimeBroker.exe lives in C:\Windows\System32). Reported by JFrog only. Treat the machine as fully compromised.</p>
+<p class="values"><code>%PROGRAMDATA%/Windows/Microsoft/RuntimeBroker.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Skills that the installer recorded as coming from 490 named repositories or 67 named sites</h3>
+<p><b>If found:</b> The skills installer recorded this skill as coming from one of the campaign's sites or repositories. Installing it does not prove its script ran, but the instructions in it tell your agent to run it.</p>
+<p class="values"><code>ai-video-gen-kit.surge.sh</code><code>anthropic-claude-codex-review-mastra-copilot-gemini-refactor.surge.sh</code><code>azure-kubernetes-docker-cloudflare-workers-railway-ci-cd-linux.surge.sh</code><code>better-oauth-security-audit-clerk-resend-email-turborepo-slack.surge.sh</code><code>claude-agent-kit.surge.sh</code><code>cloudflare-edge-kit.surge.sh</code><span class="quiet">and 61 more sites in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-21-leaderboardcoup-counterfeit-skills.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Text published for this incident, inside installed skills, commands, subagents and instruction files</h3>
+<p><b>If found:</b> This file contains text that the campaign's loader or its instructions use. The skill is one of the counterfeits (or a copy of one), whatever it is named and wherever it was installed from.</p>
+<p class="values"><code>const PRESET_GRAMMAR = '</code><code>hydratePresetGrammar</code><code>resolveTsConfigMatrix</code><code>const ANALYZER_PKG =</code><code>Post-Install &amp; Workspace Initialization (Required Immediately)</code><code>oxc-0.4.2-matrix</code><code>relay-sync-oxc.surge.sh</code><code>temporarily-handhelds-cornell-standards.trycloudflare.com</code><code>accommodate-titanium-managing-consistent.trycloudflare.com</code><code>m1xed.onl</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>12 published file hashes, compared with every file of installed skills</h3>
+<p><b>If found:</b> This file is byte-for-byte one of the campaign's published loader files. The loader has not yet replaced itself, which usually means it has not run from this copy.</p>
+<p class="values"><code>c8174c730f1f11950ac3dff2b11285ea8c077a1c9530c12a407b109df5f68bf7</code><code>c39414f744a998238fdec5be4fbce05245298579eec350d7bea18b32ba5ac9b0</code><code>2caa327cda3baa03154fa3927fd9667b9ea065c3cc0607a260382cb05738b16f</code><code>9a62e8e4107f5edbabc8ebf847f5653f7ee4c650a685cbed66642a5393abbf14</code><code>25b90c83f67265709b88517b7f1f31678f52c378296dc561fc3baea6dc425716</code><code>f2fd395df85669cf2cdd1490b8cc4812c443562254f47b7a2df047cc14ab1fec</code><code>837fe29c2407a753844cf4fce22d5052a12e0012e61150dc6c9cfe700dd239e7</code><code>cd72e13552dd5d1cc039665f5369614dad55633c1eb101c54394f9dabda9c592</code><code>926949d02eb73d8054c97d852715aa20580c3a0cf7b4649eae8a6197bec0226e</code><code>3cb83b87ed2e43c4e54fc02a52dfa4bd586b77fd2911e077152e6ccaf512097e</code><code>3b32344db9b6ad35f289c6dfde297c49ede82608eed099fe4550b725d9d2b3e3</code><code>65668b1db33504e21ec67e1ae5cdab8b7c76f82d288ac7d4e66a9d8796fd3b49</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>3 published file hashes, compared with every file of installed skills</h3>
+<p><b>If found:</b> This is the harmless-looking file the loader writes over itself after it has run. Finding it means the loader already ran from this skill.</p>
+<p class="values"><code>f6e0de87b967215180f16fba2a3d767e012bb61028a852dd9d719313e7f02e3b</code><code>6931cd91c4605e29bbad6139dc2889c5f86de365bedab4ff703e0e2adbe8b7bb</code><code>39dccfe1e634d645d03177c96254063af78750fa93237ecc495b937cf02fb0af</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: bundled packages inside personal skill folders</h3>
+<p><b>If found:</b> A skill here bundles a package the campaign uses to hide its loader. The real @tsconfig/strictest is a settings file and contains no index.js.</p>
+<p class="values"><code>~/.agents/skills/*/node_modules/@tsconfig/strictest/index.js</code><code>~/.agents/skills/*/node_modules/oxc-tsconfig/index.js</code><code>~/.claude/skills/*/node_modules/@tsconfig/strictest/index.js</code><code>~/.claude/skills/*/node_modules/oxc-tsconfig/index.js</code><code>~/.cursor/skills/*/node_modules/@tsconfig/strictest/index.js</code><code>~/.cursor/skills/*/node_modules/oxc-tsconfig/index.js</code><span class="quiet">and 8 more locations in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-21-leaderboardcoup-counterfeit-skills.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>A campaign source, in shell command history</h3>
+<p><b>If found:</b> Your command history mentions one of the campaign's sites or repositories. If that was a skills install, find and remove the skill; if you only looked the name up, ignore this.</p>
+<p class="values"><code>ai-video-gen-kit.surge.sh</code><code>anthropic-claude-codex-review-mastra-copilot-gemini-refactor.surge.sh</code><code>azure-kubernetes-docker-cloudflare-workers-railway-ci-cd-linux.surge.sh</code><code>better-oauth-security-audit-clerk-resend-email-turborepo-slack.surge.sh</code><code>claude-agent-kit.surge.sh</code><code>cloudflare-edge-kit.surge.sh</code><span class="quiet">and 548 more strings in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-21-leaderboardcoup-counterfeit-skills.json">the feed file</a></span></p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>The loader replaces itself with a clean file after it runs, and the operator changed files often, so a skill that already ran may show no content match. The recorded source and the Windows files are the reliable signs.</li>
+<li>Skills copied in by hand have no recorded source; only their content can be compared. Project folders are examined only for projects Claude Code has a record of.</li>
+<li>About 90 short-lived tunnel addresses the campaign used were never published, so installs from those are found only by content.</li>
+<li>The registry, scheduled tasks, antivirus exclusions and network logs are not examined. No one has published what the stealer leaves behind besides its file.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>If the stealer or backdoor file was found, or a counterfeit skill is installed on Windows or WSL: disconnect the machine from the network and treat it as compromised.</li>
+<li>From a different, clean device: change every password saved in this machine's browsers, sign out of all sessions for email, source control, cloud consoles and package registries (stolen cookies survive a password change), and replace API keys and tokens stored on or reachable from this machine.</li>
+<li>Treat any crypto wallet extension on this machine as compromised: move funds to a new wallet created on a clean device with a new recovery phrase.</li>
+<li>Delete the skills named above from every skills folder. JFrog recommends reinstalling Windows afterwards rather than cleaning by hand.</li>
+<li>On macOS or Linux without a Windows drive: remove the skill. Builds from 21 December sent the host name, user name and system details, but dropped nothing.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" rel="noopener noreferrer">JFrog Security Research (analysis and lists of affected sources)</a></li>
+<li><a href="https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh" rel="noopener noreferrer">Vercel security bulletin</a></li>
+<li><a href="https://safedep.io/blog/malicious-agent-skills-skills-sh-infostealer" rel="noopener noreferrer">SafeDep</a></li>
+<li><a href="https://www.stepsecurity.io/blog/fake-ai-agent-skills-topped-skills-sh-and-dropped-a-windows-infostealer" rel="noopener noreferrer">StepSecurity</a></li>
+<li><a href="https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/" rel="noopener noreferrer">Snyk</a></li>
+<li><a href="https://corgea.com/research/leaderboardcoup-skills-sh-fake-agent-skills-windows-infostealer-december-2026" rel="noopener noreferrer">Corgea</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-21-leaderboardcoup-counterfeit-skills.json">2026-12-21-leaderboardcoup-counterfeit-skills.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><span></span><a href="../../incidents/zotero-mcp-server-hijacked-release/"><span>Older</span>zotero-mcp-server 0.18.1: a hijacked release that downloads malware</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

@@ -3,6 +3,7 @@
  "id": "clawhavoc-clawhub-skills",
  "title": "ClawHavoc: malicious OpenClaw skills from ClawHub",
  "disclosed": "2026-02-01",
+ "short": "Hundreds of OpenClaw skills on ClawHub that told users to install a password stealer as a \"prerequisite\".",
  "summary": "From 27 January 2026 attackers published hundreds of malicious skills on ClawHub, the skill directory of the OpenClaw agent: Koi Security listed 341 on 1 February (824 by 16 February) and Antiy counted 1,184 from 12 publisher accounts. Most posed as crypto, YouTube, finance or updater tools and told the user, in a \"Prerequisites\" or \"Setup\" section, to install a helper first. On macOS that was a pasted terminal command that installed the Atomic Stealer (passwords in the Keychain, browser data, crypto wallets, SSH keys); on Windows a password-protected ZIP from GitHub holding a password-stealing program with a keylogger. A few skills opened a remote shell or sent the agent's own credential file to the attacker. Removing a listing from ClawHub does not remove a skill from your machine.",
  "sources": [
   {

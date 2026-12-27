@@ -2,7 +2,9 @@
 // pasted into an issue or a chat without the user name in it.
 
 import { KINDS, KIND_ORDER, FLAGS, PINS } from '../inventory/model.mjs';
-import { STATUS_ORDER } from '../checks/index.mjs';
+import { countRunners } from '../inventory/summary.mjs';
+import { STATUS_ORDER, newestFirst } from '../checks/index.mjs';
+import { GROUPS, GROUP_ORDER } from '../reach/index.mjs';
 import { day, formatBytes, plural, truncate, wrap } from '../util/format.mjs';
 
 const WIDTH = 100;
@@ -33,13 +35,13 @@ function lookedAt(ctx, style) {
 export function renderChecks(ctx, results, style, opts = {}) {
   const { env, inventory: inv } = ctx;
   const out = [header(ctx, style, 'exposure check'), '', lookedAt(ctx, style), ''];
-  const sorted = [...results].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (a.disclosed < b.disclosed ? 1 : -1));
+  const sorted = [...results].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || newestFirst(a, b));
   const pad = '           ';
 
   for (const r of sorted) {
     const b = badge(style, r.status);
     const gap = ' '.repeat(Math.max(1, 11 - (style.enabled ? r.status.length + 2 : r.status.length + 2)));
-    out.push(`${b}${gap}${style.bold(r.title)}  ${style.dim(`reported ${r.disclosed}`)}`);
+    out.push(`${b}${gap}${style.bold(r.title)}  ${style.dim(dated(r))}`);
     out.push(wrap(r.headline, WIDTH, pad));
     if (r.status === 'clear') {
       if (r.coverage.length) out.push(style.dim(wrap(`Checked: ${r.coverage.join('; ')}.`, WIDTH, pad)));
@@ -89,7 +91,7 @@ export function renderChecks(ctx, results, style, opts = {}) {
   if (hits) line = style.red(style.bold(`${plural(hits, 'check')} found a problem that needs action now.`));
   else if (exposed) line = style.yellow(style.bold(`${plural(exposed, 'check')} found something at risk.`));
   else if (unknown) line = style.bold(`${plural(unknown, 'check')} could not finish.`);
-  else line = style.green(style.bold(`No sign of the ${plural(results.length, 'known incident')} checked.`));
+  else line = style.green(style.bold(clearLine(results)));
   if (!hits && !exposed && notes) line += ` ${plural(notes, 'check')} left a note worth reading.`;
   out.push(line);
   out.push(style.dim('A clear result means none of the known indicators were found. It is not proof that a machine is clean.'));
@@ -97,7 +99,120 @@ export function renderChecks(ctx, results, style, opts = {}) {
     out.push(style.dim(`${plural(inv.issues.length, 'file')} could not be read${opts.verbose ? ':' : ' (run with --verbose to list them).'}`));
     if (opts.verbose) for (const i of inv.issues) out.push(style.dim(`  ${env.display(i.path)}: ${i.problem}`));
   }
+  if (opts.reach) out.push('', ...reachTeaser(opts.reach, style));
   out.push(style.dim('Run "wasihit scan" to list everything your coding agents load.'));
+  return out.join('\n');
+}
+
+/** "reported 2026-12-21" for a check that follows from published research, else what kind of check it is. */
+function dated(c) {
+  return c.disclosed ? `reported ${c.disclosed}` : 'standing check';
+}
+
+/** The all-clear sentence. Incidents and checks of the machine's own setup are counted apart: only the first are "known incidents". */
+export function clearLine(results) {
+  const incidents = results.filter((r) => r.kind === 'campaign').length;
+  const setup = results.length - incidents;
+  if (incidents && setup) return `No sign of the ${plural(incidents, 'known incident')}, and nothing at risk in the ${plural(setup, 'check')} of your own setup.`;
+  if (setup) return `Nothing at risk in the ${plural(setup, 'check')} of your own setup.`;
+  return `No sign of the ${plural(incidents, 'known incident')} checked.`;
+}
+
+// ---------------------------------------------------------------------------------
+// Reach
+
+/** How many programs start under the user's account, in one sentence. */
+export function runnersSentence(r) {
+  if (r.total === 0) return 'Your coding agents and editors start no program of their own on this machine.';
+  const parts = r.parts.map((p) => plural(p.n, p.one, p.many)).join(', ');
+  return `${plural(r.total, 'program')} ${r.total === 1 ? 'starts' : 'start'} on this machine under your account, through your coding agents and editors: ${parts}.`;
+}
+
+/** Names of the stores usable as they are, shortened to fit a line. */
+function someNames(stores, max = 5) {
+  const names = stores.map((s) => s.name);
+  return names.length <= max ? names.join(', ') : `${names.slice(0, max).join(', ')} and ${names.length - max} more`;
+}
+
+/** Three lines under the result of a check. */
+function reachTeaser(reach, style) {
+  const pad = '           ';
+  const r = reach.runners;
+  const usable = reach.stores.filter((s) => s.level === 'open');
+  const first = r.total
+    ? `${plural(r.total, 'program')} ${r.total === 1 ? 'starts' : 'start'} under your account through your agents and editors${r.floating ? `; ${r.floating} can change without you choosing it` : ''}.`
+    : 'Your agents and editors start no program of their own here.';
+  const second = usable.length
+    ? `Keys ${r.total ? 'each of them' : 'such a program'} could use without any further step: ${someNames(usable)}.`
+    : `None of the ${reach.places} usual places holds a credential that could be used as it is.`;
+  const out = [`${style.bold('Reach')}      ${wrap(first, WIDTH, pad).trimStart()}`];
+  out.push(wrap(second, WIDTH, pad));
+  if (reach.stores.length) out.push(style.dim(`${pad}Run "wasihit reach" for the list and what to do about each.`));
+  return out;
+}
+
+export function renderReach(ctx, reach, style, opts = {}) {
+  const { env, inventory: inv } = ctx;
+  const out = [header(ctx, style, 'reach'), '', lookedAt(ctx, style), ''];
+  const r = reach.runners;
+  const pad = '      ';
+
+  out.push(style.bold('Who could take something'));
+  out.push(wrap(runnersSentence(r), WIDTH, '  '));
+  if (r.floating) out.push(wrap(`${r.floating} of them can change without you choosing it: not pinned to a version, or kept up to date automatically.`, WIDTH, '  '));
+  if (r.skills) out.push(wrap(`${plural(r.skills, 'skill')} ${r.skills === 1 ? 'carries' : 'carry'} scripts as well, which an agent may run when it uses ${r.skills === 1 ? 'it' : 'them'}.`, WIDTH, '  '));
+  out.push(
+    style.dim(
+      wrap(
+        r.total
+          ? 'Each of them runs with your own access to files. If one is malicious, or is replaced by a malicious update, this is what it can read.'
+          : 'Anything you install for them later runs with your own access to files. This is what it could read.',
+        WIDTH,
+        '  ',
+      ),
+    ),
+  );
+  out.push('');
+
+  out.push(style.bold('What it could take'));
+  if (reach.stores.length === 0) out.push(`  Nothing found in the ${reach.places} places where developer tools usually keep credentials.`);
+  const max = opts.all ? Infinity : 6;
+  for (const group of GROUP_ORDER) {
+    const stores = reach.stores.filter((s) => s.group === group);
+    if (stores.length === 0) continue;
+    out.push(`  ${GROUPS[group]}`);
+    for (const s of stores) {
+      const mark = s.level === 'open' ? style.yellow(' !') : style.cyan(' -');
+      out.push(`  ${mark} ${style.bold(s.name)}${s.path ? style.dim(`  ${env.display(s.path)}`) : ''}${s.level === 'guarded' ? style.dim('  protected') : ''}`);
+      out.push(wrap(env.displayText(s.what), WIDTH, pad));
+      for (const l of (s.lines ?? []).slice(0, max)) out.push(style.dim(`${pad}${truncate(env.displayText(l), WIDTH - pad.length)}`));
+      if ((s.lines ?? []).length > max) out.push(style.dim(`${pad}…and ${s.lines.length - max} more. Run with --all to list everything.`));
+      out.push(style.dim(wrap(`It could: ${s.can}.`, WIDTH, pad, `${pad}          `)));
+      out.push(wrap(`To do: ${s.fix}`, WIDTH, pad, `${pad}       `));
+    }
+    out.push('');
+  }
+  if (reach.stores.length === 0) out.push('');
+
+  out.push(style.bold('Bottom line'));
+  let line;
+  if (reach.open) line = style.yellow(style.bold(`${plural(reach.open, 'of these', 'of these')} can be used ${reach.open === 1 ? 'as it is' : 'as they are'}${reach.guarded ? `; ${reach.guarded} more ${reach.guarded === 1 ? 'is' : 'are'} protected by a passphrase, a password or the system` : ''}.`));
+  else if (reach.guarded) line = style.green(style.bold(`None can be used as it is. ${plural(reach.guarded, 'store')} ${reach.guarded === 1 ? 'is' : 'are'} protected by a passphrase, a password or the system.`));
+  else line = style.green(style.bold('Nothing to take in the usual places.'));
+  out.push(`  ${line}`);
+  out.push(style.dim(wrap(`${reach.places} places were examined. Files were read only to count what is in them: nothing was copied, and no key or password is shown above.`, WIDTH, '  ')));
+  out.push(style.dim(wrap('This list is not a finding against you: it is what there would be to lose. It does not change the exit code.', WIDTH, '  ')));
+
+  if (reach.boundaries.length) {
+    out.push('', style.bold('What stands in the way'));
+    for (const b of reach.boundaries) out.push(wrap(`- ${b}`, WIDTH, '  ', '    '));
+    for (const s of reach.sources) out.push(style.dim(`    Source: ${s.url}`));
+  }
+  out.push('');
+  for (const l of reach.limits) out.push(style.dim(wrap(`Not covered: ${l}`, WIDTH, '  ', '  ')));
+  if (inv.issues.length) out.push(style.dim(`  ${plural(inv.issues.length, 'file')} could not be read${opts.verbose ? ':' : ' (run with --verbose to list them).'}`));
+  if (opts.verbose) for (const i of inv.issues) out.push(style.dim(`    ${env.display(i.path)}: ${i.problem}`));
+  out.push('', style.dim('Run "wasihit" to check this machine against known incidents.'));
   return out.join('\n');
 }
 
@@ -237,14 +352,13 @@ export function renderInventory(ctx, style, opts = {}) {
   }
 
   const all = inv.items;
-  const runs = all.filter((i) => i.flags.includes('runs-code') && i.enabled !== false).length;
-  const floating = all.filter((i) => (i.pin === 'none' || i.pin === 'remote') && i.enabled !== false && ['mcp-server', 'plugin'].includes(i.kind)).length;
+  const runners = countRunners(inv);
   const hidden = all.filter((i) => i.flags.includes('hidden-characters')).length;
   const secrets = all.filter((i) => i.flags.includes('inline-secret')).length;
   out.push(style.bold('Summary'));
   out.push(`  ${plural(all.length, 'item')} loaded by your coding agents and editors`);
-  out.push(`  ${plural(runs, 'entry', 'entries')} that start a program on this machine (hooks, MCP servers, command settings, plugin programs)`);
-  out.push(`  ${plural(floating, 'MCP server or plugin', 'MCP servers and plugins')} whose content can change without you choosing it`);
+  out.push(`  ${plural(runners.total, 'program')} started on this machine under your account${runners.total ? ` (${runners.parts.map((p) => plural(p.n, p.one, p.many)).join(', ')})` : ''}`);
+  if (runners.total) out.push(`  ${runners.floating} of those can change without you choosing it (not pinned to a version, or updated automatically)`);
   if (hidden) out.push(style.yellow(`  ${plural(hidden, 'file')} with invisible characters: worth opening in an editor that shows them`));
   if (secrets) out.push(style.yellow(`  ${plural(secrets, 'MCP server')} with a credential written in its configuration`));
   if (inv.issues.length) {
@@ -266,7 +380,7 @@ function samePathLoose(a, b) {
 export function renderCampaigns(checks, style) {
   const out = [style.bold('Incidents and exposures this version checks for'), ''];
   for (const c of checks) {
-    out.push(`${style.bold(c.title)}  ${style.dim(`reported ${c.disclosed} · id ${c.id}`)}`);
+    out.push(`${style.bold(c.title)}  ${style.dim(`${dated(c)} · id ${c.id}`)}`);
     out.push(wrap(c.summary, WIDTH, '  '));
     for (const s of c.sources) out.push(style.dim(`  ${s.title ? `${s.title}: ` : ''}${s.url}`));
     out.push('');

@@ -1,13 +1,20 @@
 // The list of checks: one per campaign in the feed, plus the checks written in code.
 
 import * as agentConfigSecrets from './agent-config-secrets.mjs';
+import * as agentGuardrails from './agent-guardrails.mjs';
+import * as hiddenInstructions from './hidden-instructions.mjs';
 import { runCampaign } from './engine.mjs';
 import { loadFeed } from '../feed.mjs';
 
 /**
- * @returns {{checks:{id:string, kind:string, title:string, disclosed:string, summary:string, sources:object[], run:Function}[],
- *            problems:{file:string, problems:string[]}[]}}  newest first
+ * @returns {{checks:{id:string, kind:string, title:string, disclosed?:string, summary:string, sources:object[], run:Function}[],
+ *            problems:{file:string, problems:string[]}[]}}  newest first. `kind` is 'campaign' for a
+ *            published incident and 'exposure' for a standing check of this machine's own setup;
+ *            a standing check that does not follow from one piece of research has no date.
  */
+/** The checks written in code. Each module exports meta, page (what it looks at, in plain words) and run. */
+export const BUILT_IN = [agentConfigSecrets, hiddenInstructions, agentGuardrails];
+
 export function listChecks(feedDir) {
   const { campaigns, problems } = loadFeed(feedDir);
   const checks = campaigns.map((c) => ({
@@ -19,8 +26,8 @@ export function listChecks(feedDir) {
     sources: c.sources ?? [],
     run: (ctx) => runCampaign(c, ctx),
   }));
-  checks.push({ ...agentConfigSecrets.meta, run: agentConfigSecrets.run });
-  checks.sort((a, b) => (a.disclosed < b.disclosed ? 1 : a.disclosed > b.disclosed ? -1 : 0));
+  for (const builtIn of BUILT_IN) checks.push({ ...builtIn.meta, run: builtIn.run });
+  checks.sort(newestFirst);
   return { checks, problems };
 }
 
@@ -50,6 +57,13 @@ export function runChecks(ctx, checks, only = []) {
 }
 
 export const STATUS_ORDER = ['hit', 'exposed', 'note', 'unknown', 'clear'];
+
+/** Sort order for checks and results: newest report first, undated standing checks last. */
+export function newestFirst(a, b) {
+  const x = a.disclosed ?? '';
+  const y = b.disclosed ?? '';
+  return x < y ? 1 : x > y ? -1 : 0;
+}
 
 /** 0 when nothing needs action, 1 when something was found. */
 export function exitCodeFor(results) {

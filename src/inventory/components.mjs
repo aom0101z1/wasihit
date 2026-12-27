@@ -89,14 +89,18 @@ export function addSkill(inv, dir, base) {
   const flags = [...tree.flags, ...(base.flags ?? [])];
   if (fm.nested.hooks !== undefined || fm.data.hooks !== undefined) flags.push('declares-hooks');
 
-  // Invisible characters anywhere in the skill's text files.
+  // Invisible characters anywhere in the skill's text files. A file where they spell out
+  // readable text is reported in preference to one where they do not.
   let hidden = hiddenCharacters(text);
-  if (!hidden) {
+  if (hidden) hidden.file = 'SKILL.md';
+  if (!hidden || !hidden.message) {
     for (const e of textFilesOf(tree.entries, 60)) {
       if (e.rel === 'SKILL.md') continue;
       const t = readText(e.abs, null, 512 * 1024);
-      hidden = t ? hiddenCharacters(t) : null;
-      if (hidden) break;
+      const found = t ? hiddenCharacters(t) : null;
+      if (!found || (hidden && !found.message)) continue;
+      hidden = { ...found, file: e.rel };
+      if (hidden.message) break;
     }
   }
   if (hidden) flags.push('hidden-characters');
@@ -142,7 +146,8 @@ export function addMarkdownItems(inv, dir, kind, base) {
         const fm = parseFrontmatter(text);
         const flags = [...(base.flags ?? [])];
         if (fm.nested.hooks !== undefined || fm.data.hooks !== undefined) flags.push('declares-hooks');
-        if (hiddenCharacters(text)) flags.push('hidden-characters');
+        const hidden = hiddenCharacters(text);
+        if (hidden) flags.push('hidden-characters');
         const stem = e.name.replace(/\.mdc?$/i, '');
         inv.add({
           ...base,
@@ -158,6 +163,7 @@ export function addMarkdownItems(inv, dir, kind, base) {
             model: fm.data.model,
             permissionMode: fm.data.permissionMode,
             declaresMcpServers: fm.nested.mcpServers !== undefined || undefined,
+            hidden: hidden ?? undefined,
           },
         });
         n += 1;

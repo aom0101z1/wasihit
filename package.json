@@ -1,6 +1,6 @@
 {
   "name": "wasihit",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Was I hit? A read-only, offline check for known attacks on AI coding agents, plus an inventory of everything your agents load.",
   "homepage": "https://wasihit.com",
   "repository": {
@@ -27,7 +27,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "start": "node bin/wasihit.mjs"
+    "start": "node bin/wasihit.mjs",
+    "site": "node scripts/build-site.mjs"
   },
   "keywords": [
     "security",

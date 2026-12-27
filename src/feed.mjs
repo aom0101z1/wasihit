@@ -20,6 +20,7 @@ export function validateCampaign(c) {
   }
   if (typeof c.id === 'string' && !/^[a-z0-9][a-z0-9-]*$/.test(c.id)) problems.push('"id" must be lower-case letters, digits and hyphens');
   if (typeof c.disclosed === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(c.disclosed)) problems.push('"disclosed" must be a date like 2026-12-21');
+  if (c.short !== undefined && (typeof c.short !== 'string' || c.short === '' || c.short.length > 200)) problems.push('"short" must be one sentence of at most 200 characters');
   if (!Array.isArray(c.sources) || c.sources.length === 0) problems.push('at least one source is required: every indicator must be traceable to published research');
   else for (const s of c.sources) if (!isObject(s) || typeof s.url !== 'string' || !/^https:\/\//.test(s.url)) problems.push('each source needs an https url');
   if (!Array.isArray(c.indicators) || c.indicators.length === 0) problems.push('at least one indicator is required');
@@ -37,6 +38,15 @@ export function validateCampaign(c) {
       if (!known.has(ind.type)) problems.push(`indicator "${ind.id}": unknown type "${ind.type}"`);
       if (ind.level !== undefined && !['note', 'warning', 'critical'].includes(ind.level)) problems.push(`indicator "${ind.id}": level must be note, warning or critical`);
       if (typeof ind.meaning !== 'string' || ind.meaning === '') problems.push(`indicator "${ind.id}": "meaning" is required, in plain words`);
+      if (ind.type === 'mcp-command') {
+        const listed = (key) => Array.isArray(ind[key]) && ind[key].length > 0 && ind[key].every((v) => typeof v === 'string' && v !== '');
+        if (!listed('commands') && !listed('contains')) problems.push(`indicator "${ind.id}": needs "commands" or "contains"`);
+        // The indicator it defers to has to run first, so it has to come earlier in the file.
+        if (ind.unlessRead !== undefined) {
+          const earlier = c.indicators.slice(0, c.indicators.indexOf(ind)).find((x) => isObject(x) && x.id === ind.unlessRead);
+          if (!earlier || earlier.type !== 'file-contains') problems.push(`indicator "${ind.id}": "unlessRead" must name an earlier file-contains indicator`);
+        }
+      }
     }
   }
   return problems;

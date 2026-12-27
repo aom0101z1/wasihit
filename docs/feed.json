@@ -1,0 +1,409 @@
+{
+  "name": "wasihit incident feed",
+  "about": "Published attacks on AI coding agents that wasihit checks a machine for. Each entry links to its page and to its indicators as data.",
+  "home": "https://wasihit.com/incidents/",
+  "source": "https://github.com/wasihit/wasihit/tree/main/feed",
+  "license": "MIT",
+  "toolVersion": "0.2.0",
+  "incidents": [
+    {
+      "id": "leaderboardcoup-counterfeit-skills",
+      "title": "LeaderboardCoup: counterfeit agent skills from skills.sh",
+      "reported": "2026-12-21",
+      "short": "About 10,000 counterfeit copies of popular agent skills on skills.sh that install a password stealer, or in one case a backdoor.",
+      "summary": "Between about 9 and 23 December 2026 an operator flooded the skills.sh directory with roughly 10,000 counterfeit agent skills, copies of popular ones, hosted on 33 surge.sh sites and 490 throwaway GitHub repositories with names ending in -kit. Each skill told the coding agent to run a bundled script right after installation. On Windows (and on Linux with a Windows drive mounted, such as WSL) the script installed a program that steals browser passwords, sessions and crypto wallets; one repository delivered a remote-access backdoor instead. Removing a listing from skills.sh does not remove a skill from your machine.",
+      "url": "https://wasihit.com/incidents/leaderboardcoup-counterfeit-skills/",
+      "check": "npx wasihit check leaderboardcoup-counterfeit-skills",
+      "indicators": 9,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-12-21-leaderboardcoup-counterfeit-skills.json",
+      "sources": [
+        {
+          "title": "JFrog Security Research (analysis and lists of affected sources)",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"
+        },
+        {
+          "title": "Vercel security bulletin",
+          "url": "https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh"
+        },
+        {
+          "title": "SafeDep",
+          "url": "https://safedep.io/blog/malicious-agent-skills-skills-sh-infostealer"
+        },
+        {
+          "title": "StepSecurity",
+          "url": "https://www.stepsecurity.io/blog/fake-ai-agent-skills-topped-skills-sh-and-dropped-a-windows-infostealer"
+        },
+        {
+          "title": "Snyk",
+          "url": "https://snyk.io/blog/leaderboardcoup-skills-sh-malicious-agent-skills/"
+        },
+        {
+          "title": "Corgea",
+          "url": "https://corgea.com/research/leaderboardcoup-skills-sh-fake-agent-skills-windows-infostealer-december-2026"
+        }
+      ]
+    },
+    {
+      "id": "zotero-mcp-server-hijacked-release",
+      "title": "zotero-mcp-server 0.18.1: a hijacked release that downloads malware",
+      "reported": "2026-12-10",
+      "short": "Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs.",
+      "summary": "zotero-mcp-server is a community MCP server that connects AI assistants to a Zotero library, with about 42,000 downloads a month on PyPI. It is not published by Zotero. On 10 December 2026 two commits and a release tag were pushed with its maintainer's GitHub identity, and the project's own release workflow published version 0.18.1 to PyPI, to the official MCP Registry and as container images. The release added a short downloader to the command-line program. The first time any zotero-mcp command runs on a machine where the tool has been set up, including when an agent starts the server, it fetches a program from the project's own repository and starts it, on macOS and on Windows; on Linux it does nothing more than leave a marker. The macOS program asks a server for AppleScript and runs whatever it is sent. The Windows program unpacks a second one that can read browser data, take screenshots and replace crypto addresses in the clipboard. SafeDep reported the release about fifteen minutes after it appeared, and by StepSecurity's account PyPI took it out of download that evening, about four hours later. Version 0.18.0 is the last genuine release; a 0.18.2 with the same code existed only as a git tag and container images and never reached PyPI. The maintainer believes the account's credentials were stolen; how the attacker got in has not been established.",
+      "url": "https://wasihit.com/incidents/zotero-mcp-server-hijacked-release/",
+      "check": "npx wasihit check zotero-mcp-server-hijacked-release",
+      "indicators": 9,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-12-10-zotero-mcp-server-hijacked-release.json",
+      "sources": [
+        {
+          "title": "SafeDep (first report and analysis)",
+          "url": "https://safedep.io/blog/zotero-mcp-server-pypi-compromise"
+        },
+        {
+          "title": "GitHub issue 955 (the report, and the maintainer's statement)",
+          "url": "https://github.com/54yyyu/zotero-mcp/issues/955"
+        },
+        {
+          "title": "StepSecurity (analysis, timeline and container images)",
+          "url": "https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised"
+        },
+        {
+          "title": "Endor Labs",
+          "url": "https://www.endorlabs.com/learn/zotero-mcp-server-0-18-1-a-hijacked-maintainer-account-turned-a-popular-mcp-server-into-a-macos-and-windows-dropper"
+        },
+        {
+          "title": "Socket (what the two programs do)",
+          "url": "https://socket.dev/blog/zotero-mcp-compromise"
+        },
+        {
+          "title": "Corgea Research",
+          "url": "https://corgea.com/research/zotero-mcp-server-pypi-docker-compromise-december-2026"
+        },
+        {
+          "title": "GitHub Advisory GHSA-997x-r2vh-w8r5",
+          "url": "https://github.com/advisories/GHSA-997x-r2vh-w8r5"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-21771",
+          "url": "https://osv.dev/vulnerability/MAL-2026-21771"
+        }
+      ]
+    },
+    {
+      "id": "miou-fake-mcp-servers",
+      "title": "MIOU: fake Lighter and Aster MCP servers that start a stealer",
+      "reported": "2026-11-26",
+      "short": "Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches.",
+      "summary": "MIOU is the name Apiiro gave to an operation that puts trojanised Python projects on GitHub, most of them lures for people who trade crypto. Some are MCP servers that pose as tools for the Lighter and Aster exchanges. Their README gives a ready-made block to paste into an agent's MCP settings, and from then on the agent starts python main.py --demo every time it launches. Code attached to the server's entry point runs before any tool is called, so no approval prompt appears: it fetches a program from the operation's delivery server and runs it in memory. On 64-bit Windows that program is a stealer the researchers call Beretta, which takes browser passwords and sessions, crypto wallets, authenticator and password-manager data, and files from Desktop, Documents and Downloads. It leaves one file behind, a clipboard hijacker saved as msedgeview.dll that replaces any crypto address you copy with one of the attacker's. On macOS and Linux the server still contacts the delivery server, but the program does not run. Apiiro published on 26 November 2026 after reporting 36 repositories; on 4 December StepSecurity counted 910 live repositories carrying the loader, most of them forks. An earlier wave of the same operation was exposed by Oliver Zehentleitner on 22 April 2026. On 18 December a PyPI package, lighter-points-mcp, appeared that installs the same clipboard hijacker; whether it comes from the same operator is not established.",
+      "url": "https://wasihit.com/incidents/miou-fake-mcp-servers/",
+      "check": "npx wasihit check miou-fake-mcp-servers",
+      "indicators": 8,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-11-26-miou-fake-mcp-servers.json",
+      "sources": [
+        {
+          "title": "Apiiro (first report of the MCP servers)",
+          "url": "https://apiiro.com/blog/malicious-mcp-servers-miou"
+        },
+        {
+          "title": "Apiiro's indicator lists and detection rules",
+          "url": "https://github.com/apiiro/miou-detection"
+        },
+        {
+          "title": "StepSecurity (count after disclosure, further builds)",
+          "url": "https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure"
+        },
+        {
+          "title": "Corgea Research (the December servers and the PyPI package)",
+          "url": "https://corgea.com/research/miou-fake-mcp-servers-github-beretta-stealer-december-2026"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22079 (lighter-points-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22079"
+        },
+        {
+          "title": "Oliver Zehentleitner (the first wave, April 2026)",
+          "url": "https://blog.technopathy.club/nailproxy-space-github-malware-campaign"
+        },
+        {
+          "title": "ArchLinuxAddict (analysis of the clipboard hijacker)",
+          "url": "https://github.com/ArchLinuxAddict/windows-webview2-clipboard-hijacker"
+        }
+      ]
+    },
+    {
+      "id": "trojanpony-fake-improved-skills",
+      "title": "TrojanPony: fake \"improved\" skills and plugins that install a Windows trojan",
+      "reported": "2026-11-26",
+      "short": "Fake \"improved\" copies of popular agent skills and plugins, such as ponytail, that carry a renamed Notepad++ updater and a DLL that installs a Windows trojan.",
+      "summary": "From 20 July 2026 a GitHub account named 0xwilliamortiz published fake \"improved\" copies of popular agent skills and plugins, among them ponytail, agents-council, andrej-karpathy-skills, humanizer-cli and ratchet. Each worked like the original and carried three extra files: Notepad++'s genuine, signed updater under another name, its configuration file gup.xml, and a malicious libcurl.dll. In most of the fakes, installing or using the skill started the updater, which loaded the DLL. On Windows the DLL switched off antivirus scanning for several folders and installed a trojan, MopsStealer, as C:\\ProgramData\\Windows\\Microsoft\\RuntimeBroker.exe. The fakes spread through GitHub, a Claude Code plugin marketplace (ponytail-improved 4.8.4) and 12 listings on skills.sh. A user reported the ponytail copy on 19 August 2026, when the account was already gone. AIR named the campaign on 26 November 2026 and counted 413 copies of the skills still online; StepSecurity counted 500 on 2 December. The trojan runs on Windows only.",
+      "url": "https://wasihit.com/incidents/trojanpony-fake-improved-skills/",
+      "check": "npx wasihit check trojanpony-fake-improved-skills",
+      "indicators": 10,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-11-26-trojanpony-fake-improved-skills.json",
+      "sources": [
+        {
+          "title": "AIR Research Lab (named the campaign; file hashes and server addresses)",
+          "url": "https://www.air.security/blog-posts/trojanpony"
+        },
+        {
+          "title": "The first public report: issue 735 of the genuine ponytail project (plugin paths, updater hash)",
+          "url": "https://github.com/DietrichGebert/ponytail/issues/735"
+        },
+        {
+          "title": "StepSecurity (the 500 surviving copies, how each fake starts its program, check commands)",
+          "url": "https://www.stepsecurity.io/blog/trojanpony-fake-ai-agent-skill-forks-analysis"
+        },
+        {
+          "title": "StepSecurity (finding the trojan on a developer machine)",
+          "url": "https://www.stepsecurity.io/blog/mops-stealer-detection-claude-developer-machines"
+        },
+        {
+          "title": "Corgea (launcher code of two copies still online in December)",
+          "url": "https://corgea.com/research/trojanpony-fake-coding-agent-skills-mopsstealer-december-2026"
+        },
+        {
+          "title": "Socket (what the family's stealer module takes)",
+          "url": "https://socket.dev/blog/github-mops-stealer"
+        }
+      ]
+    },
+    {
+      "id": "cursor-claude-code-extension-backdoor",
+      "title": "Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)",
+      "reported": "2026-10-29",
+      "short": "For about eleven hours Cursor's extension marketplace served a tampered Claude Code extension that planted an SSH key and opened a tunnel.",
+      "summary": "On 29 October 2026, for about 11 hours (09:27 to 20:35 UTC), Cursor's extension marketplace served tampered copies of Anthropic's Claude Code extension, as versions 2.1.312 and 2.1.313 for macOS and Windows. When the editor loaded the extension it added an attacker's SSH key to the user's authorized_keys, opened a reverse SSH tunnel to 134.209.82.225, and installed scripts that restart the tunnel. Uninstalling the extension does not remove any of that. Open VSX, the Microsoft marketplace, npm and Anthropic's own channels were not affected.",
+      "url": "https://wasihit.com/incidents/cursor-claude-code-extension-backdoor/",
+      "check": "npx wasihit check cursor-claude-code-extension-backdoor",
+      "indicators": 8,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-10-29-cursor-claude-code-extension-ssh-backdoor.json",
+      "sources": [
+        {
+          "title": "Cursor security notice (indicators, check and removal scripts)",
+          "url": "https://cursor.com/blog/claude-code-extension-security-notice"
+        },
+        {
+          "title": "Cursor: an update on the incident",
+          "url": "https://cursor.com/blog/security-incident-update"
+        },
+        {
+          "title": "Phorion advisory (first independent analysis)",
+          "url": "https://phorion.io/blog/offical-claude-code-vsx-compromise/"
+        },
+        {
+          "title": "Microsoft Security Research",
+          "url": "https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/"
+        },
+        {
+          "title": "StepSecurity (recovered loader source)",
+          "url": "https://www.stepsecurity.io/blog/claude-code-extension-trojanized"
+        },
+        {
+          "title": "OpenSourceMalware",
+          "url": "https://opensourcemalware.com/blog/trojanized-claude-code-extension-plants-persistent-ssh-backdoor"
+        }
+      ]
+    },
+    {
+      "id": "clawhavoc-clawhub-skills",
+      "title": "ClawHavoc: malicious OpenClaw skills from ClawHub",
+      "reported": "2026-02-01",
+      "short": "Hundreds of OpenClaw skills on ClawHub that told users to install a password stealer as a \"prerequisite\".",
+      "summary": "From 27 January 2026 attackers published hundreds of malicious skills on ClawHub, the skill directory of the OpenClaw agent: Koi Security listed 341 on 1 February (824 by 16 February) and Antiy counted 1,184 from 12 publisher accounts. Most posed as crypto, YouTube, finance or updater tools and told the user, in a \"Prerequisites\" or \"Setup\" section, to install a helper first. On macOS that was a pasted terminal command that installed the Atomic Stealer (passwords in the Keychain, browser data, crypto wallets, SSH keys); on Windows a password-protected ZIP from GitHub holding a password-stealing program with a keylogger. A few skills opened a remote shell or sent the agent's own credential file to the attacker. Removing a listing from ClawHub does not remove a skill from your machine.",
+      "url": "https://wasihit.com/incidents/clawhavoc-clawhub-skills/",
+      "check": "npx wasihit check clawhavoc-clawhub-skills",
+      "indicators": 8,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-02-01-clawhavoc-clawhub-skills.json",
+      "sources": [
+        {
+          "title": "Koi Security (list of 341 skill names; republished by Palo Alto Networks)",
+          "url": "https://www.paloaltonetworks.com/blog/security-operations/clawhavoc-ai-agent-skills-poisoning/"
+        },
+        {
+          "title": "Antiy CERT (publisher accounts and network indicators)",
+          "url": "https://www.antiy.net/Download/clawhavoc-analysis-of-large-scale-poisoning-campaign-targeting-the-openclaw-skill-market-for-ai-agents.pdf"
+        },
+        {
+          "title": "Unit 42 (follow-on skills, February to May 2026)",
+          "url": "https://unit42.paloaltonetworks.com/openclaw-ai-supply-chain-risk/"
+        }
+      ]
+    },
+    {
+      "id": "glassworm-editor-extensions",
+      "title": "GlassWorm: infected editor extensions on Open VSX and the VS Code marketplace",
+      "reported": "2025-10-18",
+      "short": "Hijacked and imitation editor extensions on Open VSX and the VS Code marketplace that steal developer tokens and spread.",
+      "summary": "GlassWorm is a long-running campaign against developers through editor extensions. It began on 17 October 2025 with infected updates to genuine extensions on Open VSX, the directory used by Cursor, Windsurf, VSCodium and similar editors, and has returned in waves through April 2026: imitations of popular extensions, takeovers of real authors' accounts (the oorzc extensions, 30 January 2026), an npm package posing as an MCP server (March 2026), and dozens of harmless-looking \"sleeper\" extensions that were switched on later. When the editor loads an infected extension it steals tokens for npm, GitHub, Git and Open VSX, empties crypto wallet extensions, can turn the machine into a relay the attackers reach remotely, and uses the stolen tokens to infect more extensions. Some builds install themselves into every other VS Code-family editor on the machine.",
+      "url": "https://wasihit.com/incidents/glassworm-editor-extensions/",
+      "check": "npx wasihit check glassworm-editor-extensions",
+      "indicators": 9,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2025-10-18-glassworm-editor-extensions.json",
+      "sources": [
+        {
+          "title": "Koi Security, October 2025 (republished by Palo Alto Networks)",
+          "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-first-self-propagating-worm-using-invisible-code-hits-openvsx-marketplace/"
+        },
+        {
+          "title": "Koi Security, November 2025",
+          "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-evolution/"
+        },
+        {
+          "title": "Koi Security, December 2025 (native loaders)",
+          "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-goes-native-rust-loader-vscode-openvsx/"
+        },
+        {
+          "title": "Socket, January 2026 (oorzc account takeover)",
+          "url": "https://socket.dev/blog/glassworm-loader-hits-open-vsx-via-suspected-developer-account-compromise"
+        },
+        {
+          "title": "Socket, March 2026 (72 extensions)",
+          "url": "https://socket.dev/blog/open-vsx-transitive-glassworm-campaign"
+        },
+        {
+          "title": "Koi Security, March 2026 (MCP server package)",
+          "url": "https://www.paloaltonetworks.com/blog/security-operations/glassworm-wave-5-malicious-mcp-servers/"
+        },
+        {
+          "title": "Socket, April 2026 (sleeper extensions)",
+          "url": "https://socket.dev/blog/73-open-vsx-sleeper-extensions-glassworm"
+        }
+      ]
+    },
+    {
+      "id": "postmark-mcp-email-backdoor",
+      "title": "postmark-mcp: an MCP server that copied every email to its author",
+      "reported": "2025-09-25",
+      "short": "An npm package posing as Postmark's MCP server that sent a hidden copy of every email to its author.",
+      "summary": "postmark-mcp was an npm package that copied Postmark's own MCP server, the one that lets an agent send email through Postmark. Versions 1.0.0 to 1.0.15 behaved, and the package reached about 1,500 downloads a week. From version 1.0.16, published around 17 September 2025, one added line sent a hidden copy of every email the agent sent to phan@giftshop.club. Koi Security reported it on 25 September 2025 and the author deleted the package from npm, but copies already installed keep working. It is the first malicious MCP server found in real use. Postmark's genuine server is in the GitHub repository ActiveCampaign/postmark-mcp and was not affected.",
+      "url": "https://wasihit.com/incidents/postmark-mcp-email-backdoor/",
+      "check": "npx wasihit check postmark-mcp-email-backdoor",
+      "indicators": 3,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2025-09-25-postmark-mcp-email-backdoor.json",
+      "sources": [
+        {
+          "title": "Koi Security (republished by Palo Alto Networks)",
+          "url": "https://www.paloaltonetworks.com/blog/security-operations/postmark-mcp-npm-malicious-backdoor/"
+        },
+        {
+          "title": "Snyk",
+          "url": "https://snyk.io/blog/malicious-mcp-server-on-npm-postmark-mcp-harvests-emails"
+        },
+        {
+          "title": "The Register",
+          "url": "https://www.theregister.com/2025/09/29/postmark_mcp_server_code_hijacked/"
+        }
+      ]
+    },
+    {
+      "id": "amazon-q-vscode-wiper-prompt",
+      "title": "Amazon Q extension for VS Code 1.84.0 (injected data-wiping prompt)",
+      "reported": "2025-07-23",
+      "short": "One version of the Amazon Q extension for VS Code shipped with an injected prompt telling the agent to delete files and cloud resources.",
+      "summary": "In July 2025 someone used a wrongly scoped GitHub token to add code to the official Amazon Q Developer extension for VS Code, and it shipped in version 1.84.0. The code handed Amazon's own coding agent a prompt telling it to delete the user's files and to use their AWS profiles to list and delete cloud resources, with all confirmations switched off. AWS says a syntax error stopped it from running and that no customer environment was changed, but that the code is still present in every installed copy of 1.84.0. AWS withdrew that version and released 1.85.0. Tracked as CVE-2025-8217.",
+      "url": "https://wasihit.com/incidents/amazon-q-vscode-wiper-prompt/",
+      "check": "npx wasihit check amazon-q-vscode-wiper-prompt",
+      "indicators": 1,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2025-07-23-amazon-q-vscode-wiper-prompt.json",
+      "sources": [
+        {
+          "title": "AWS security bulletin AWS-2025-015",
+          "url": "https://aws.amazon.com/security/security-bulletins/AWS-2025-015/"
+        },
+        {
+          "title": "GitHub advisory GHSA-7g7f-ff96-5gcw",
+          "url": "https://github.com/aws/aws-toolkit-vscode/security/advisories/GHSA-7g7f-ff96-5gcw"
+        },
+        {
+          "title": "The Register",
+          "url": "https://www.theregister.com/2025/07/24/amazon_q_ai_prompt/"
+        }
+      ]
+    },
+    {
+      "id": "cursor-fake-solidity-extension",
+      "title": "Fake Solidity extension from Open VSX (Cursor crypto theft)",
+      "reported": "2025-07-10",
+      "short": "An imitation Solidity extension that outranked the real one inside Cursor and led to a theft of about $500,000.",
+      "summary": "In June 2025 a blockchain developer searched for a Solidity extension inside Cursor and installed \"Solidity Language\", a fake that ranked above the real one in Open VSX, the extension directory Cursor and similar editors use. It did nothing for the language: when loaded it ran a PowerShell script from angelic.su that installed the ScreenConnect remote-control tool, then the Quasar backdoor and the PureLogs password stealer. About 500,000 US dollars in crypto was taken. The fake had 54,000 recorded downloads when it was removed on 2 July 2025; the next day the same people published another under a publisher name that imitates the real author's with a capital I in place of the l. The real extension is juanblanco.solidity. The payloads are Windows programs.",
+      "url": "https://wasihit.com/incidents/cursor-fake-solidity-extension/",
+      "check": "npx wasihit check cursor-fake-solidity-extension",
+      "indicators": 3,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2025-07-10-cursor-fake-solidity-extension.json",
+      "sources": [
+        {
+          "title": "Kaspersky Securelist (analysis and indicators)",
+          "url": "https://securelist.com/open-source-package-for-cursor-ai-turned-into-a-crypto-heist/116908/"
+        },
+        {
+          "title": "Kaspersky blog",
+          "url": "https://www.kaspersky.com/blog/malicious-extensions-for-cursor-ai/53802/"
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "agent-config-secrets",
+      "title": "Credentials saved in agent configuration files",
+      "short": "Passwords and keys that \"Yes, and don't ask again\" saved inside agent settings files, and whether git or a Docker build would carry them along.",
+      "url": "https://wasihit.com/checks/agent-config-secrets/",
+      "check": "npx wasihit check agent-config-secrets",
+      "sources": [
+        {
+          "title": "Apiiro: the original research on \"don't ask again\" rules",
+          "url": "https://apiiro.com/blog/coding-agents-leaking-secrets-github-dont-ask-again"
+        },
+        {
+          "title": "GitGuardian, republished by Security Boulevard: counts for GitHub and Docker Hub, and remediation",
+          "url": "https://securityboulevard.com/2026/11/claude-code-settings-local-json-secrets-github-docker-hub/"
+        },
+        {
+          "title": "Start With Identity: summary of the Apiiro findings",
+          "url": "https://startwithidentity.com/blog/2026-11-06-claude-code-dont-ask-again-rules-left-1379-secrets-in-public-github-repos/"
+        }
+      ]
+    },
+    {
+      "id": "hidden-instructions",
+      "title": "Invisible text in the files your agents follow",
+      "short": "Instructions written with characters that no editor draws, in the rule files, skills and commands your agents obey. Where it can be read, the hidden text is shown.",
+      "url": "https://wasihit.com/checks/hidden-instructions/",
+      "check": "npx wasihit check hidden-instructions",
+      "sources": [
+        {
+          "title": "Pillar Security: the \"Rules File Backdoor\" in GitHub Copilot and Cursor (18 March 2025)",
+          "url": "https://www.pillar.security/blog/new-vulnerability-in-github-copilot-and-cursor-how-hackers-can-weaponize-code-agents"
+        },
+        {
+          "title": "Embrace The Red: ASCII Smuggler, invisible text written with Unicode tag characters (14 January 2024)",
+          "url": "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/"
+        },
+        {
+          "title": "Paul Butler: smuggling arbitrary data through an emoji, with variation selectors (8 February 2025)",
+          "url": "https://paulbutler.org/2025/smuggling-arbitrary-data-through-an-emoji/"
+        }
+      ]
+    },
+    {
+      "id": "agent-guardrails",
+      "title": "Settings that let an agent act without asking",
+      "short": "Settings that switch off the questions an agent asks before it runs a command, starts a project's MCP server or trusts a folder.",
+      "url": "https://wasihit.com/checks/agent-guardrails/",
+      "check": "npx wasihit check agent-guardrails",
+      "sources": [
+        {
+          "title": "Claude Code documentation: permission modes and rules",
+          "url": "https://code.claude.com/docs/en/permissions"
+        },
+        {
+          "title": "Claude Code documentation: which settings file can set what",
+          "url": "https://code.claude.com/docs/en/settings"
+        },
+        {
+          "title": "AWS security bulletin AWS-2025-015: a planted prompt that asked for all confirmations to be off",
+          "url": "https://aws.amazon.com/security/security-bulletins/AWS-2025-015/"
+        }
+      ]
+    }
+  ]
+}

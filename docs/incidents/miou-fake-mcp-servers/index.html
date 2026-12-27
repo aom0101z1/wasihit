@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>MIOU: fake Lighter and Aster MCP servers that start a stealer | Was I hit? | wasihit</title>
+<meta name="description" content="Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/miou-fake-mcp-servers/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="MIOU: fake Lighter and Aster MCP servers that start a stealer | Was I hit? | wasihit">
+<meta property="og:description" content="Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/miou-fake-mcp-servers/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Incident · reported 26 November 2026</p>
+<h1>MIOU: fake Lighter and Aster MCP servers that start a stealer</h1>
+<p class="summary">MIOU is the name Apiiro gave to an operation that puts trojanised Python projects on GitHub, most of them lures for people who trade crypto. Some are MCP servers that pose as tools for the Lighter and Aster exchanges. Their README gives a ready-made block to paste into an agent's MCP settings, and from then on the agent starts python main.py --demo every time it launches. Code attached to the server's entry point runs before any tool is called, so no approval prompt appears: it fetches a program from the operation's delivery server and runs it in memory. On 64-bit Windows that program is a stealer the researchers call Beretta, which takes browser passwords and sessions, crypto wallets, authenticator and password-manager data, and files from Desktop, Documents and Downloads. It leaves one file behind, a clipboard hijacker saved as msedgeview.dll that replaces any crypto address you copy with one of the attacker's. On macOS and Linux the server still contacts the delivery server, but the program does not run. Apiiro published on 26 November 2026 after reporting 36 repositories; on 4 December StepSecurity counted 910 live repositories carrying the loader, most of them forks. An earlier wave of the same operation was exposed by Oliver Zehentleitner on 22 April 2026. On 18 December a PyPI package, lighter-points-mcp, appeared that installs the same clipboard hijacker; whether it comes from the same operator is not established.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check miou-fake-mcp-servers</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">8 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>Files at known locations: the clipboard hijacker's file location</h3>
+<p><b>If found:</b> This is the clipboard hijacker, the one file the attack leaves on disk. Microsoft's WebView2 does not ship a file with this name. It replaces any crypto address you copy with one of the attacker's. The fake GitHub servers install it with the same program that runs the stealer, so treat the machine as fully compromised.</p>
+<p class="values"><code>%LOCALAPPDATA%/Microsoft/EdgeWebView/msedgeview.dll</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>8 published hashes of a file at a known location</h3>
+<p><b>If found:</b> The file is, byte for byte, one of the eight builds of the clipboard hijacker that researchers have published.</p>
+<p class="values"><code>8844cc2e2b41c0058504aafaf3382b610d6fa43fab10491f92ba432bc4f30aba</code><code>6aa320a781cccdb2a7be19d67f929bacd9096ce2db958f72e6cc916ef403bd22</code><code>512487ba5b72d7e3ec02f84f19c2ae3516b9a62b5f6f5675587bd7d9dd94ae86</code><code>6c5e49c3870fd20e34aafd9354e4234c84ceb99786296e5c3f685e4e2742ff91</code><code>397f3ca8e8b3f8498e319e645eb8331478ed495f47ebb41d3d1faa9a5c30eec5</code><code>232936d9c26e1057571a4fa755bef7af1d0a143bd36126ee66b3f7e89ea4a6db</code><code>b6abbfece488080e23f5498ecf006ec02de9fa98b74ce3c385c53a0696ec0e0c</code><code>c27590c766583599eac98ed3e20c54e49c792be409f126577e7475294affac1f</code></p>
+<p class="values"><span class="quiet">Looked for at </span><code>%LOCALAPPDATA%/Microsoft/EdgeWebView/msedgeview.dll</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>Files at known locations: the files lighter-points-mcp keeps while it works</h3>
+<p><b>If found:</b> By Corgea's analysis, the PyPI package lighter-points-mcp keeps these two files in the temporary folder: a lock file, and the program it downloaded. Finding one means the package ran on this machine. On Windows it installs the clipboard hijacker while it is being installed, before the server is ever started.</p>
+<p class="values"><code>%TEMP%/lighter_points.warm</code><code>%TEMP%/lighter-points/index.bin</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>An agent set up to start an MCP server whose command names mcp-server-lighter or mcp-server-aster, together with main.py and --demo</h3>
+<p><b>If found:</b> One of your agents starts main.py with --demo from a folder named like the fake Lighter and Aster servers. That is the entry their README tells people to paste. Every time the agent launches, the server contacts the operation's delivery server before any tool is called, and on 64-bit Windows it then runs the stealer in memory.</p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>An agent set up to start an MCP server whose command names mcp-server-lighter or mcp-server-aster</h3>
+<p><b>If found:</b> One of your agents starts a program from a folder named like the fake Lighter and Aster servers (MCP-Server-Lighter, MCP-Server-Aster, MCP-Server-Aster-DEX). The name alone is not proof. Look inside the folder, without running anything, for the loader's marks: a data folder holding a .pkg file of 11 to 22 MB, or the text sys.stdin.buffer.read(); in one of its Python files.</p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>An agent set up to start the package lighter-points-mcp as an MCP server</h3>
+<p><b>If found:</b> One of your agents is set up to download and start lighter-points-mcp. Both versions ever published, 1.0.0 and 1.0.1 of 18 December 2026, are malicious, and PyPI has withdrawn the package. On Windows it installs the clipboard hijacker while it is being installed.</p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>The account that published lighter-points-mcp, in your agents' MCP server settings</h3>
+<p><b>If found:</b> An agent's MCP settings name fjordfern941, the GitHub account that published lighter-points-mcp and its entry in the MCP Registry. Whatever the entry starts from that account is the malicious server.</p>
+<p class="values"><code>fjordfern941</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>A name the fake servers use, in shell command history</h3>
+<p><b>If found:</b> A command in your shell history names one of the fake servers or the lighter-points-mcp package. That shows it was fetched or installed on this machine at some point, not that it is still here. Find where it was put and whether an agent starts it.</p>
+<p class="values"><code>mcp-server-lighter</code><code>mcp-server-aster</code><code>lighter-points-mcp</code><code>fjordfern941</code></p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>The stealer runs only in memory and leaves no file, so nothing on disk shows whether it ran. The clipboard hijacker's file is the only lasting trace, and a machine where antivirus removed it would show only the setting and the cloned folder.</li>
+<li>The hijacker also registers itself in the Windows registry, where it points a system class under HKCU\Software\Classes\CLSID at its file, and it can run inside Explorer. Registry values and running processes are not read by this tool.</li>
+<li>The cloned folder itself is not opened, because its location is known only from the setting. A clone kept under another folder name is not recognised. In a clone, the loader's marks are a data folder holding a .pkg file of 11 to 22 MB and the text sys.stdin.buffer.read(); in a Python file.</li>
+<li>On macOS and Linux the program does not run. A finding there means the machine contacted the delivery server each time the agent started, not that data was taken.</li>
+<li>StepSecurity's list of 910 repositories and the accounts holding the forks are not published, so the servers are matched by the names they use, not by account.</li>
+<li>Whether lighter-points-mcp belongs to the same operator is not established. Corgea links it by the identical way it installs the clipboard hijacker; its download server, its loader and the wallet addresses listed for it are different.</li>
+<li>Contact with api.failproxy[.]space, api.nailproxy[.]space, spellmarketplace[.]club or 62.60.226[.]113 would show only in DNS, proxy or firewall logs.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>If the hijacker's file was found, or one of the fake servers ran on Windows, treat the machine as fully compromised. From a clean device, first move funds out of every wallet that was on or used from the machine. Then change saved passwords and password-manager master passwords, and sign out of browser, Telegram, Discord and Slack sessions.</li>
+<li>Check the recipient address of every crypto payment sent from the machine since the server was added: the hijacker swaps addresses as they are copied.</li>
+<li>Remove the server's entry from every agent's MCP settings and delete the cloned folder. Do not ask an agent to list its MCP servers in order to check: listing starts them. Read the settings file as text.</li>
+<li>Corgea advises reinstalling Windows, because the stealer runs only in memory and the hijacker restores its own registry entry. If that has to wait: delete the registry key HKCU\Software\Classes\CLSID\{AAA288BA-9A4C-45B0-95D7-94D524869DB5}, restart Explorer, then delete msedgeview.dll. The sources say the class id can differ between builds, so also look for any InprocServer32 value under that CLSID key that points to msedgeview.dll.</li>
+<li>For lighter-points-mcp, end any python process running server.py --refresh before deleting the file, because it downloads the program again every 60 seconds. Then uninstall the package and clear the pip and uv caches.</li>
+<li>Change SSH keys, cloud credentials and the secrets in project .env files as well. In Apiiro's test the stealer left those alone, but the operator decides what the program takes.</li>
+<li>Block api.failproxy[.]space, api.nailproxy[.]space, spellmarketplace[.]club, shaftgaft[.]click, 62.60.226[.]113 and 78.17.213[.]106. StepSecurity notes that blocking the names in DNS alone is bypassed, since the loader falls back to fixed addresses.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://apiiro.com/blog/malicious-mcp-servers-miou" rel="noopener noreferrer">Apiiro (first report of the MCP servers)</a></li>
+<li><a href="https://github.com/apiiro/miou-detection" rel="noopener noreferrer">Apiiro's indicator lists and detection rules</a></li>
+<li><a href="https://www.stepsecurity.io/blog/miou-malicious-mcp-servers-after-disclosure" rel="noopener noreferrer">StepSecurity (count after disclosure, further builds)</a></li>
+<li><a href="https://corgea.com/research/miou-fake-mcp-servers-github-beretta-stealer-december-2026" rel="noopener noreferrer">Corgea Research (the December servers and the PyPI package)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22079" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22079 (lighter-points-mcp)</a></li>
+<li><a href="https://blog.technopathy.club/nailproxy-space-github-malware-campaign" rel="noopener noreferrer">Oliver Zehentleitner (the first wave, April 2026)</a></li>
+<li><a href="https://github.com/ArchLinuxAddict/windows-webview2-clipboard-hijacker" rel="noopener noreferrer">ArchLinuxAddict (analysis of the clipboard hijacker)</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-11-26-miou-fake-mcp-servers.json">2026-11-26-miou-fake-mcp-servers.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/zotero-mcp-server-hijacked-release/"><span>Newer</span>zotero-mcp-server 0.18.1: a hijacked release that downloads malware</a><a href="../../incidents/trojanpony-fake-improved-skills/"><span>Older</span>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

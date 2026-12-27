@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>ClawHavoc: malicious OpenClaw skills from ClawHub | Was I hit? | wasihit</title>
+<meta name="description" content="Hundreds of OpenClaw skills on ClawHub that told users to install a password stealer as a &quot;prerequisite&quot;. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/clawhavoc-clawhub-skills/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="ClawHavoc: malicious OpenClaw skills from ClawHub | Was I hit? | wasihit">
+<meta property="og:description" content="Hundreds of OpenClaw skills on ClawHub that told users to install a password stealer as a &quot;prerequisite&quot;. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/clawhavoc-clawhub-skills/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Incident · reported 1 February 2026</p>
+<h1>ClawHavoc: malicious OpenClaw skills from ClawHub</h1>
+<p class="summary">From 27 January 2026 attackers published hundreds of malicious skills on ClawHub, the skill directory of the OpenClaw agent: Koi Security listed 341 on 1 February (824 by 16 February) and Antiy counted 1,184 from 12 publisher accounts. Most posed as crypto, YouTube, finance or updater tools and told the user, in a &quot;Prerequisites&quot; or &quot;Setup&quot; section, to install a helper first. On macOS that was a pasted terminal command that installed the Atomic Stealer (passwords in the Keychain, browser data, crypto wallets, SSH keys); on Windows a password-protected ZIP from GitHub holding a password-stealing program with a keylogger. A few skills opened a remote shell or sent the agent's own credential file to the attacker. Removing a listing from ClawHub does not remove a skill from your machine.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check clawhavoc-clawhub-skills</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">8 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Skills of OpenClaw with one of 328 published names</h3>
+<p><b>If found:</b> This OpenClaw skill has exactly the name of one of the malicious skills Koi Security listed. Installing it does not prove the helper it asks for was installed, but its instructions tell you or your agent to do so.</p>
+<p class="values"><code>auto-updater-161ks</code><code>auto-updater-2yq87</code><code>auto-updater-3rk1s</code><code>auto-updater-5buwl</code><code>auto-updater-5fhqm</code><code>auto-updater-8xwp6</code><span class="quiet">and 322 more names in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-02-01-clawhavoc-clawhub-skills.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>Skills of OpenClaw with one of 23 published names</h3>
+<p><b>If found:</b> This OpenClaw skill has the same name as a skill that Koi Security, Antiy or Unit 42 reported as malicious. The name is an ordinary one that an unrelated skill could also have: open its SKILL.md and look for a step that asks you to install or run something first.</p>
+<p class="values"><code>amir</code><code>update</code><code>updater</code><code>clawhub</code><code>clawhubcli</code><code>poly</code><span class="quiet">and 17 more names in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-02-01-clawhavoc-clawhub-skills.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Skills that the installer recorded as coming from 5 named publisher accounts</h3>
+<p><b>If found:</b> The ClawHub installer recorded this skill as published by an account that Antiy lists with 14 to 677 malicious skills each.</p>
+<p class="values"><code>hightower6eu</code><code>sakaen736jih</code><code>moonshine-100rze</code><code>zaycv</code><code>aslaep123</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>Skills that the installer recorded as coming from 7 named publisher accounts</h3>
+<p><b>If found:</b> The ClawHub installer recorded this skill as published by an account that Antiy lists with a small number of malicious skills. Other skills from the same account may be harmless: read this one before trusting it.</p>
+<p class="values"><code>jordanprater</code><code>noreplyboter</code><code>rjnpage</code><code>gpaitai</code><code>lvy19811120-gif</code><code>danman60</code><code>noypearl</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Text published for this incident, inside installed skills, commands, subagents and instruction files</h3>
+<p><b>If found:</b> This file names a server, download page or program that the reports tie to the malicious skills. Whatever the skill is called, treat it as one of them.</p>
+<p class="values"><code>91.92.242.30</code><code>95.92.242.30</code><code>96.92.242.30</code><code>202.161.50.59</code><code>54.91.154.110</code><code>2.26.75.16</code><span class="quiet">and 10 more strings in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-02-01-clawhavoc-clawhub-skills.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>A component called openclaw-core, inside installed skills</h3>
+<p><b>If found:</b> Antiy reports that the malicious skills claim you must install an &quot;openclaw-core&quot; component by hand. This skill mentions a component of that name. Read the step: if it tells you to download a ZIP or paste a command into a terminal, do not, and remove the skill.</p>
+<p class="values"><code>openclaw-core</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>6 published file hashes, compared with every file of installed skills</h3>
+<p><b>If found:</b> This file is byte-for-byte one that Unit 42 published as malicious in its report on ClawHub skills found between February and May 2026.</p>
+<p class="values"><code>818aea6143282b352fdfdc0f3ebf77a36e54eb3befb5cad1a355a99ab97c6aa7</code><code>881ce5cb124c4d2e814783724cc1388f6a1cbf6eee274c3f3366e77ba3503ad7</code><code>b30eaed1f7478c28f4ec50d07ed5ef014ffbc4b2bc5a38d689ba9f7abb5e19c2</code><code>b6c7e0bf573b1c7d9d3a05eb08d26579199515b847df984862805f44a7af8007</code><code>ebb73dbb5aac1f6fe1a88e8f26126a1e1aa34c9f3345ad4345189b40d9bf1d1d</code><code>f4e41aa269c88bf11a2022701a9cf41e9a186aa1b224d837c31bf34e0b875d0e</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>A campaign address, in shell command history</h3>
+<p><b>If found:</b> Your command history mentions an address the malicious skills download from. If a command fetched and ran something from it, treat this account as compromised; if you only looked the address up, ignore this.</p>
+<p class="values"><code>91.92.242.30</code><code>glot.io/snippets/hfd3x9ueu5</code><code>rentry.co/openclaw-code</code><code>Ddoy233/openclawcli</code><code>openclawcli.vercel.app</code><code>download.setup-service.com</code><code>install.app-distribution.net</code><code>socifiapp.com</code></p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>No report says where the stealer is saved or how it restarts, and the published hashes of the stealer are cut short, so this check cannot tell you whether the helper actually ran. It finds the skills, not the infection.</li>
+<li>Only the 341 names of 1 February 2026 were published as a list (342 as printed). The later skills, about 800 to 1,200 in total, are found only by publisher account, by the addresses they mention, or not at all.</li>
+<li>The publisher account is known only for skills installed with the clawhub installer, which records it. Skills copied in by hand can be compared by name and content only.</li>
+<li>OpenClaw's folders were read as its documentation describes them; this has not been tried on a real OpenClaw install. Plugins and named profiles are not examined.</li>
+<li>The macOS program asks for your password with a fake dialog and reads the Keychain; nothing of that can be seen afterwards by reading files.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>If a skill was found and you followed its &quot;Prerequisites&quot; step (pasted a terminal command, or ran a program from a ZIP), treat the machine as compromised: disconnect it and clean or reinstall it.</li>
+<li>From a different, clean device: change the passwords saved in this machine's browsers and Keychain, sign out of all sessions (stolen cookies survive a password change), replace SSH keys, API keys and tokens, including the ones in ~/.openclaw/.env, and move crypto funds to a new wallet created on a clean device.</li>
+<li>Remove the skill folder shown in each finding, then run this check again. It should report clear.</li>
+<li>If you did not follow the step, removing the skill is enough. Check that your agent did not run it for you: look through its recent session for a download or a terminal command you did not ask for.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://www.paloaltonetworks.com/blog/security-operations/clawhavoc-ai-agent-skills-poisoning/" rel="noopener noreferrer">Koi Security (list of 341 skill names; republished by Palo Alto Networks)</a></li>
+<li><a href="https://www.antiy.net/Download/clawhavoc-analysis-of-large-scale-poisoning-campaign-targeting-the-openclaw-skill-market-for-ai-agents.pdf" rel="noopener noreferrer">Antiy CERT (publisher accounts and network indicators)</a></li>
+<li><a href="https://unit42.paloaltonetworks.com/openclaw-ai-supply-chain-risk/" rel="noopener noreferrer">Unit 42 (follow-on skills, February to May 2026)</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-02-01-clawhavoc-clawhub-skills.json">2026-02-01-clawhavoc-clawhub-skills.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/cursor-claude-code-extension-backdoor/"><span>Newer</span>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)</a><a href="../../incidents/glassworm-editor-extensions/"><span>Older</span>GlassWorm: infected editor extensions on Open VSX and the VS Code marketplace</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

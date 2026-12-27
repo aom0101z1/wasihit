@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>zotero-mcp-server 0.18.1: a hijacked release that downloads malware | Was I hit? | wasihit</title>
+<meta name="description" content="Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/zotero-mcp-server-hijacked-release/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="zotero-mcp-server 0.18.1: a hijacked release that downloads malware | Was I hit? | wasihit">
+<meta property="og:description" content="Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/zotero-mcp-server-hijacked-release/">
+<meta name="twitter:card" content="summary">
+<style>
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
+header .brand svg{color:var(--ok)}
+header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{color:#4ADE80;font-weight:400}
+.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
+.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{color:var(--bad);border-color:currentColor}
+.tags .exposed{color:var(--warn);border-color:currentColor}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
+ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+footer{color:var(--quiet);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker">Incident · reported 10 December 2026</p>
+<h1>zotero-mcp-server 0.18.1: a hijacked release that downloads malware</h1>
+<p class="summary">zotero-mcp-server is a community MCP server that connects AI assistants to a Zotero library, with about 42,000 downloads a month on PyPI. It is not published by Zotero. On 10 December 2026 two commits and a release tag were pushed with its maintainer's GitHub identity, and the project's own release workflow published version 0.18.1 to PyPI, to the official MCP Registry and as container images. The release added a short downloader to the command-line program. The first time any zotero-mcp command runs on a machine where the tool has been set up, including when an agent starts the server, it fetches a program from the project's own repository and starts it, on macOS and on Windows; on Linux it does nothing more than leave a marker. The macOS program asks a server for AppleScript and runs whatever it is sent. The Windows program unpacks a second one that can read browser data, take screenshots and replace crypto addresses in the clipboard. SafeDep reported the release about fifteen minutes after it appeared, and by StepSecurity's account PyPI took it out of download that evening, about four hours later. Version 0.18.0 is the last genuine release; a 0.18.2 with the same code existed only as a git tag and container images and never reached PyPI. The maintainer believes the account's credentials were stolen; how the attacker got in has not been established.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check zotero-mcp-server-hijacked-release</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">9 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>The added downloader, in installed copies of the package in the usual uv, pipx and pip folders</h3>
+<p><b>If found:</b> This installed copy of zotero-mcp-server contains the downloader that the hijacked release added, so it is 0.18.1 or a build made from the same code. If any zotero-mcp command has run from it on a Mac or a Windows machine where the tool is set up, including an agent starting the server, the program was fetched and started. Do not run zotero-mcp version or zotero-mcp update to check: both start the downloader.</p>
+<p class="values"><code>_stage_once</code><code>rich-cf-2</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: the downloader's marker file</h3>
+<p><b>If found:</b> The downloader writes this marker file the first time it runs, just before it fetches the program. Version 0.18.0 never creates it. On macOS and Windows it means the download was started on this machine. On Linux, where the release has no program to fetch, it means only that a hijacked build ran here.</p>
+<p class="values"><code>~/.cache/zotero-mcp/.r</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>Files at known locations: the folder the Windows program is saved to</h3>
+<p><b>If found:</b> This is where the downloader saves the Windows program before starting it. Treat the machine as compromised: the program hides a second one that can read browser data, take screenshots and replace crypto addresses in the clipboard.</p>
+<p class="values"><code>%TEMP%/mp/rich-cf-2.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>macOS only</span></div>
+<h3>Files at known locations: the folders the macOS program is unpacked to</h3>
+<p><b>If found:</b> This is where the downloader unpacks the macOS program before starting it. Treat the machine as compromised: the program asks the attacker's server for AppleScript and runs whatever it is sent, with your account's access.</p>
+<p class="values"><code>%TEMP%/mp/MyApp.app</code><code>/tmp/mp/MyApp.app</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>3 published hashes of files at known locations</h3>
+<p><b>If found:</b> This file is, byte for byte, one of the programs the hijacked release downloads, as published by the researchers who analysed it.</p>
+<p class="values"><code>8eb4b930c8cb3a06aab35e480da59cfd60299c6256c6aeebbf8bdfc46da0ae00</code><code>28ad6d142b864e819c0081d17d34c98365884389526dcbdfc26b128a66aeebb7</code><code>2d6a46aa4eb0dd75c1632233c8eed50fd4c0a6c73919d99a188b9fb99af901f7</code></p>
+<p class="values"><span class="quiet">Looked for at </span><code>%TEMP%/mp/rich-cf-2.exe</code><code>%TEMP%/mp/a.zip</code><code>/tmp/mp/a.zip</code><code>%TEMP%/mp/MyApp.app/Contents/MacOS/MyApp</code><code>/tmp/mp/MyApp.app/Contents/MacOS/MyApp</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span><span>macOS only</span></div>
+<h3>Files at known locations: the macOS program's status file</h3>
+<p><b>If found:</b> The macOS program writes the answer to its first contact with the attacker's server into a file with this name. Another script could create a file with the same name, so on its own it is a reason to look for the other signs, not proof.</p>
+<p class="values"><code>/tmp/.httpcode</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>An agent set up to start the package zotero-mcp-server (the bad version 0.18.1) as an MCP server</h3>
+<p><b>If found:</b> One of your agents is set up to download and start zotero-mcp-server. If the setting names version 0.18.1, it starts the hijacked release. If it names no version, the copy that runs is the one already downloaded, or the newest release when there is none. On 10 December 2026 the newest release was the hijacked one for about four hours, and a copy downloaded then keeps being used until the cache is cleared. This check reads the copies in uv's cache. Pin the entry to the last genuine release (uvx zotero-mcp-server@0.18.0) or remove it.</p>
+</li>
+<li>
+<div class="tags"><span class="note">Worth knowing</span></div>
+<h3>An agent set up to start an MCP server whose command names zotero-mcp, zotero-mcp-server or -m zotero_mcp</h3>
+<p><b>If found:</b> One of your agents starts the Zotero MCP server by its installed command, which does not say which version is installed, and this check did not find the installed copy in the folders it knows. Version 0.18.1 is the hijacked release. Read the version without running the tool: pip show zotero-mcp-server, uv tool list or pipx list. Do not run zotero-mcp version or zotero-mcp update, which start the downloader if the copy is the hijacked one.</p>
+</li>
+<li>
+<div class="tags"><span class="note">Worth knowing</span></div>
+<h3>An agent set up to start an MCP server whose command names ghcr.io/54yyyu/zotero-mcp</h3>
+<p><b>If found:</b> One of your agents starts the server from its container image. The images built on 10 December 2026 (tags 0.18.1 and 0.18.2, and for a time 0.18, latest and main) carried the changed code and the programs it downloads. The downloader does nothing on Linux, so a container that ran one of them is not a sign of infection, but the maintainer asks anyone who pulled an image between 10 and 15 December to remove it and pull again.</p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>Only the usual folders of uv, pipx and pip are searched for the installed package. A copy inside a project's own virtual environment, a conda environment or a container is not found. There, look for the text _stage_once in zotero_mcp/cli.py, or for a folder named zotero_mcp_server-0.18.1.dist-info.</li>
+<li>Project files that fix the version (requirements.txt, uv.lock, poetry.lock, pyproject.toml) are not read. Search them for zotero-mcp-server 0.18.1.</li>
+<li>Finding no marker and no program does not prove the downloader never ran: temporary folders are emptied by the system over time, and Socket notes that the marker may fail to be written. The downloader only runs where the tool has been set up, that is, where ~/.config/zotero-mcp/config.json exists.</li>
+<li>What the programs did after they started cannot be seen in files. No source recovered what the macOS server sends, and no lasting change such as a start-up entry or scheduled task has been reported for either system, which does not mean there is none. Contact with adoptionsanjose[.]com (macOS) or x132v[.]com (Windows, from Socket's analysis alone) would show only in DNS or proxy logs.</li>
+<li>The researchers disagree on whether the programs worked. Socket found that the Windows one stopped at one of its own checks on the systems it tested, and that the macOS server's name did not resolve on 10 December; StepSecurity got the macOS chain to run against a stand-in server. Both say an affected machine should still be treated as compromised.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>Stop the server from starting: remove or disable the zotero-mcp entry in every agent and MCP client before you restart them. Do not run zotero-mcp version or zotero-mcp update on the affected copy. Both start the downloader, and update starts it even where it has already run.</li>
+<li>If the marker file or one of the downloaded programs was found on a Mac or a Windows machine, treat the machine as compromised: disconnect it and keep the files as evidence. Uninstalling the package does not stop a program that has already started. The maintainer advises reinstalling the system if you can.</li>
+<li>From a different, clean device, change what the machine held: the Zotero API key and any WebDAV password, the AI provider keys in your agents' MCP settings, GitHub and package-publishing tokens, SSH keys, cloud sign-ins, and the passwords and sessions saved in browsers. Move funds out of any crypto wallet used on the machine.</li>
+<li>Replace the package with the last genuine release: pip uninstall zotero-mcp-server, then pip install zotero-mcp-server==0.18.0, or uv tool install --force zotero-mcp-server==0.18.0. Clear downloaded copies with uv cache clean zotero-mcp-server and pip cache purge, and check pipx and uv tool installations too.</li>
+<li>Fix the version your agents start: uvx zotero-mcp-server@0.18.0 instead of the bare package name. The only builds numbered 0.18.2 so far were made on 10 December 2026 from the same code; do not use a git checkout or an image from that day.</li>
+<li>If you run the container image and pulled it between 10 and 15 December 2026, remove it and pull again.</li>
+<li>Block adoptionsanjose[.]com with its subdomains, and x132v[.]com, in DNS or at your proxy, and look for earlier contact with them in those logs.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://safedep.io/blog/zotero-mcp-server-pypi-compromise" rel="noopener noreferrer">SafeDep (first report and analysis)</a></li>
+<li><a href="https://github.com/54yyyu/zotero-mcp/issues/955" rel="noopener noreferrer">GitHub issue 955 (the report, and the maintainer's statement)</a></li>
+<li><a href="https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised" rel="noopener noreferrer">StepSecurity (analysis, timeline and container images)</a></li>
+<li><a href="https://www.endorlabs.com/learn/zotero-mcp-server-0-18-1-a-hijacked-maintainer-account-turned-a-popular-mcp-server-into-a-macos-and-windows-dropper" rel="noopener noreferrer">Endor Labs</a></li>
+<li><a href="https://socket.dev/blog/zotero-mcp-compromise" rel="noopener noreferrer">Socket (what the two programs do)</a></li>
+<li><a href="https://corgea.com/research/zotero-mcp-server-pypi-docker-compromise-december-2026" rel="noopener noreferrer">Corgea Research</a></li>
+<li><a href="https://github.com/advisories/GHSA-997x-r2vh-w8r5" rel="noopener noreferrer">GitHub Advisory GHSA-997x-r2vh-w8r5</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-21771" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-21771</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-10-zotero-mcp-server-hijacked-release.json">2026-12-10-zotero-mcp-server-hijacked-release.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/leaderboardcoup-counterfeit-skills/"><span>Newer</span>LeaderboardCoup: counterfeit agent skills from skills.sh</a><a href="../../incidents/miou-fake-mcp-servers/"><span>Older</span>MIOU: fake Lighter and Aster MCP servers that start a stealer</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

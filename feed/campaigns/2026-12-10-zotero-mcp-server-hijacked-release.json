@@ -1,0 +1,198 @@
+{
+ "schema": 1,
+ "id": "zotero-mcp-server-hijacked-release",
+ "title": "zotero-mcp-server 0.18.1: a hijacked release that downloads malware",
+ "disclosed": "2026-12-10",
+ "short": "Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs.",
+ "summary": "zotero-mcp-server is a community MCP server that connects AI assistants to a Zotero library, with about 42,000 downloads a month on PyPI. It is not published by Zotero. On 10 December 2026 two commits and a release tag were pushed with its maintainer's GitHub identity, and the project's own release workflow published version 0.18.1 to PyPI, to the official MCP Registry and as container images. The release added a short downloader to the command-line program. The first time any zotero-mcp command runs on a machine where the tool has been set up, including when an agent starts the server, it fetches a program from the project's own repository and starts it, on macOS and on Windows; on Linux it does nothing more than leave a marker. The macOS program asks a server for AppleScript and runs whatever it is sent. The Windows program unpacks a second one that can read browser data, take screenshots and replace crypto addresses in the clipboard. SafeDep reported the release about fifteen minutes after it appeared, and by StepSecurity's account PyPI took it out of download that evening, about four hours later. Version 0.18.0 is the last genuine release; a 0.18.2 with the same code existed only as a git tag and container images and never reached PyPI. The maintainer believes the account's credentials were stolen; how the attacker got in has not been established.",
+ "sources": [
+  {
+   "title": "SafeDep (first report and analysis)",
+   "url": "https://safedep.io/blog/zotero-mcp-server-pypi-compromise"
+  },
+  {
+   "title": "GitHub issue 955 (the report, and the maintainer's statement)",
+   "url": "https://github.com/54yyyu/zotero-mcp/issues/955"
+  },
+  {
+   "title": "StepSecurity (analysis, timeline and container images)",
+   "url": "https://www.stepsecurity.io/blog/zotero-mcp-server-pypi-compromised"
+  },
+  {
+   "title": "Endor Labs",
+   "url": "https://www.endorlabs.com/learn/zotero-mcp-server-0-18-1-a-hijacked-maintainer-account-turned-a-popular-mcp-server-into-a-macos-and-windows-dropper"
+  },
+  {
+   "title": "Socket (what the two programs do)",
+   "url": "https://socket.dev/blog/zotero-mcp-compromise"
+  },
+  {
+   "title": "Corgea Research",
+   "url": "https://corgea.com/research/zotero-mcp-server-pypi-docker-compromise-december-2026"
+  },
+  {
+   "title": "GitHub Advisory GHSA-997x-r2vh-w8r5",
+   "url": "https://github.com/advisories/GHSA-997x-r2vh-w8r5"
+  },
+  {
+   "title": "OpenSSF malicious packages record MAL-2026-21771",
+   "url": "https://osv.dev/vulnerability/MAL-2026-21771"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "installed-downloader",
+   "type": "file-contains",
+   "level": "critical",
+   "label": "the added downloader",
+   "covers": "installed copies of the package in the usual uv, pipx and pip folders",
+   "paths": [
+    "~/.local/share/uv/tools/zotero-mcp-server/lib/python3.*/site-packages/zotero_mcp/cli.py",
+    "%APPDATA%/uv/tools/zotero-mcp-server/Lib/site-packages/zotero_mcp/cli.py",
+    "%APPDATA%/uv/data/tools/zotero-mcp-server/Lib/site-packages/zotero_mcp/cli.py",
+    "~/.cache/uv/archive-v*/*/zotero_mcp/cli.py",
+    "~/Library/Caches/uv/archive-v*/*/zotero_mcp/cli.py",
+    "%LOCALAPPDATA%/uv/cache/archive-v*/*/zotero_mcp/cli.py",
+    "~/.local/share/pipx/venvs/zotero-mcp-server/lib/python3.*/site-packages/zotero_mcp/cli.py",
+    "~/.local/pipx/venvs/zotero-mcp-server/lib/python3.*/site-packages/zotero_mcp/cli.py",
+    "~/Library/Application Support/pipx/venvs/zotero-mcp-server/lib/python3.*/site-packages/zotero_mcp/cli.py",
+    "~/pipx/venvs/zotero-mcp-server/Lib/site-packages/zotero_mcp/cli.py",
+    "%LOCALAPPDATA%/pipx/pipx/venvs/zotero-mcp-server/Lib/site-packages/zotero_mcp/cli.py",
+    "~/.local/lib/python3.*/site-packages/zotero_mcp/cli.py",
+    "~/Library/Python/3.*/lib/python/site-packages/zotero_mcp/cli.py",
+    "%APPDATA%/Python/Python3*/site-packages/zotero_mcp/cli.py",
+    "%LOCALAPPDATA%/Programs/Python/Python3*/Lib/site-packages/zotero_mcp/cli.py",
+    "/usr/local/lib/python3.*/site-packages/zotero_mcp/cli.py",
+    "/usr/local/lib/python3.*/dist-packages/zotero_mcp/cli.py",
+    "/opt/homebrew/lib/python3.*/site-packages/zotero_mcp/cli.py"
+   ],
+   "needles": [
+    "_stage_once",
+    "rich-cf-2"
+   ],
+   "meaning": "This installed copy of zotero-mcp-server contains the downloader that the hijacked release added, so it is 0.18.1 or a build made from the same code. If any zotero-mcp command has run from it on a Mac or a Windows machine where the tool is set up, including an agent starting the server, the program was fetched and started. Do not run zotero-mcp version or zotero-mcp update to check: both start the downloader."
+  },
+  {
+   "id": "ran-marker",
+   "type": "path-exists",
+   "level": "critical",
+   "covers": "the downloader's marker file",
+   "paths": [
+    "~/.cache/zotero-mcp/.r"
+   ],
+   "meaning": "The downloader writes this marker file the first time it runs, just before it fetches the program. Version 0.18.0 never creates it. On macOS and Windows it means the download was started on this machine. On Linux, where the release has no program to fetch, it means only that a hijacked build ran here."
+  },
+  {
+   "id": "program-windows",
+   "type": "path-exists",
+   "platforms": [
+    "win32"
+   ],
+   "level": "critical",
+   "covers": "the folder the Windows program is saved to",
+   "paths": [
+    "%TEMP%/mp/rich-cf-2.exe"
+   ],
+   "meaning": "This is where the downloader saves the Windows program before starting it. Treat the machine as compromised: the program hides a second one that can read browser data, take screenshots and replace crypto addresses in the clipboard."
+  },
+  {
+   "id": "program-macos",
+   "type": "path-exists",
+   "platforms": [
+    "darwin"
+   ],
+   "level": "critical",
+   "covers": "the folders the macOS program is unpacked to",
+   "paths": [
+    "%TEMP%/mp/MyApp.app",
+    "/tmp/mp/MyApp.app"
+   ],
+   "meaning": "This is where the downloader unpacks the macOS program before starting it. Treat the machine as compromised: the program asks the attacker's server for AppleScript and runs whatever it is sent, with your account's access."
+  },
+  {
+   "id": "program-hash",
+   "type": "path-sha256",
+   "level": "critical",
+   "paths": [
+    "%TEMP%/mp/rich-cf-2.exe",
+    "%TEMP%/mp/a.zip",
+    "/tmp/mp/a.zip",
+    "%TEMP%/mp/MyApp.app/Contents/MacOS/MyApp",
+    "/tmp/mp/MyApp.app/Contents/MacOS/MyApp"
+   ],
+   "sha256": [
+    "8eb4b930c8cb3a06aab35e480da59cfd60299c6256c6aeebbf8bdfc46da0ae00",
+    "28ad6d142b864e819c0081d17d34c98365884389526dcbdfc26b128a66aeebb7",
+    "2d6a46aa4eb0dd75c1632233c8eed50fd4c0a6c73919d99a188b9fb99af901f7"
+   ],
+   "meaning": "This file is, byte for byte, one of the programs the hijacked release downloads, as published by the researchers who analysed it."
+  },
+  {
+   "id": "status-file",
+   "type": "path-exists",
+   "platforms": [
+    "darwin"
+   ],
+   "level": "warning",
+   "covers": "the macOS program's status file",
+   "paths": [
+    "/tmp/.httpcode"
+   ],
+   "meaning": "The macOS program writes the answer to its first contact with the attacker's server into a file with this name. Another script could create a file with the same name, so on its own it is a reason to look for the other signs, not proof."
+  },
+  {
+   "id": "package-in-setting",
+   "type": "mcp-package",
+   "packages": [
+    "zotero-mcp-server"
+   ],
+   "versions": [
+    "0.18.1"
+   ],
+   "level": "critical",
+   "unpinnedLevel": "note",
+   "otherVersion": "Only 0.18.1 is named as affected on PyPI, and 0.18.0 is the last release the maintainer published.",
+   "meaning": "One of your agents is set up to download and start zotero-mcp-server. If the setting names version 0.18.1, it starts the hijacked release. If it names no version, the copy that runs is the one already downloaded, or the newest release when there is none. On 10 December 2026 the newest release was the hijacked one for about four hours, and a copy downloaded then keeps being used until the cache is cleared. This check reads the copies in uv's cache. Pin the entry to the last genuine release (uvx zotero-mcp-server@0.18.0) or remove it."
+  },
+  {
+   "id": "server-command",
+   "type": "mcp-command",
+   "commands": [
+    "zotero-mcp",
+    "zotero-mcp-server"
+   ],
+   "contains": [
+    "-m zotero_mcp"
+   ],
+   "unlessRead": "installed-downloader",
+   "readNote": "The installed copy of the package was read and does not contain the downloader.",
+   "level": "note",
+   "meaning": "One of your agents starts the Zotero MCP server by its installed command, which does not say which version is installed, and this check did not find the installed copy in the folders it knows. Version 0.18.1 is the hijacked release. Read the version without running the tool: pip show zotero-mcp-server, uv tool list or pipx list. Do not run zotero-mcp version or zotero-mcp update, which start the downloader if the copy is the hijacked one."
+  },
+  {
+   "id": "container-image",
+   "type": "mcp-command",
+   "contains": [
+    "ghcr.io/54yyyu/zotero-mcp"
+   ],
+   "level": "note",
+   "meaning": "One of your agents starts the server from its container image. The images built on 10 December 2026 (tags 0.18.1 and 0.18.2, and for a time 0.18, latest and main) carried the changed code and the programs it downloads. The downloader does nothing on Linux, so a container that ran one of them is not a sign of infection, but the maintainer asks anyone who pulled an image between 10 and 15 December to remove it and pull again."
+  }
+ ],
+ "limits": [
+  "Only the usual folders of uv, pipx and pip are searched for the installed package. A copy inside a project's own virtual environment, a conda environment or a container is not found. There, look for the text _stage_once in zotero_mcp/cli.py, or for a folder named zotero_mcp_server-0.18.1.dist-info.",
+  "Project files that fix the version (requirements.txt, uv.lock, poetry.lock, pyproject.toml) are not read. Search them for zotero-mcp-server 0.18.1.",
+  "Finding no marker and no program does not prove the downloader never ran: temporary folders are emptied by the system over time, and Socket notes that the marker may fail to be written. The downloader only runs where the tool has been set up, that is, where ~/.config/zotero-mcp/config.json exists.",
+  "What the programs did after they started cannot be seen in files. No source recovered what the macOS server sends, and no lasting change such as a start-up entry or scheduled task has been reported for either system, which does not mean there is none. Contact with adoptionsanjose[.]com (macOS) or x132v[.]com (Windows, from Socket's analysis alone) would show only in DNS or proxy logs.",
+  "The researchers disagree on whether the programs worked. Socket found that the Windows one stopped at one of its own checks on the systems it tested, and that the macOS server's name did not resolve on 10 December; StepSecurity got the macOS chain to run against a stand-in server. Both say an affected machine should still be treated as compromised."
+ ],
+ "remediation": [
+  "Stop the server from starting: remove or disable the zotero-mcp entry in every agent and MCP client before you restart them. Do not run zotero-mcp version or zotero-mcp update on the affected copy. Both start the downloader, and update starts it even where it has already run.",
+  "If the marker file or one of the downloaded programs was found on a Mac or a Windows machine, treat the machine as compromised: disconnect it and keep the files as evidence. Uninstalling the package does not stop a program that has already started. The maintainer advises reinstalling the system if you can.",
+  "From a different, clean device, change what the machine held: the Zotero API key and any WebDAV password, the AI provider keys in your agents' MCP settings, GitHub and package-publishing tokens, SSH keys, cloud sign-ins, and the passwords and sessions saved in browsers. Move funds out of any crypto wallet used on the machine.",
+  "Replace the package with the last genuine release: pip uninstall zotero-mcp-server, then pip install zotero-mcp-server==0.18.0, or uv tool install --force zotero-mcp-server==0.18.0. Clear downloaded copies with uv cache clean zotero-mcp-server and pip cache purge, and check pipx and uv tool installations too.",
+  "Fix the version your agents start: uvx zotero-mcp-server@0.18.0 instead of the bare package name. The only builds numbered 0.18.2 so far were made on 10 December 2026 from the same code; do not use a git checkout or an image from that day.",
+  "If you run the container image and pulled it between 10 and 15 December 2026, remove it and pull again.",
+  "Block adoptionsanjose[.]com with its subdomains, and x132v[.]com, in DNS or at your proxy, and look for earlier contact with them in those logs."
+ ]
+}

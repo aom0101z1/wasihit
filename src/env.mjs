@@ -5,6 +5,7 @@
 
 import os from 'node:os';
 import path from 'node:path';
+import { findSecretsInNamedValue } from './util/secrets.mjs';
 
 /**
  * @param {object} [o]
@@ -99,6 +100,14 @@ export function createEnv(o = {}) {
     openclawDir: vars.OPENCLAW_STATE_DIR ? path.resolve(vars.OPENCLAW_STATE_DIR) : path.join(vars.OPENCLAW_HOME ? path.resolve(vars.OPENCLAW_HOME) : home, '.openclaw'),
     openclawConfig: vars.OPENCLAW_CONFIG_PATH ? path.resolve(vars.OPENCLAW_CONFIG_PATH) : path.join(vars.OPENCLAW_STATE_DIR ? path.resolve(vars.OPENCLAW_STATE_DIR) : path.join(vars.OPENCLAW_HOME ? path.resolve(vars.OPENCLAW_HOME) : home, '.openclaw'), 'openclaw.json'),
     caseInsensitiveFs: platform === 'win32' || platform === 'darwin',
+    /**
+     * Names, never values, of the environment variables that hold a credential in the
+     * session the tool was started from. Empty when another home folder is examined.
+     */
+    secretEnvNames: Object.entries(vars)
+      .filter(([name, value]) => typeof value === 'string' && findSecretsInNamedValue(name, value).length > 0)
+      .map(([name]) => name)
+      .sort(),
     /**
      * Expand the placeholders used in feed indicators: `~`, %APPDATA%, %LOCALAPPDATA%,
      * %USERPROFILE%, %TEMP%. Returns null when a placeholder has no value on this platform.

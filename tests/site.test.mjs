@@ -1,0 +1,144 @@
+// The website in docs/ is generated from the same feed and check modules the tool ships,
+// by scripts/build-site.mjs. These tests keep the published pages equal to that data, and
+// keep the site as plain as the tool: no scripts, nothing loaded from elsewhere, and no
+// published indicator turned into something a reader could click.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BLOCK_END, BLOCK_START, GENERATED_DIRS, buildSite, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
+import { loadFeed } from '../src/feed.mjs';
+import { BUILT_IN } from '../src/checks/index.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DOCS = path.join(ROOT, 'docs');
+const built = buildSite(ROOT);
+const pages = [...built].filter(([name]) => name.endsWith('.html'));
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const { campaigns } = loadFeed();
+const text = (html) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ');
+const links = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+
+test('docs/ holds exactly what the generator produces from the feed (run "npm run site" after changing the feed)', () => {
+  for (const [name, content] of built) {
+    const file = path.join(DOCS, name);
+    assert.ok(fs.existsSync(file), `docs/${name} is missing`);
+    assert.equal(fs.readFileSync(file, 'utf8'), content, `docs/${name} is out of date`);
+  }
+  assert.deepEqual(staleFiles(ROOT, built), [], 'a generated page no longer has a source');
+});
+
+test('every incident and every standing check has a page, and the list and the data file name them all', () => {
+  for (const c of campaigns) {
+    assert.equal(typeof c.short, 'string', `${c.id} needs "short" for its card`);
+    const page = built.get(`incidents/${c.id}/index.html`);
+    assert.ok(page, `no page for ${c.id}`);
+    assert.ok(text(page).includes(c.title), c.id);
+    assert.ok(text(page).includes(`npx wasihit check ${c.id}`), c.id);
+    for (const s of c.sources) assert.ok(links(page).includes(s.url), `${c.id} links its source ${s.url}`);
+  }
+  for (const check of BUILT_IN) assert.ok(built.get(`checks/${check.meta.id}/index.html`), `no page for ${check.meta.id}`);
+  const list = built.get('incidents/index.html');
+  for (const c of campaigns) assert.ok(list.includes(`href="${c.id}/"`) || list.includes(`/incidents/${c.id}/`), `the list links ${c.id}`);
+  const data = JSON.parse(built.get('feed.json'));
+  assert.equal(data.toolVersion, pkg.version);
+  assert.deepEqual(data.incidents.map((i) => i.id).sort(), campaigns.map((c) => c.id).sort());
+  assert.deepEqual(data.checks.map((c) => c.id).sort(), BUILT_IN.map((c) => c.meta.id).sort());
+  for (const i of data.incidents) assert.equal(i.indicators, campaigns.find((c) => c.id === i.id).indicators.length);
+  const sitemap = built.get('sitemap.xml');
+  for (const [name] of pages) assert.ok(sitemap.includes(`https://wasihit.com/${name.replace(/index\.html$/, '')}<`), `sitemap lists ${name}`);
+});
+
+test('the home page states the current version, the real number of incidents and a true size', () => {
+  const home = built.get('index.html');
+  assert.ok(home.includes(BLOCK_START) && home.includes(BLOCK_END));
+  const cards = home.slice(home.indexOf(BLOCK_START), home.indexOf(BLOCK_END));
+  assert.equal((cards.match(/class="card"/g) ?? []).length, campaigns.length + BUILT_IN.length);
+  const words = text(home);
+  assert.ok(words.includes(`wasihit ${pkg.version} `), 'the sample shows the version being released');
+  assert.ok(words.includes(`No sign of the ${campaigns.length} known incidents, and nothing at risk in the ${BUILT_IN.length} checks of your own setup.`), 'the sample counts what the tool counts');
+  // The sample names three incidents and folds the rest into one line.
+  const folded = /… (\w+) more incidents, and a check for saved credentials …/.exec(words);
+  assert.ok(folded, 'the folded line');
+  assert.equal(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'].indexOf(folded[1]), campaigns.length - 3);
+  for (const c of [...campaigns].sort((a, b) => (a.disclosed < b.disclosed ? 1 : -1)).slice(0, 1)) assert.ok(words.includes(c.title), 'the newest incident is in the sample');
+  // "under 8,000 lines you can read": count them.
+  let lines = 0;
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(path.join(dir, e.name));
+      else if (e.name.endsWith('.mjs')) lines += fs.readFileSync(path.join(dir, e.name), 'utf8').split('\n').length;
+    }
+  };
+  walk(path.join(ROOT, 'src'));
+  walk(path.join(ROOT, 'bin'));
+  assert.ok(words.includes('under 8,000 lines'), 'the size claim');
+  assert.ok(lines < 8000, `src and bin hold ${lines} lines; change the claim on the home page`);
+});
+
+test('no page runs a script or loads anything, and each one says so to the browser', () => {
+  for (const [name, html] of pages) {
+    assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'[^"]*">/, name);
+    assert.doesNotMatch(html, /<script\b|<iframe\b|<img\b|<object\b|<embed\b|<form\b|<link\b[^>]*rel="stylesheet"|@import|url\(|\son[a-z]+="/i, name);
+    assert.doesNotMatch(html, /javascript:/i, name);
+    assert.match(html, /<link rel="canonical" href="https:\/\/wasihit\.com\//, name);
+  }
+});
+
+test('links inside the site lead to pages that exist', () => {
+  for (const [name, html] of pages) {
+    for (const href of links(html)) {
+      if (/^https?:|^mailto:|^#/.test(href)) continue;
+      const clean = href.split('#')[0];
+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(name), clean));
+      const file = target.endsWith('/') || target === '.' ? path.posix.join(target, 'index.html') : target;
+      assert.ok(built.has(file) || fs.existsSync(path.join(DOCS, file)), `${name} links to ${href}, which is not there`);
+    }
+  }
+});
+
+test('a published indicator is shown as text and never as a link, and outside links go only to sources and the project', () => {
+  const own = /^https:\/\/(?:wasihit\.com|github\.com\/wasihit\/wasihit|raw\.githubusercontent\.com\/wasihit\/wasihit|www\.npmjs\.com\/package\/wasihit)(?:[\/?#]|$)/;
+  for (const c of campaigns) {
+    const html = built.get(`incidents/${c.id}/index.html`);
+    const sources = new Set(c.sources.map((s) => s.url));
+    const outside = links(html).filter((h) => /^https?:/.test(h));
+    for (const href of outside) assert.ok(own.test(href) || sources.has(href), `${c.id}: unexpected link to ${href}`);
+    assert.ok(outside.every((h) => h.startsWith('https://')), c.id);
+    // Values are printed in <code>, and no link wraps a <code> or points at a value.
+    const anchors = [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
+    assert.ok(anchors.every((el) => !/<code\b/.test(el)), `${c.id}: a link wraps a value`);
+    const targets = outside.map((h) => new URL(h));
+    for (const ind of c.indicators) {
+      const d = describeIndicator(ind);
+      for (const raw of [...d.values, ...(d.places ?? [])]) {
+        const v = String(raw).toLowerCase().replace(/^https?:\/\//, '');
+        for (const u of targets) {
+          // A bare host is compared with the link's host; an address with a path, with its start.
+          if (v.includes('/')) assert.ok(!`${u.hostname}${u.pathname}`.toLowerCase().startsWith(v), `${c.id}/${ind.id}: a link leads to the published address ${v}`);
+          else assert.ok(u.hostname !== v && !u.hostname.endsWith(`.${v}`), `${c.id}/${ind.id}: a link leads to the published host ${v}`);
+        }
+      }
+    }
+  }
+});
+
+test('generated folders hold nothing but generated pages, so a removed incident takes its page with it', () => {
+  for (const dir of GENERATED_DIRS) {
+    const walk = (rel) => {
+      for (const e of fs.readdirSync(path.join(DOCS, rel), { withFileTypes: true })) {
+        const child = path.posix.join(rel, e.name);
+        if (e.isDirectory()) walk(child);
+        else assert.ok(built.has(child), `docs/${child} is not produced by the generator`);
+      }
+    };
+    walk(dir);
+  }
+});
+
+test('the generator and the site stay out of the published package', () => {
+  for (const kept of ['scripts', 'docs', 'tests']) assert.ok(!pkg.files.some((f) => f === kept || f.startsWith(`${kept}/`)), `${kept} must not ship`);
+  assert.deepEqual(Object.keys(pkg.scripts).filter((name) => /^(pre|post)?(install|prepare|publish|pack)/.test(name)), [], 'nothing runs on install');
+});
