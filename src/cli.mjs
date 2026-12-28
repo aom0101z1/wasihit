@@ -12,6 +12,12 @@ import { LANGUAGES, renderHtml } from './report/html.mjs';
 import { writeReport } from './util/write.mjs';
 import { makeStyle } from './util/format.mjs';
 import { readJson } from './util/jsonc.mjs';
+import { readStdin, realpathNative } from './util/fs.mjs';
+import { loadFeed } from './feed.mjs';
+import { guardEnv, guardedPlaces } from './guard/places.mjs';
+import { compileFeed, decide } from './guard/rules.mjs';
+import { runHook } from './guard/hook.mjs';
+import { guardPlan, publicPlan, renderGuard, renderTry } from './guard/print.mjs';
 
 const PKG = readJson(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), null) ?? {};
 export const VERSION = PKG.version ?? '0.0.0';
@@ -26,6 +32,7 @@ Usage
   wasihit reach             List the keys and logins a program started by your agents could read.
   wasihit scan              List everything your coding agents and editors load.
   wasihit campaigns         List the checks this version runs, with sources.
+  wasihit guard             Show how to have Claude Code ask wasihit before it acts. Prints only.
 
 Options
   --project <dir>     Project folder to include (default: the current folder)
@@ -39,6 +46,7 @@ Options
   --report <file>     Also write the result of the check as a page to open in a browser
                       (a .html file; the only file this tool ever writes)
   --lang <en|es>      Language of that page (default: this machine's language, else English)
+  --try <command>     With guard: say what the guard would answer to this shell command
   --no-color          Plain text (also when NO_COLOR is set or output is not a terminal)
   --home <dir>        Examine another home folder, such as a mounted backup
   -h, --help          Show this help
@@ -47,6 +55,8 @@ Options
 Exit codes
   0  nothing needing action was found    1  a hit or an exposure was found    2  the tool could not run
   (What "reach" lists never changes the exit code.)
+  "wasihit guard --hook" is what the agent calls. It reads one action on standard input and
+  follows the agent's convention: 0 = the answer is on standard output, 2 = blocked.
 `;
 
 const OPTIONS = {
@@ -60,6 +70,9 @@ const OPTIONS = {
   json: { type: 'boolean' },
   report: { type: 'string' },
   lang: { type: 'string' },
+  hook: { type: 'boolean' },
+  print: { type: 'boolean' },
+  try: { type: 'string' },
   'no-color': { type: 'boolean' },
   color: { type: 'boolean' },
   home: { type: 'string' },
@@ -70,7 +83,8 @@ const OPTIONS = {
 
 /**
  * @param {string[]} argv
- * @param {{stdout?:{write:Function, isTTY?:boolean}, stderr?:{write:Function}, env?:object, cwd?:string, locale?:string}} [io]
+ * @param {{stdout?:{write:Function, isTTY?:boolean}, stderr?:{write:Function}, env?:object, cwd?:string, locale?:string, stdin?:string}} [io]
+ *        `stdin` stands in for standard input, which only "guard --hook" reads.
  * @returns {number} exit code
  */
 export function main(argv, io = {}) {
@@ -95,7 +109,7 @@ export function main(argv, io = {}) {
     return 0;
   }
 
-  const known = ['check', 'reach', 'scan', 'campaigns', 'help'];
+  const known = ['check', 'reach', 'scan', 'campaigns', 'guard', 'help'];
   let command = 'check';
   let rest = positionals;
   if (positionals.length && known.includes(positionals[0])) {
@@ -105,6 +119,33 @@ export function main(argv, io = {}) {
   if (command === 'help') {
     stdout.write(HELP);
     return 0;
+  }
+
+  if ((values.hook || values.try !== undefined || values.print) && command !== 'guard') {
+    stderr.write(`wasihit: --hook, --print and --try go with "guard", not with "${command}".\n`);
+    return 2;
+  }
+
+  // The agent's call: one action in, one answer out. Nothing else is read or printed, and
+  // it comes before everything below because it runs before each thing the agent does.
+  if (command === 'guard' && values.hook) {
+    const g = guardEnv(createEnv({ home: values.home, systemRoot: values['system-root'], env: procEnv, cwd: io.cwd }));
+    let feed;
+    const out = runHook(io.stdin !== undefined ? { text: String(io.stdin), complete: true } : readStdin(), {
+      g,
+      places: guardedPlaces(g),
+      feed: () => (feed ??= compileFeed(loadFeed().campaigns)),
+      // Where the path really leads; for a file that does not exist yet, where its folder leads.
+      real: (p) => {
+        const whole = realpathNative(p);
+        if (whole) return whole;
+        const folder = realpathNative(path.dirname(p));
+        return folder ? path.join(folder, path.basename(p)) : null;
+      },
+    });
+    if (out.stdout) stdout.write(out.stdout);
+    if (out.stderr) stderr.write(out.stderr);
+    return out.code;
   }
 
   const useColor = values.color === true || (!values['no-color'] && !procEnv.NO_COLOR && Boolean(stdout.isTTY) && !values.json);
@@ -147,6 +188,21 @@ export function main(argv, io = {}) {
         `${JSON.stringify({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, items: inventory.items.map(publicItem), unreadable: inventory.issues, examined: inventory.looked }, null, 2)}\n`,
       );
     } else stdout.write(`${renderInventory(ctx, style, opts)}\n`);
+    return 0;
+  }
+
+  if (command === 'guard') {
+    const campaigns = loadFeed().campaigns;
+    if (values.try !== undefined) {
+      const g = guardEnv(env);
+      const verdict = decide({ kind: 'shell', command: values.try, cwd: env.cwd, unattended: null }, { g, places: guardedPlaces(g), feed: () => compileFeed(campaigns) });
+      if (values.json) stdout.write(`${JSON.stringify({ ...stamp, command: values.try, decision: verdict.decision ?? 'none', reason: verdict.reason ?? null }, null, 2)}\n`);
+      else stdout.write(`${renderTry(values.try, verdict, style)}\n`);
+      return 0;
+    }
+    const plan = guardPlan(ctx, { incidents: campaigns.length });
+    if (values.json) stdout.write(`${JSON.stringify({ ...stamp, ...publicPlan(plan) }, null, 2)}\n`);
+    else stdout.write(`${renderGuard(plan, VERSION, style)}\n`);
     return 0;
   }
 

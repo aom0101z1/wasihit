@@ -754,8 +754,9 @@ export function sessionVariables(env) {
   };
 }
 
-const ENV_FILE = /^\.env(?:\.[\w.-]+)?$/;
-const ENV_TEMPLATE = /\.(?:example|sample|template|dist|defaults|schema|test)$/i;
+/** A project's file of keys (.env, .env.local…), and the templates that hold no real values. */
+export const ENV_FILE = /^\.env(?:\.[\w.-]+)?$/;
+export const ENV_TEMPLATE = /\.(?:example|sample|template|dist|defaults|schema|test)$/i;
 
 /** .env files at the top of each project folder. `tracked(file)` says whether git has the file committed. */
 export function projectEnvFiles(env, projects, tracked) {
@@ -811,6 +812,22 @@ const CHROMIUM = [
   ['Opera', ['%APPDATA%/Opera Software/Opera Stable', '~/Library/Application Support/com.operasoftware.Opera', '~/.config/opera']],
 ];
 const FIREFOX = ['%APPDATA%/Mozilla/Firefox/Profiles', '~/Library/Application Support/Firefox/Profiles', '~/.mozilla/firefox'];
+/** The folders browsers() looks into, for the guard. */
+export const BROWSER_ROOTS = [...CHROMIUM.flatMap(([, roots]) => roots), ...FIREFOX];
+/** The places walletFiles() looks at, for the guard. A test keeps the two in step. */
+export const WALLET_PLACES = [
+  '~/.config/solana/id.json',
+  '~/.sui/sui_config/sui.keystore',
+  '~/.aptos/config.yaml',
+  '~/.near-credentials',
+  '~/.foundry/keystores',
+  '~/.ethereum/keystore',
+  '%APPDATA%/Exodus/exodus.wallet',
+  '~/Library/Application Support/Exodus/exodus.wallet',
+  '~/.config/Exodus/exodus.wallet',
+  '%APPDATA%/Electrum/wallets',
+  '~/.electrum/wallets',
+];
 
 /** Browser wallets by Chrome Web Store id. The same ids are used by every Chromium browser. */
 export const WALLET_EXTENSIONS = {

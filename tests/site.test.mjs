@@ -64,7 +64,7 @@ test('the home page states the current version, the real number of incidents and
   assert.ok(folded, 'the folded line');
   assert.equal(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'].indexOf(folded[1]), campaigns.length - 3);
   for (const c of [...campaigns].sort((a, b) => (a.disclosed < b.disclosed ? 1 : -1)).slice(0, 1)) assert.ok(words.includes(c.title), 'the newest incident is in the sample');
-  // "under 8,000 lines you can read": count them.
+  // "under 10,000 lines you can read": count them.
   let lines = 0;
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -74,8 +74,8 @@ test('the home page states the current version, the real number of incidents and
   };
   walk(path.join(ROOT, 'src'));
   walk(path.join(ROOT, 'bin'));
-  assert.ok(words.includes('under 8,000 lines'), 'the size claim');
-  assert.ok(lines < 8000, `src and bin hold ${lines} lines; change the claim on the home page`);
+  assert.ok(words.includes('under 10,000 lines'), 'the size claim');
+  assert.ok(lines < 10000, `src and bin hold ${lines} lines; change the claim on the home page`);
 });
 
 test('no page runs a script or loads anything, and each one says so to the browser', () => {

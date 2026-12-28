@@ -44,6 +44,18 @@ export function isDir(p) {
   return Boolean(s && s.isDirectory());
 }
 
+/**
+ * Where a path really leads, as the operating system resolves it (links, junctions and
+ * Windows short names included); null if it does not exist.
+ */
+export function realpathNative(p) {
+  try {
+    return fs.realpathSync.native(p);
+  } catch {
+    return null;
+  }
+}
+
 /** Resolve symlinks; null if the path does not exist. */
 export function realpath(p) {
   try {
@@ -103,6 +115,55 @@ export function readText(p, issues, maxBytes = MAX_TEXT_BYTES) {
       }
     }
   }
+}
+
+/**
+ * Everything on standard input as text, or null when it cannot be read. Only the guard
+ * uses this: a coding agent hands it the action it is about to take. The size is capped,
+ * because some agents send a whole file's contents along with the action.
+ * @returns {{text:string, complete:boolean}|null}
+ */
+export function readStdin(maxBytes = 32 * 1024 * 1024) {
+  // A terminal would make the tool wait for typing. An agent always sends a pipe.
+  try {
+    if (fs.fstatSync(0).isCharacterDevice()) return null;
+  } catch {
+    /* not something that can be asked about: try to read it */
+  }
+  const chunks = [];
+  const buf = Buffer.allocUnsafe(64 * 1024);
+  let total = 0;
+  let waits = 0;
+  let complete = true;
+  for (;;) {
+    let n;
+    try {
+      n = fs.readSync(0, buf, 0, buf.length, null);
+    } catch (err) {
+      // A pipe that has nothing to give yet: wait a moment, for two seconds at most.
+      if (err && err.code === 'EAGAIN' && waits < 400) {
+        waits += 1;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+        continue;
+      }
+      // Windows reports the end of a pipe as an error.
+      if (err && err.code === 'EOF') break;
+      if (chunks.length === 0) return null;
+      complete = false;
+      break;
+    }
+    if (n <= 0) break;
+    if (total + n > maxBytes) {
+      chunks.push(Buffer.from(buf.subarray(0, maxBytes - total)));
+      complete = false;
+      break;
+    }
+    chunks.push(Buffer.from(buf.subarray(0, n)));
+    total += n;
+  }
+  let text = Buffer.concat(chunks).toString('utf8');
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  return { text, complete };
 }
 
 /** Directory entries sorted by name, or [] when the directory is missing or unreadable. */

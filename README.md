@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load and of the keys one of them could take.
 
-> Version 0.2.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
+> Version 0.3.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -22,6 +22,9 @@ npx wasihit reach      # the keys and logins a program started by your agents co
 npx wasihit scan       # list everything your coding agents load
 npx wasihit campaigns  # the checks this version runs, with sources
 ```
+
+To go one step further and have Claude Code ask wasihit before it acts, see
+[A guard for Claude Code](#a-guard-for-claude-code).
 
 Name one or more ids to run only those checks (`npx wasihit check zotero-mcp-server-hijacked-release`),
 or leave some out with `--skip <id>`. Every incident also has a page at
@@ -78,6 +81,55 @@ It also says what stands in the way, which today is very little: Claude Code's s
 hides several of these folders from the commands the agent runs, but hooks and local MCP
 servers run outside it.
 
+## A guard for Claude Code
+
+Everything above tells you what happened and what is exposed. The guard acts before
+something happens. Claude Code can ask a program for its opinion before it runs a command,
+opens a file, fetches a web address or calls an MCP tool, and `wasihit guard --hook` is
+such a program. It answers from what wasihit already knows: where credentials are kept, and
+the sources named in the incidents above.
+
+| The action | The guard |
+| --- | --- |
+| Reads, searches or changes a private key, a cloud or package-registry login, an agent's sign-in file or a wallet file, whether through a file tool, a shell command or an MCP call | blocks it |
+| Names a source from a known incident: a package and version, an editor extension, a repository, an address | blocks it, or asks where the incident's own indicator is only a warning |
+| Touches a `.env` file, a config file that can hold a login (`~/.npmrc`, `~/.kube/config`, `~/.docker/config.json` and others), a browser profile or the agent's own settings, uses an SSH key to connect (`ssh -i`), or runs a command that prints a login (`gh auth token`, `aws configure export-credentials` and others) | asks you first. Where nobody would be asked (bypass mode, a command a skill runs while it loads) it blocks instead |
+| Anything else | says nothing, so the agent's own permission rules decide as before |
+
+It is opt-in, and wasihit does not install it. It prints the entries; you add them:
+
+```
+npm install -g wasihit                     # the guard needs a copy that stays where it is
+wasihit guard                              # the entries for ~/.claude/settings.json, and what is set up already
+wasihit guard --try "cat ~/.ssh/id_rsa"    # what the guard would answer, with no agent involved
+```
+
+Needs Claude Code 2.1.332 or later. Tested with Claude Code 2.1.358 on Windows: blocked
+file reads, blocked Bash and PowerShell commands, a skill whose start-up command was stopped
+before it could read a `.env` file, and what happens when the guard's own file is missing
+(Claude Code then refuses the action, so remove the entries before you uninstall wasihit).
+One call takes about a tenth of a second.
+
+What it cannot do:
+
+- It sees what the agent is about to do. It does not see what an MCP server, an editor
+  extension or another hook does by itself once it is running.
+- A shell command is text, and text can be disguised: a variable, an encoded string, a
+  script that opens the file itself. The guard catches the plain cases. File tools give a
+  path, and a path is judged exactly, links included.
+- It does not watch environment variables. A key that sits in the environment of your
+  shell is within reach of any command; `wasihit reach` lists those.
+- It can ask when no harm is meant: a script that mentions `.env`, a loop over your `.env`
+  files. Replayed against 61,000 past actions of ordinary work on one machine, it objected
+  to 0.24% of them, nearly all of them questions about `.env` files.
+- A project's own settings can switch every hook off, and a plugin that changes Claude
+  Code's interface can approve what a hook refused. `wasihit guard` reports the first.
+- Cursor reads Claude Code's settings by default and will call the guard too. That path
+  follows Cursor's documentation and has not been tested with Cursor yet. Codex and Gemini
+  CLI are not covered yet.
+- It is not a sandbox. It refuses what it recognises; it does not confine a program that
+  is already running.
+
 ## What the inventory lists
 
 For Claude Code and Cursor (renamed Grok Build in November 2026; its folders are still
@@ -132,8 +184,11 @@ is replaced only if it is an earlier wasihit report.
   `--report <file>` saves the result as a page at the path you give.
 - **Offline.** No network access. The incident list ships with the tool.
 - **Runs nothing.** No child processes, not even `git`.
+- **Changes no settings.** `wasihit guard` prints what to add to your agent's settings; you
+  add it. The program the agent then calls reads one action and answers "block", "ask the
+  person" or nothing. It never approves an action.
 - **Never prints a credential.** Only its kind, length and public prefix.
-- **No dependencies**, no install scripts, under 8,000 lines you can read.
+- **No dependencies**, no install scripts, under 10,000 lines you can read.
 
 These are enforced by tests, described in [SECURITY.md](SECURITY.md).
 
@@ -145,8 +200,8 @@ These are enforced by tests, described in [SECURITY.md](SECURITY.md).
 - It does not read git history, only the current state of each repository.
 - It does not judge whether an unknown skill or MCP server is malicious. Research in 2026
   showed that scanners cannot do this reliably; this tool compares against known facts instead.
-- It does not block anything. It tells you what is there and what to change; your agents
-  and their programs run as before.
+- It blocks nothing unless you set up the guard. Without it, it tells you what is there and
+  what to change, and your agents and their programs run as before.
 - It does not yet read the new `grok` terminal tool's own settings (`~/.grok`), settings a
   team pushes from a dashboard, or state kept in an editor's internal database.
 

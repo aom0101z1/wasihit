@@ -257,7 +257,7 @@ export function addClaudeHooks(inv, hooks, base, pointerBase) {
           pointer: `${pointerBase}.${event}[${gi}].hooks[${hi}]`,
           runs,
           flags,
-          details: { event, matcher, type, shell: h.shell, async: h.async },
+          details: { event, matcher, type, shell: h.shell, async: h.async, onFailure: h.onFailure },
         });
         n += 1;
       });

@@ -105,6 +105,9 @@ export function addClaudeSettings(inv, file, scope, project) {
       // The two settings that limit the others: the Bash sandbox, and the lock on bypass mode.
       sandbox: isObject(json.sandbox) && json.sandbox.enabled === true ? true : undefined,
       bypassLocked: perms.disableBypassPermissionsMode === 'disable' ? true : undefined,
+      // A file can switch every hook off, the guard's included, or say that hooks stay on.
+      hooksOff: typeof json.disableAllHooks === 'boolean' ? json.disableAllHooks : undefined,
+      managedHooksOnly: scope === 'managed' && json.allowManagedHooksOnly === true ? true : undefined,
     },
   });
 

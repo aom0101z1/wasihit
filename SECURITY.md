@@ -8,6 +8,7 @@
 - **It runs nothing.** No child process, not even `git`: git state is read from `.git/index` and the ignore files.
 - **It never prints a credential.** A finding shows the kind, the length and, where the format has one, the public prefix (`ghp_`, `sk-ant-`). Text that was hidden in a file with invisible characters is shown decoded, with any credential in it masked the same way.
 - **`reach` opens the files where credentials are kept only to count them.** It tells what kind each file holds and whether it is protected (a passphrase on a key, a token moved to the system's credential store), and keeps nothing else: no value, no part of one, no hash. Browser profiles and wallet folders are only checked for existence. `--no-reach` keeps the default check away from all of these places.
+- **The guard is yours to set up, and it never says yes.** `wasihit guard` prints the entries for your agent's settings and changes nothing. `wasihit guard --hook`, which the agent then calls before it acts, reads one action from standard input and writes one answer: block it, ask the person, or no answer at all. It never approves an action, so it cannot be used to get past the agent's own questions. It reads its own incident list and asks the file system where a named path really leads; it does not open the file the action is about. What it cannot read, it blocks.
 - **It has no dependencies** and no install scripts.
 
 These are enforced by `tests/guarantees.test.mjs`, which fails if the source imports anything
@@ -18,6 +19,9 @@ the command line's `--report` branch uses it. `tests/cli.test.mjs` runs every co
 against a sample home folder and checks that no file changed and no credential was printed.
 `tests/reach.test.mjs` fills a sample home with made-up credentials in every place `reach`
 knows and checks that none of them appears in the terminal output, the JSON or the report page.
+`tests/guard.test.mjs` runs the guard against a few hundred actions on a made-up Windows
+machine and a made-up Linux one, checks that its answer is never an approval, and that the
+entries it prints are exactly the ones it describes.
 
 ## What is not in the package
 
@@ -34,8 +38,9 @@ read. It is not proof that a machine is clean. Each check lists what it could no
 
 ## Reporting a problem
 
-If you find a way to make this tool write, connect, execute, print a credential, or report
-"clear" on a machine that shows a published indicator, please report it privately to the
+If you find a way to make this tool write, connect, execute, print a credential, report
+"clear" on a machine that shows a published indicator, or make the guard approve an action,
+please report it privately to the
 maintainers before publishing details. Until a private channel is listed here, open an
 issue at github.com/wasihit/wasihit that says only that you have a security report, without
 the details, and a maintainer will arrange a private way to send them.
