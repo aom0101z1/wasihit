@@ -59,6 +59,27 @@ export function guardEnv(env) {
 }
 
 /**
+ * The same machine with every folder under its real name. A home folder can itself be
+ * reached through a link (/home/alice -> /data/home/alice, /var -> /private/var on a Mac)
+ * or be written in Windows' short form (C:\Users\RUNNER~1). A path that was followed to
+ * where it really leads has to be compared with these names, not with the ones given.
+ * @param {ReturnType<typeof makeGuardEnv>} g
+ * @param {(p:string)=>string|null} real  where a path really leads, or null
+ * @returns {ReturnType<typeof makeGuardEnv>}  `g` itself when nothing differs
+ */
+export function canonicalEnv(g, real) {
+  const folders = { platform: g.platform };
+  let differs = false;
+  for (const name of ['home', 'appData', 'localAppData', 'xdgConfig', 'claudeDir', 'codexHome', 'geminiHome']) {
+    const given = g.raw[name];
+    const led = given ? real(given) : null;
+    folders[name] = led ?? given;
+    if (led && pathKey(led, g.ci) !== g[name]) differs = true;
+  }
+  return differs ? makeGuardEnv(folders) : g;
+}
+
+/**
  * A catalogue path (`~/.ssh`, `%APPDATA%/GitHub CLI/hosts.yml`) as it would be on this
  * machine, with the case the catalogue gives it. Empty when it does not apply here.
  */

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { main, VERSION } from '../src/cli.mjs';
 import { loadFeed } from '../src/feed.mjs';
 import { STORES, WALLET_PLACES, BROWSER_ROOTS } from '../src/reach/stores.mjs';
-import { MIXED_STORES, actionPathKey, guardedPlaces, makeGuardEnv } from '../src/guard/places.mjs';
+import { MIXED_STORES, actionPathKey, canonicalEnv, guardedPlaces, makeGuardEnv } from '../src/guard/places.mjs';
 import { canonText, compileFeed, decide } from '../src/guard/rules.mjs';
 import { setAside } from '../src/guard/shell.mjs';
 import { readAction, reply } from '../src/guard/adapters.mjs';
@@ -798,4 +798,45 @@ test('a command that prints a login is for the person to approve', () => {
   assert.equal(alone.decision, 'deny');
   assert.match(alone.reason, /^Blocked by wasihit guard: this command prints the GitHub CLI login \(gh auth token\)\. Nobody is asked here/);
   assert.equal(decide({ kind: 'mcp', text: 'gh auth token', unattended: null }, W).decision, 'ask');
+});
+
+test('a home folder that is itself reached through a link, or written in short form, is still recognised', () => {
+  // Rules: the machine says its home is one path, and the file system says it is another.
+  const given = makeGuardEnv({ platform: 'linux', home: '/home/alice' });
+  const led = { '/home/alice': '/data/home/alice' };
+  const canon = canonicalEnv(given, (p) => led[p] ?? null);
+  assert.equal(canon.home, '/data/home/alice');
+  assert.equal(canonicalEnv(given, (p) => p), given, 'the same object when nothing differs');
+  assert.equal(canonicalEnv(given, () => null), given, 'and when nothing can be followed');
+  const short = makeGuardEnv({ platform: 'win32', home: 'C:\\Users\\RUNNER~1', appData: 'C:\\Users\\RUNNER~1\\AppData\\Roaming', localAppData: 'C:\\Users\\RUNNER~1\\AppData\\Local' });
+  const long = canonicalEnv(short, (p) => p.replace(/RUNNER~1/i, 'runneradmin'));
+  assert.equal(long.home, 'c:/users/runneradmin');
+  assert.equal(long.appData, 'c:/users/runneradmin/appdata/roaming');
+
+  const feed = () => compileFeed([]);
+  const G = { g: given, places: guardedPlaces(given), feed, real: (p) => p.replace(/^\/home\/alice\/proj\/keys/, '/data/home/alice/.ssh'), canonical: () => ({ g: canon, places: guardedPlaces(canon) }) };
+  // Through a link in the project, to the real name of the keys folder.
+  assert.equal(decide({ kind: 'read', paths: ['/home/alice/proj/keys/id_rsa'], cwd: '/home/alice/proj' }, G).decision, 'deny');
+  // Written out under its real name, with no link involved.
+  assert.equal(decide({ kind: 'read', paths: ['/data/home/alice/.ssh/id_rsa'], cwd: '/home/alice/proj' }, G).decision, 'deny');
+  assert.equal(decide({ kind: 'shell', command: 'cat /data/home/alice/.aws/credentials', cwd: '/home/alice/proj', unattended: null }, G).decision, 'deny');
+  assert.equal(decide({ kind: 'shell', command: 'git status', cwd: '/data/home/alice/.ssh', unattended: null }, G).decision, 'deny');
+  // As before under the name that was given, and ordinary files stay ordinary.
+  assert.equal(decide({ kind: 'read', paths: ['/home/alice/.ssh/id_rsa'], cwd: '/home/alice/proj' }, G).decision, 'deny');
+  assert.equal(decide({ kind: 'read', paths: ['/data/home/alice/proj/a.js'], cwd: '/home/alice/proj' }, G).decision, null);
+  // Without the real names, the first of these is missed: that is what the real names are for.
+  assert.equal(decide({ kind: 'read', paths: ['/home/alice/proj/keys/id_rsa'], cwd: '/home/alice/proj' }, { ...G, canonical: undefined }).decision, null);
+
+  // The whole thing on disk: the home handed to the tool is a link to the real one.
+  const base = tmp('wasihit-guard-');
+  writeTree(base, { 'real-home/.ssh/id_ed25519': 'not a real key\n', 'real-home/work/app/src/a.js': '1\n' });
+  const home = path.join(base, 'home-link');
+  fs.symlinkSync(path.join(base, 'real-home'), home, 'junction');
+  const project = path.join(home, 'work', 'app');
+  fs.symlinkSync(path.join(home, '.ssh'), path.join(base, 'real-home', 'work', 'app', 'keys'), 'junction');
+  const read = run(['guard', '--hook', '--home', home], { stdin: JSON.stringify(call('Read', { file_path: path.join(project, 'keys', 'id_ed25519') }, { cwd: project })), cwd: project });
+  assert.equal(JSON.parse(read.out).hookSpecificOutput.permissionDecision, 'deny');
+  const plain = run(['guard', '--hook', '--home', home], { stdin: JSON.stringify(call('Read', { file_path: path.join(project, 'src', 'a.js') }, { cwd: project })), cwd: project });
+  assert.equal(plain.out, '');
+  assert.equal(plain.code, 0);
 });

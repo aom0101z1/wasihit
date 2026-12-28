@@ -118,7 +118,10 @@ function keyIsUsed(t, index) {
 
 /** The guard's objections to a shell command (or to the text of an MCP call), from the places. */
 function judgeText(text, action, G) {
-  const { g, places } = G;
+  const { g } = G;
+  // A path written out in full may use the real name of a folder; `~` and $HOME use the given one.
+  const C = G.canonical ? G.canonical() : G;
+  const places = C === G ? G.places : [...G.places, ...C.places];
   const hits = [];
   const t = canonText(text, g);
   const shell = action.kind === 'shell';
@@ -312,7 +315,10 @@ function reasonFor(hit, action, blocked, unattended) {
 /**
  * @param {{kind:'shell'|'read'|'write'|'search'|'fetch'|'mcp', command?:string, paths?:string[], url?:string, text?:string,
  *          cwd?:string, unattended?:string|null}} action  `unattended` says why nobody would be asked, when that is so.
- * @param {{g:object, places:import('./places.mjs').Place[], feed:()=>object, real?:(p:string)=>string|null}} G
+ * @param {{g:object, places:import('./places.mjs').Place[], feed:()=>object, real?:(p:string)=>string|null,
+ *          canonical?:()=>{g:object, places:import('./places.mjs').Place[]}}} G
+ *        `real` says where a path really leads; `canonical` gives the same machine with its own
+ *        folders under their real names (the same object when nothing differs).
  * @returns {{decision:'deny'|'ask'|null, rule?:string, reason?:string}}
  */
 export function decide(action, G) {
@@ -321,18 +327,23 @@ export function decide(action, G) {
   const write = action.kind === 'write';
   // An agent that does not say where it is working can still be judged on a file's name.
   const cwd = action.cwd ?? (g.platform === 'win32' ? 'C:/' : '/');
+  const C = G.canonical ? G.canonical() : G;
+  const machines = C === G ? [G] : [G, C];
 
   for (const p of action.paths ?? []) {
     // The path as given, and the same file under its real name when the path goes through a link.
     const real = G.real ? G.real(p) : null;
     const seen = new Set();
     for (const candidate of real ? [p, real] : [p]) {
-      const key = actionPathKey(candidate, g, cwd);
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      const hit = judgePath(key, places, g);
-      if (!hit || (hit.writeOnly && !write)) continue;
-      hits.push({ ...hit, shown: displayPath(actionPathKey(candidate, g, cwd, true), g) });
+      for (const [m, M] of machines.entries()) {
+        const key = actionPathKey(candidate, M.g, cwd);
+        // (The same path is judged once per set of folder names, not once in all.)
+        if (!key || seen.has(`${m} ${key}`)) continue;
+        seen.add(`${m} ${key}`);
+        const hit = judgePath(key, M.places, M.g);
+        if (!hit || (hit.writeOnly && !write)) continue;
+        hits.push({ ...hit, shown: displayPath(actionPathKey(candidate, M.g, cwd, true), M.g) });
+      }
     }
   }
 
@@ -344,9 +355,11 @@ export function decide(action, G) {
 
   if (action.kind === 'shell' && action.cwd) {
     // A command run from inside a guarded folder does not have to name it.
-    const cwdKey = actionPathKey(action.cwd, g, null);
-    const hit = cwdKey ? judgePath(cwdKey, places, g) : null;
-    if (hit && hit.rule === 'credential-place' && !hit.writeOnly) hits.push({ ...hit, shown: displayPath(actionPathKey(action.cwd, g, null, true), g), runsIn: true });
+    for (const M of machines) {
+      const cwdKey = actionPathKey(action.cwd, M.g, null);
+      const hit = cwdKey ? judgePath(cwdKey, M.places, M.g) : null;
+      if (hit && hit.rule === 'credential-place' && !hit.writeOnly) hits.push({ ...hit, shown: displayPath(actionPathKey(action.cwd, M.g, null, true), M.g), runsIn: true });
+    }
   }
 
   if (action.kind === 'shell' || action.kind === 'mcp' || action.kind === 'fetch') {

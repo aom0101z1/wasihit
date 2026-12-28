@@ -14,7 +14,7 @@ import { makeStyle } from './util/format.mjs';
 import { readJson } from './util/jsonc.mjs';
 import { readStdin, realpathNative } from './util/fs.mjs';
 import { loadFeed } from './feed.mjs';
-import { guardEnv, guardedPlaces } from './guard/places.mjs';
+import { canonicalEnv, guardEnv, guardedPlaces } from './guard/places.mjs';
 import { compileFeed, decide } from './guard/rules.mjs';
 import { runHook } from './guard/hook.mjs';
 import { guardPlan, publicPlan, renderGuard, renderTry } from './guard/print.mjs';
@@ -131,7 +131,8 @@ export function main(argv, io = {}) {
   if (command === 'guard' && values.hook) {
     const g = guardEnv(createEnv({ home: values.home, systemRoot: values['system-root'], env: procEnv, cwd: io.cwd }));
     let feed;
-    const out = runHook(io.stdin !== undefined ? { text: String(io.stdin), complete: true } : readStdin(), {
+    let canonical;
+    const G = {
       g,
       places: guardedPlaces(g),
       feed: () => (feed ??= compileFeed(loadFeed().campaigns)),
@@ -142,7 +143,16 @@ export function main(argv, io = {}) {
         const folder = realpathNative(path.dirname(p));
         return folder ? path.join(folder, path.basename(p)) : null;
       },
-    });
+      // This machine with its own folders under their real names, for comparing with real paths.
+      canonical: () => {
+        if (!canonical) {
+          const cg = canonicalEnv(g, realpathNative);
+          canonical = cg === g ? G : { g: cg, places: guardedPlaces(cg) };
+        }
+        return canonical;
+      },
+    };
+    const out = runHook(io.stdin !== undefined ? { text: String(io.stdin), complete: true } : readStdin(), G);
     if (out.stdout) stdout.write(out.stdout);
     if (out.stderr) stderr.write(out.stderr);
     return out.code;
