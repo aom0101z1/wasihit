@@ -11,6 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { BLOCK_END, BLOCK_START, GENERATED_DIRS, buildSite, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
 import { loadFeed } from '../src/feed.mjs';
 import { BUILT_IN } from '../src/checks/index.mjs';
+import { guardedPlaces, makeGuardEnv } from '../src/guard/places.mjs';
+import { compileFeed, decide } from '../src/guard/rules.mjs';
+import { MIN_CLAUDE_CODE, renderTry } from '../src/guard/print.mjs';
+import { makeStyle } from '../src/util/format.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -78,6 +82,24 @@ test('the home page states the current version, the real number of incidents and
   assert.ok(lines < 10000, `src and bin hold ${lines} lines; change the claim on the home page`);
 });
 
+test('the guard section shows what the guard really answers, and names the version it needs', () => {
+  const words = text(built.get('index.html'));
+  // A made-up machine: the guard decides on text alone, so nothing of this one is read.
+  const g = makeGuardEnv({ platform: 'linux', home: '/home/dev', xdgConfig: '/home/dev/.config', claudeDir: '/home/dev/.claude', codexHome: '/home/dev/.codex', geminiHome: '/home/dev/.gemini' });
+  const compiled = compileFeed(campaigns);
+  const G = { g, places: guardedPlaces(g), feed: () => compiled };
+  const tried = [...words.matchAll(/\$ wasihit guard --try "([^"]+)"/g)].map((m) => m[1]);
+  const answers = new Set();
+  for (const command of tried) {
+    const verdict = decide({ kind: 'shell', command, cwd: '/home/dev/projects/shop', unattended: null }, G);
+    answers.add(verdict.decision ?? 'none');
+    const printed = renderTry(command, verdict, makeStyle(false)).replace(/\s+/g, ' ');
+    assert.ok(words.includes(`$ wasihit guard --try "${command}" ${printed}`), `the page does not show what the guard answers to: ${command}`);
+  }
+  assert.deepEqual([...answers].sort(), ['ask', 'deny', 'none'], 'the sample shows a refusal, a question and a command the guard leaves alone');
+  assert.ok(words.includes(`Claude Code ${MIN_CLAUDE_CODE} or later`), 'the version of Claude Code the guard needs');
+});
+
 test('no page runs a script or loads anything, and each one says so to the browser', () => {
   for (const [name, html] of pages) {
     assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'[^"]*">/, name);
@@ -90,6 +112,7 @@ test('no page runs a script or loads anything, and each one says so to the brows
 test('links inside the site lead to pages that exist', () => {
   for (const [name, html] of pages) {
     for (const href of links(html)) {
+      if (href.startsWith('#')) assert.ok(html.includes(` id="${href.slice(1)}"`), `${name} links to ${href}, and nothing on the page has that id`);
       if (/^https?:|^mailto:|^#/.test(href)) continue;
       const clean = href.split('#')[0];
       const target = path.posix.normalize(path.posix.join(path.posix.dirname(name), clean));

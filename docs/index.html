@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<meta name="description" content="Was I hit? A read-only, offline check of your machine against known attacks on AI coding agents, and a list of the keys a rogue plugin could take.">
+<meta name="description" content="Was I hit? A read-only, offline check of your machine against known attacks on AI coding agents, the keys a rogue plugin could take, and a guard for Claude Code.">
 <link rel="canonical" href="https://wasihit.com/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="wasihit">
@@ -14,8 +14,8 @@
 <meta name="twitter:card" content="summary">
 <title>wasihit: was I hit?</title>
 <style>
-:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--term:#0B0F13}
-@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--term:#111820}}
+:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 a{color:var(--link)}
@@ -24,6 +24,8 @@ code,pre{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",m
 header{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
 header svg{color:var(--ok)}
 header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
+header nav a{white-space:nowrap}
+@media (max-width:520px){header nav .wide{display:none}}
 .hero h1{margin:0 0 14px;font-size:clamp(34px,6vw,54px);line-height:1.08;font-weight:700;letter-spacing:-.02em}
 .hero p{margin:0 0 22px;max-width:680px;font-size:19px;color:var(--soft)}
 .cmd{display:inline-flex;align-items:center;gap:12px;padding:14px 20px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font-size:18px}
@@ -43,6 +45,23 @@ h2{margin:0 0 16px;font-size:26px;line-height:1.2;letter-spacing:-.01em}
 a.card{display:block;color:inherit;text-decoration:none}
 a.card:hover,a.card:focus-visible{border-color:var(--link)}
 .after{margin:16px 0 0;color:var(--soft);font-size:15px}
+.tag{display:inline-block;margin-bottom:10px;padding:1px 10px;border-radius:999px;border:1px solid currentColor;font-size:13px;font-weight:600}
+.tag.bad{color:var(--bad)}
+.tag.warn{color:var(--warn)}
+.tag.ok{color:var(--ok)}
+.hero .new{margin:0;font-size:16px}
+.new .tag{margin:0 10px 0 0}
+.card ul{margin:0;padding-left:18px;color:var(--soft);font-size:15px}
+.card li+li{margin-top:6px}
+.tries{display:flex;flex-direction:column;gap:14px;margin-top:12px;padding:18px 20px;border-radius:14px;background:var(--term);border:1px solid var(--line);color:#C9D3DD;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.tries .dim{color:#7C8894}
+.tries b{font-weight:600}
+.tries .bad{color:#FCA5A5}
+.tries .warn{color:#FCD34D}
+.tries .ok{color:#4ADE80}
+.tries .why{padding-left:2ch}
+ol.steps{margin:10px 0 0;padding-left:22px;color:var(--soft);font-size:15px;display:flex;flex-direction:column;gap:8px;max-width:760px}
+ol.steps code{white-space:nowrap}
 ul.promises{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px 24px}
 ul.promises li{display:flex;gap:10px}
 ul.promises svg{flex:none;margin-top:4px;color:var(--ok)}
@@ -63,7 +82,7 @@ footer{color:var(--quiet);font-size:14px}
 <header>
 <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>
 wasihit
-<nav><a href="incidents/">Incidents</a><a href="https://github.com/wasihit/wasihit">Source on GitHub</a></nav>
+<nav><a href="#guard">Guard</a><a href="incidents/">Incidents</a><a href="https://github.com/wasihit/wasihit"><span class="wide">Source on </span>GitHub</a></nav>
 </header>
 
 <section class="hero">
@@ -71,6 +90,7 @@ wasihit
 <p>One command checks your machine against the known attacks on Claude Code, Cursor and other coding agents, shows which of your keys a rogue plugin could take, and lists everything those agents load. It reads files, compares, and prints. Nothing leaves your machine.</p>
 <div class="cmd"><b>$</b> npx wasihit</div>
 <p class="sub">Needs Node 20 or later. Free and open source (MIT). Windows, macOS and Linux.</p>
+<p class="new"><span class="tag ok">New</span><a href="#guard">A guard for Claude Code</a>: it answers before the agent reads a key or installs a package from a known attack.</p>
 </section>
 
 <section>
@@ -152,6 +172,31 @@ wasihit
   or the system.</pre>
 </section>
 
+<section id="guard">
+<h2>A guard that answers before your agent acts</h2>
+<p class="lead">The checks above tell you what happened and what is exposed. The guard comes earlier. Before Claude Code runs a command, opens a file, fetches a web address or calls an MCP tool, it can ask a program for its opinion, and <code>wasihit guard</code> is such a program. It answers from what wasihit already knows: where credentials are kept, and the sources named in the incidents above.</p>
+<div class="grid">
+<div class="card"><span class="tag bad">Blocks</span><h3>Your keys, and known attacks</h3><ul><li>Reading, searching or changing a private key, a cloud or package-registry login, an agent's sign-in file or a wallet file, through a file tool, a shell command or an MCP call.</li><li>A command, a web address or an MCP call that names a source from a known incident: a package and version, an editor extension, a repository, an address.</li></ul></div>
+<div class="card"><span class="tag warn">Asks you first</span><h3>What may hold a login</h3><ul><li><code>.env</code> files, config files such as <code>~/.npmrc</code> and <code>~/.kube/config</code>, and browser profiles.</li><li>Connecting with an SSH key, commands that print a login such as <code>gh auth token</code>, and changes to the agent's own settings.</li><li>Where nobody would be asked, as in bypass mode, it blocks instead.</li></ul></div>
+<div class="card"><span class="tag ok">Stays out</span><h3>Everything else</h3><ul><li>It says nothing, so your agent's own permission questions work as before.</li><li>It never approves an action.</li><li>One answer takes about a tenth of a second.</li></ul></div>
+</div>
+<p class="after">Try it with no agent involved. <code>wasihit guard --try</code> says what the guard would answer to a command, and runs nothing:</p>
+<div class="tries">
+<div><div class="dim">$ wasihit guard --try "cat ~/.ssh/id_ed25519"</div><div><b class="bad">Blocked</b> cat ~/.ssh/id_ed25519</div><div class="why">this command names ~/.ssh/id_ed25519, which belongs to "SSH keys", a place where credentials are kept. An agent has no need for it. If you do, do this step yourself, outside the agent.</div></div>
+<div><div class="dim">$ wasihit guard --try "uvx zotero-mcp-server==0.18.1"</div><div><b class="bad">Blocked</b> uvx zotero-mcp-server==0.18.1</div><div class="why">this command names zotero-mcp-server 0.18.1 (a package from the campaign). Incident: zotero-mcp-server 0.18.1: a hijacked release that downloads malware. Details: wasihit.com/incidents/zotero-mcp-server-hijacked-release/. To look for that text on this machine, use a search tool, not a shell command.</div></div>
+<div><div class="dim">$ wasihit guard --try "cat .env"</div><div><b class="warn">Asks you first</b> cat .env</div><div class="why">this command names .env, a project's file of keys. Allow it only if you asked for this.</div></div>
+<div><div class="dim">$ wasihit guard --try "npm test"</div><div><b class="ok">No objection</b> npm test</div><div class="why">The guard has nothing to say about this command. The agent's own permission rules decide.</div></div>
+</div>
+<p class="after">The guard is opt-in, and wasihit does not install it:</p>
+<ol class="steps">
+<li>Install wasihit for good, because the guard needs a copy that stays where it is: <code>npm install -g wasihit</code></li>
+<li>Run <code>wasihit guard</code>. It prints the entries for <code>~/.claude/settings.json</code> and says what is set up already.</li>
+<li>Add those entries to the file yourself. To remove the guard later, delete them before you uninstall wasihit: it is set to block when it cannot run.</li>
+</ol>
+<p class="sub">Needs Claude Code 2.1.332 or later; tested with 2.1.358 on Windows. Replayed against 61,000 past actions of ordinary work on one machine, the guard objected to 0.24% of them, nearly all of them questions about <code>.env</code> files.</p>
+<p class="after"><b>What it cannot do.</b> It sees what the agent is about to do, not what an MCP server, an editor extension or another hook does by itself once it is running. A shell command is text, and text can be disguised, so the guard catches the plain cases; a file tool gives a path, and a path is judged exactly. It is not a sandbox. Cursor reads Claude Code's settings and will call the guard too, a path that has not been tested with Cursor yet; Codex and Gemini CLI are not covered. <a href="https://github.com/wasihit/wasihit#a-guard-for-claude-code">Every limit, in the README</a>.</p>
+</section>
+
 <section>
 <h2>And a list of everything your agents load</h2>
 <p class="lead"><code>npx wasihit scan</code> shows what is installed, where it came from, what it runs, and whether it can change without you choosing it.</p>
@@ -180,7 +225,7 @@ wasihit
 </section>
 
 <section class="note">
-<p><b>What it is not.</b> It is not an antivirus and does not watch your machine. It looks for the published signs of specific incidents, in the places it can read. A clear result is good news about those incidents, not proof that a machine is clean. Codex, Gemini CLI and OpenClaw support is written from their documentation and has not yet been run against real installs.</p>
+<p><b>What it is not.</b> It is not an antivirus and does not watch your machine. It looks for the published signs of specific incidents, in the places it can read. A clear result is good news about those incidents, not proof that a machine is clean. The guard speaks only when an agent asks it, and it is not a sandbox. Codex, Gemini CLI and OpenClaw support is written from their documentation and has not yet been run against real installs.</p>
 </section>
 
 <footer>
