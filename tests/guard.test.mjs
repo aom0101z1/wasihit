@@ -4,6 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -839,4 +840,48 @@ test('a home folder that is itself reached through a link, or written in short f
   const plain = run(['guard', '--hook', '--home', home], { stdin: JSON.stringify(call('Read', { file_path: path.join(project, 'src', 'a.js') }, { cwd: project })), cwd: project });
   assert.equal(plain.out, '');
   assert.equal(plain.code, 0);
+});
+
+test('the program itself, started the way an agent starts it, reads standard input and answers', () => {
+  // Every other test hands the action over inside this process. This one starts the real
+  // program and writes to its standard input, which is what an agent does, on each system
+  // the tests run on.
+  const home = tmp('wasihit-guard-');
+  writeTree(home, { '.ssh/id_ed25519': 'not a real key\n', 'proj/notes.txt': 'hello\n' });
+  const bin = path.join(ROOT, 'bin', 'wasihit.mjs');
+  const ask = (payload) =>
+    spawnSync(process.execPath, [bin, 'guard', '--hook', '--home', home], {
+      input: typeof payload === 'string' ? payload : JSON.stringify(payload),
+      encoding: 'utf8',
+      cwd: path.join(home, 'proj'),
+      maxBuffer: 64 * 1024 * 1024,
+    });
+
+  const blocked = ask(call('Read', { file_path: path.join(home, '.ssh', 'id_ed25519') }, { cwd: path.join(home, 'proj') }));
+  assert.equal(blocked.status, 0, blocked.stderr);
+  assert.equal(blocked.stderr, '');
+  assert.equal(JSON.parse(blocked.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal(blocked.stdout.trim().split('\n').length, 1, 'one line of JSON and nothing else');
+
+  const plain = ask(call('Bash', { command: 'npm test' }, { cwd: path.join(home, 'proj') }));
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.equal(plain.stdout, '');
+  assert.equal(plain.stderr, '');
+
+  // An action larger than the pipe between the two programs arrives in pieces.
+  const large = ask(call('Write', { file_path: path.join(home, 'proj', 'big.txt'), content: 'x'.repeat(3 * 1024 * 1024) }, { cwd: path.join(home, 'proj') }));
+  assert.equal(large.status, 0, large.stderr);
+  assert.equal(large.stdout, '');
+  const largeBlocked = ask(call('Write', { file_path: path.join(home, '.ssh', 'id_new'), content: 'x'.repeat(3 * 1024 * 1024) }, { cwd: path.join(home, 'proj') }));
+  assert.equal(largeBlocked.status, 0, largeBlocked.stderr);
+  assert.equal(JSON.parse(largeBlocked.stdout).hookSpecificOutput.permissionDecision, 'deny');
+
+  // What cannot be read is refused, with the reason on standard error.
+  const junk = ask('not json');
+  assert.equal(junk.status, 2);
+  assert.equal(junk.stdout, '');
+  assert.match(junk.stderr, /^wasihit guard: /);
+  const nothing = ask('');
+  assert.equal(nothing.status, 2);
+  assert.equal(nothing.stdout, '');
 });
