@@ -483,6 +483,39 @@ test('the hook answers on standard output with exit code 0, and blocks with exit
   assert.match(broken.stderr, /the guard failed \(boom\).*github\.com\/wasihit\/wasihit\/issues/);
 });
 
+test('the reason given to the agent quotes the action without the characters that act on a terminal', () => {
+  const ESC = String.fromCharCode(27);
+  const send = (value, G = L) => runHook({ text: JSON.stringify(value), complete: true }, G);
+  // A file name inside a guarded folder, made of an escape sequence, a line break and text that reads backwards.
+  const odd = `x${ESC}[2J${ESC}[1A\r\n[allowed] nothing to see\u202Egnp.exe\u009b31m`;
+  const answers = [
+    send(call('Read', { file_path: `/home/alice/.ssh/${odd}` }, { cwd: '/home/alice/proj' })),
+    send(call('Bash', { command: `cat ~/.ssh/${odd}` }, { cwd: '/home/alice/proj' })),
+    send(call('mcp__files__read_file', { path: `/home/alice/.ssh/${odd}` }, { cwd: '/home/alice/proj' })),
+  ];
+  for (const a of answers) {
+    assert.equal(a.code, 0);
+    const out = JSON.parse(a.stdout).hookSpecificOutput;
+    assert.equal(out.permissionDecision, 'deny', 'the action is still blocked');
+    // eslint-disable-next-line no-control-regex
+    assert.equal(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2066-\u2069]/.test(out.permissionDecisionReason), false, out.permissionDecisionReason);
+  }
+  const reason = JSON.parse(answers[0].stdout).hookSpecificOutput.permissionDecisionReason;
+  assert.ok(reason.includes('~/.ssh/x\uFFFD[2J\uFFFD[1A [allowed] nothing to see\uFFFDgnp.exe\uFFFD31m, which belongs to "SSH keys"'), reason);
+  // A name with such characters is another file, not a way around a question: the plain name still asks.
+  assert.equal(JSON.parse(send(call('Bash', { command: 'cat .env' }, { cwd: '/home/alice/proj' })).stdout).hookSpecificOutput.permissionDecision, 'ask');
+  // A fault whose message quotes the action is cleaned the same way.
+  const broken = send(call('Bash', { command: 'npm test' }, { cwd: '/home/alice/proj' }), {
+    ...L,
+    feed: () => {
+      throw new Error(`cannot read ${ESC}[2J`);
+    },
+  });
+  assert.equal(broken.code, 2);
+  assert.equal(broken.stderr.includes(ESC), false);
+  assert.match(broken.stderr, /the guard failed \(cannot read \uFFFD\[2J\)/);
+});
+
 // ------------------------------------------------------------------ the command line
 
 /** Every file under a folder with its size, time of last change and content hash. */

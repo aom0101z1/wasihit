@@ -1,6 +1,6 @@
 {
   "name": "wasihit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Was I hit? A read-only, offline check for known attacks on AI coding agents, plus an inventory of everything your agents load.",
   "homepage": "https://wasihit.com",
   "repository": {

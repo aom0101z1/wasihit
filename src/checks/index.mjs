@@ -5,6 +5,7 @@ import * as agentGuardrails from './agent-guardrails.mjs';
 import * as hiddenInstructions from './hidden-instructions.mjs';
 import { runCampaign } from './engine.mjs';
 import { loadFeed } from '../feed.mjs';
+import { oneLine } from '../util/format.mjs';
 
 /**
  * @returns {{checks:{id:string, kind:string, title:string, disclosed?:string, summary:string, sources:object[], run:Function}[],
@@ -31,12 +32,27 @@ export function listChecks(feedDir) {
   return { checks, problems };
 }
 
+/**
+ * What a finding says in its title and its evidence is put together from names read on
+ * the machine: of an MCP server, a skill, a file. Each is kept to one line, with anything
+ * that cannot be seen shown as a mark, so that a name cannot pass itself off as a line of
+ * the report.
+ */
+function tidy(result) {
+  if (typeof result.headline === 'string') result.headline = oneLine(result.headline);
+  for (const f of result.findings ?? []) {
+    if (typeof f.title === 'string') f.title = oneLine(f.title);
+    if (Array.isArray(f.evidence)) f.evidence = f.evidence.map((e) => (typeof e === 'string' ? oneLine(e) : e));
+  }
+  return result;
+}
+
 /** Run the chosen checks (all of them when `only` is empty). A check that throws is reported as unknown, not fatal. */
 export function runChecks(ctx, checks, only = []) {
   const wanted = only.length ? checks.filter((c) => only.includes(c.id)) : checks;
   return wanted.map((c) => {
     try {
-      return c.run(ctx);
+      return tidy(c.run(ctx));
     } catch (err) {
       return {
         id: c.id,
@@ -46,7 +62,7 @@ export function runChecks(ctx, checks, only = []) {
         summary: c.summary,
         sources: c.sources,
         status: 'unknown',
-        headline: `This check could not finish: ${err && err.message ? err.message : err}`,
+        headline: oneLine(`This check could not finish: ${err && err.message ? err.message : err}`),
         findings: [],
         coverage: [],
         limits: [],

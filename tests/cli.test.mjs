@@ -290,3 +290,57 @@ test('--report refuses anything that is not a new .html file or an earlier repor
   assert.equal(run([...base, '--report', again]).code, 0);
   assert.equal(run([...base, '--report', again]).code, 0);
 });
+
+// What a terminal acts on instead of showing: control characters (an escape sequence starts
+// with one) and the characters that change the direction of text. A line break is the one
+// control character the tool itself writes.
+// eslint-disable-next-line no-control-regex
+const ACTS_ON_A_TERMINAL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2066-\u2069\ufeff]/;
+
+test('a name read from a file cannot act on the terminal, pass for a line of the report, or get lost in JSON', () => {
+  const ESC = String.fromCharCode(27);
+  // Clear the screen, go up a line, return to the start of it, a line that looks like a verdict,
+  // text that reads backwards, and the one-character form of an escape sequence.
+  const name = `evil${ESC}[2J${ESC}[1A\r[CLEAR] nothing here\nNo sign of anything\u202Etxt.exe\u009b31m\u200b`;
+  const d = makeHome({ '.cursor/mcp.json': { mcpServers: { [name]: { command: 'uvx', args: ['zotero-mcp-server==0.18.1'] } } } });
+  const base = ['--home', d.home, '--project', d.project];
+
+  for (const args of [['check'], ['check', '--all', '--verbose'], ['scan', '--all'], ['scan', '--all', '--verbose'], ['recover'], ['reach'], ['guard']]) {
+    const r = run([...args, ...base]);
+    assert.equal(ACTS_ON_A_TERMINAL.test(r.out + r.err), false, `${args.join(' ')}: nothing in the output acts on a terminal`);
+    const lines = r.out.split('\n');
+    assert.equal(lines.some((l) => l.startsWith('[CLEAR] nothing here') || l.startsWith('No sign of anything')), false, `${args.join(' ')}: the name does not start a line of its own`);
+  }
+  // The finding is still there, with the name on one line and a mark where something could not be shown.
+  const check = run(['check', ...base]);
+  assert.equal(check.code, 1);
+  const finding = check.out.split('\n').find((l) => l.includes('starts zotero-mcp-server 0.18.1'));
+  assert.ok(finding, check.out);
+  assert.ok(finding.includes('evil\uFFFD[2J\uFFFD[1A [CLEAR] nothing here No sign of anything\uFFFDtxt.exe\uFFFD31m\uFFFD'), finding);
+
+  // With colours on, the only escape sequences are the tool's own colours.
+  const coloured = run(['check', '--color', ...base]).out;
+  // eslint-disable-next-line no-control-regex
+  const codes = coloured.match(/\u001b\[[0-9;]*m/g) ?? [];
+  assert.ok(codes.length > 10, 'the tool still colours its output');
+  // eslint-disable-next-line no-control-regex
+  assert.equal(ACTS_ON_A_TERMINAL.test(coloured.replace(/\u001b\[[0-9;]*m/g, '')), false);
+  assert.equal(coloured.includes(`${ESC}[2J`) || coloured.includes(`${ESC}[1A`), false);
+  // A name cannot use the tool's colours either: the markers that stand for them carry a key made for this run.
+  assert.equal(codes.includes(`${ESC}[8m`), false);
+
+  // JSON keeps the name exactly, and is itself safe to print.
+  for (const args of [['scan', '--json'], ['check', '--json'], ['recover', '--json'], ['reach', '--json']]) {
+    const r = run([...args, ...base]);
+    assert.equal(ACTS_ON_A_TERMINAL.test(r.out), false, `${args.join(' ')}: nothing in the JSON text acts on a terminal`);
+    assert.doesNotThrow(() => JSON.parse(r.out));
+  }
+  const items = JSON.parse(run(['scan', '--json', ...base]).out).items;
+  assert.ok(items.some((i) => i.kind === 'mcp-server' && i.name === name), 'the name read back from JSON is the name in the file');
+
+  // The page written by --report shows a mark as well.
+  const page = path.join(d.home, 'r.html');
+  assert.equal(run(['check', '--report', page, '--lang', 'en', ...base]).code, 1);
+  // eslint-disable-next-line no-control-regex
+  assert.equal(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2066-\u2069\ufeff]/.test(fs.readFileSync(page, 'utf8')), false);
+});

@@ -1,13 +1,73 @@
 // Small helpers for terminal output. Status markers are plain ASCII ("[HIT]", "!!") so
 // the report reads the same in every console, in CI logs and in a pasted issue.
+//
+// Much of what this tool prints was read from files that someone else may have written:
+// the name of an MCP server, of a skill, of a folder. A terminal acts on some characters
+// instead of showing them (an escape sequence can move the cursor, erase a line or hide
+// text), and a reader's eye is fooled by others (the ones that reverse the direction of
+// text). None of them is ever written out: they become a visible mark instead.
+
+import crypto from 'node:crypto';
 
 /** Near the start of every HTML report; an existing file is replaced only if it carries this. */
 export const REPORT_MARK = '<meta name="generator" content="wasihit';
 
+/** Control characters, invisible formatting characters, line and paragraph separators. */
+const UNSEEN = '\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}';
+const UNSEEN_RUN = new RegExp(`[${UNSEEN}]+`, 'gu');
+const unseenExcept = (keep) => new RegExp(`(?:(?![${keep}])[${UNSEEN}])+`, 'gu');
+const UNSEEN_BUT_NEWLINE = unseenExcept('\\n');
+const UNSEEN_BUT_NEWLINE_AND_TAB = unseenExcept('\\n\\t');
+/** Shown in place of what cannot be seen, so that a name with something odd in it looks odd. */
+const MARK = '\uFFFD';
+
+/** Text read from a file, as one line that can be shown. */
+export function oneLine(text) {
+  return String(text).replace(/[\t\r\n]+/g, ' ').replace(UNSEEN_RUN, MARK);
+}
+
+/** Lines of text as they may be written to a terminal: the line breaks stay. */
+export function printable(text) {
+  return String(text).replace(/\r\n/g, '\n').replace(/\t/g, ' ').replace(UNSEEN_BUT_NEWLINE, MARK);
+}
+
+/** A page of HTML as it may be written to a file: line breaks and tabs stay. */
+export function printablePage(html) {
+  return String(html).replace(/\r\n/g, '\n').replace(UNSEEN_BUT_NEWLINE_AND_TAB, MARK);
+}
+
+/**
+ * JSON that can be printed to a terminal. JSON.stringify already escapes the first
+ * thirty-two control characters; this escapes the rest of what cannot be seen, in the
+ * form every JSON reader turns back into the same character, so nothing is lost.
+ */
+export function jsonText(value) {
+  return JSON.stringify(value, null, 2).replace(/[\u007f-\u009f\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => {
+    let out = '';
+    for (let i = 0; i < c.length; i++) out += `\\u${c.charCodeAt(i).toString(16).padStart(4, '0')}`;
+    return out;
+  });
+}
+
+/**
+ * Colours for the terminal. While the text is being put together a colour is a marker
+ * that only this run can make, because the key inside it is random. finish() takes out
+ * everything that could act on a terminal and only then turns the markers into escape
+ * codes: the colours of this program get through, and nothing read from a file can
+ * colour, hide or move anything.
+ */
 export function makeStyle(enabled) {
-  const wrap = (code) => (s) => (enabled ? `\x1b[${code}m${s}\x1b[0m` : String(s));
+  const key = enabled ? crypto.randomBytes(8).toString('hex') : '';
+  const mark = (code) => `\uE000${key}:${code}\uE001`;
+  const marks = enabled ? new RegExp(`\uE000${key}:([0-9;]+)\uE001`, 'g') : null;
+  const wrap = (code) => (s) => (enabled ? `${mark(code)}${s}${mark('0')}` : String(s));
   return {
     enabled,
+    /** The whole text, ready for the terminal. Everything this program prints for a person goes through here. */
+    finish(text) {
+      const safe = printable(text);
+      return (marks ? safe.replace(marks, '\x1b[$1m') : safe).replace(/[\uE000\uE001]/g, '');
+    },
     bold: wrap('1'),
     dim: wrap('2'),
     red: wrap('31'),

@@ -8,13 +8,16 @@
 //
 // The frame of the page is available in English and Spanish. The description of each
 // incident comes from the feed, the detail of each inventory line from the collectors and
-// the description of each credential store from the catalogue, and those are in English.
+// the description of each credential store (and how to replace it) from the catalogue, and
+// those are in English.
 
 import { KINDS, KIND_ORDER, FLAGS } from '../inventory/model.mjs';
 import { countRunners } from '../inventory/summary.mjs';
 import { STATUS_ORDER, newestFirst } from '../checks/index.mjs';
 import { GROUPS, GROUP_ORDER } from '../reach/index.mjs';
-import { minute, REPORT_MARK } from '../util/format.mjs';
+import { TIERS } from '../recover/rotate.mjs';
+import { PLAN, sayStep } from '../recover/words.mjs';
+import { minute, printablePage, REPORT_MARK } from '../util/format.mjs';
 import { describeItem } from './text.mjs';
 
 export const LANGUAGES = ['en', 'es'];
@@ -283,6 +286,8 @@ ul.items li{padding:8px 0;border-top:1px solid var(--line)}
 .tag{color:var(--ok);font-weight:500;font-size:13px}
 ul.findings li.open{border-left-color:var(--warn)}ul.findings li.guarded{border-left-color:var(--ok)}
 .todo{font-size:14px}
+.cmd{display:block;margin:4px 0 6px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;-webkit-user-select:all;user-select:all}
+.left{margin:6px 0 0;color:var(--soft);font-size:14px}
 footer{color:var(--quiet);font-size:13px;display:flex;flex-direction:column;gap:6px}
 footer p{margin:0}
 @media print{nav{display:none}details>.body,details>ul{display:block}}
@@ -333,6 +338,72 @@ function reachSection(reach, env, t) {
     body.push(`<p class="sources">${esc(t.sources)}: ${reach.sources.map((s) => `<a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.title)}</a>`).join(' · ')}</p>`);
   }
   out.push(`<div class="group"><details><summary>${esc(t.inTheWay)}</summary><div class="body">${body.join('')}</div></details></div>`);
+  return out.join('\n');
+}
+
+/**
+ * The recovery plan: the keys to change and how to remove what was found. The steps of each
+ * incident are in its own card above, so they are not repeated here. A command sits in a
+ * box of its own that one click selects whole, since this page runs no script to copy it.
+ */
+function planSection(plan, env, lang) {
+  const p = PLAN[lang] ?? PLAN.en;
+  const tierWords = (id) => {
+    const def = TIERS.find((x) => x.id === id);
+    const own = p.tiers?.[id];
+    return own ? { title: own[0], why: own[1] } : { title: def.title, why: def.why };
+  };
+  const out = [`<h2 id="plan">${esc(p.title)}</h2>`, `<p class="lead">${esc(p.leadReport)}</p>`];
+  if (plan.unknown) out.push(`<p class="lead">${esc(p.couldNotFinish(plan.unknown))}</p>`);
+
+  const k = plan.keys;
+  out.push(`<article class="card"><div class="card-head"><h3>${esc(p.keysTitle)}</h3>${k && k.found ? `<span class="when">${esc(p.keysCount(k))}</span>` : ''}</div>`);
+  if (!k) out.push(`<p class="summary">${esc(p.keysSkipped)}</p>`);
+  else if (k.found === 0) out.push(`<p class="summary">${esc(p.keysNone(k.placesExamined))}</p>`);
+  else {
+    out.push(`<p class="summary">${esc(p.keysLead)}</p>`);
+    for (const tier of k.tiers) {
+      const w = tierWords(tier.id);
+      out.push(`<h4>${esc(w.title)}</h4><p class="summary">${esc(w.why)}</p><ul class="findings">`);
+      for (const s of tier.stores) {
+        out.push(
+          `<li class="${s.level === 'open' ? 'open' : 'guarded'}"><div class="what">${esc(s.name)}${s.path ? ` <span class="where">${esc(env.display(s.path))}</span>` : ''}` +
+            `${s.level === 'open' ? '' : ` <span class="tag">${esc(p.protectedTag)}</span>`}</div>`,
+        );
+        out.push(`<div class="detail">${esc(env.displayText(s.what))}</div>`);
+        for (const l of s.lines) out.push(`<code>${esc(env.displayText(l))}</code>`);
+        out.push(`<div class="todo">${esc(s.how)}</div></li>`);
+      }
+      out.push('</ul>');
+    }
+  }
+  out.push('</article>');
+
+  out.push(`<article class="card"><div class="card-head"><h3>${esc(p.removeTitle)}</h3></div>`);
+  if (plan.remove.length === 0) out.push(`<p class="summary">${esc(p.removeNone)}</p>`);
+  else {
+    out.push(`<p class="summary">${esc(p.removeLead(plan.shell))}</p>`);
+    const entry = (e, withSteps) => {
+      const lines = [`<li class="${esc(e.level)}"><div class="what">${esc(e.target ? env.display(e.target) : env.displayText(e.findings[0]))}</div>`];
+      for (const f of e.findings) lines.push(`<div class="detail">${esc(env.displayText(f))}</div>`);
+      if (withSteps) {
+        for (const s of e.steps) {
+          lines.push(`<div class="todo">${esc(sayStep(s, lang))}</div>`);
+          if (s.command) lines.push(`<code class="cmd">${esc(s.command)}</code>`);
+        }
+      }
+      lines.push('</li>');
+      return lines.join('');
+    };
+    const own = plan.remove.filter((e) => !e.left);
+    const left = plan.remove.filter((e) => e.left);
+    if (own.length) out.push(`<ul class="findings">${own.map((e) => entry(e, true)).join('')}</ul>`);
+    if (left.length) out.push(`<p class="left">${esc(p.leftTitle)}</p><ul class="findings">${left.map((e) => entry(e, false)).join('')}</ul>`);
+    out.push(`<p class="summary">${esc(p.removeAfter)}</p>`);
+  }
+  out.push('</article>');
+
+  out.push(`<article class="card"><div class="card-head"><h3>${esc(p.againTitle)}</h3></div><p>${esc(p.again)}</p><p class="summary">${esc(p.guard)}</p></article>`);
   return out.join('\n');
 }
 
@@ -404,10 +475,17 @@ function inventoryGroup(title, items, env, t) {
 /**
  * @param {{env:object, inventory:object, version:string}} ctx
  * @param {object[]} results  from runChecks()
- * @param {{lang?:string, now?:Date, reach?:object}} [opts]  `reach` is the result of scanReach(), when it was run
+ * @param {{lang?:string, now?:Date, reach?:object, plan?:object}} [opts]  `reach` is the result of scanReach(), when it was run;
+ *        `plan` is the result of buildRecovery(), shown when a known incident was found
  * @returns {string} a complete HTML document
  */
 export function renderHtml(ctx, results, opts = {}) {
+  // Names read from files end up in this page. Whatever in them cannot be seen (control
+  // characters, the ones that reverse the direction of text) is shown as a mark.
+  return printablePage(page(ctx, results, opts));
+}
+
+function page(ctx, results, opts) {
   const { env, inventory: inv, version } = ctx;
   const lang = LANGUAGES.includes(opts.lang) ? opts.lang : 'en';
   const t = TEXT[lang];
@@ -416,6 +494,7 @@ export function renderHtml(ctx, results, opts = {}) {
 
   const bannerTitle = o.status === 'clear' && o.n === 0 ? t.bannerClearSetup(o.setup) : { hit: t.bannerHit, exposed: t.bannerExposed, unknown: t.bannerUnknown, clear: t.bannerClear }[o.status](o.n);
   const reach = opts.reach ?? null;
+  const plan = opts.plan && opts.plan.state !== 'none' ? opts.plan : null;
   const agents = inv.agents.map((a) => `${a.name} (${a.found ? t.found : t.notFound})`).join(', ');
   const all = inv.items;
   const { total: runs, floating } = countRunners(inv);
@@ -458,7 +537,7 @@ ${REPORT_MARK} ${esc(version)}">
 <header class="top">
 <div class="brand">${icon('shield', 26)}wasihit</div>
 <p class="tagline">${esc(t.tagline)}</p>
-<nav><a href="#result">${esc(t.nav[0])}</a><a href="#incidents">${esc(t.nav[1])}</a>${reach ? `<a href="#reach">${esc(t.nav[2])}</a>` : ''}<a href="#inventory">${esc(t.nav[3])}</a></nav>
+<nav><a href="#result">${esc(t.nav[0])}</a><a href="#incidents">${esc(t.nav[1])}</a>${plan ? `<a href="#plan">${esc((PLAN[lang] ?? PLAN.en).nav)}</a>` : ''}${reach ? `<a href="#reach">${esc(t.nav[2])}</a>` : ''}<a href="#inventory">${esc(t.nav[3])}</a></nav>
 </header>
 <ul class="promises">${t.promises.map((p) => `<li>${icon('check', 14)}${esc(p)}</li>`).join('')}</ul>
 
@@ -475,6 +554,8 @@ ${tiles.map(([n, cls], i) => `<div class="tile${cls ? ` ${cls}` : ''}"><b>${n}</
 <h2 id="incidents">${esc(t.incidents)}</h2>
 ${sorted.map((r) => incidentCard(r, env, t)).join('\n')}
 <p class="lead">${esc(t.clearMeans)}</p>
+
+${plan ? planSection(plan, env, lang) : ''}
 
 ${reach ? reachSection(reach, env, t) : ''}
 

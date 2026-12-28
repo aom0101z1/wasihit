@@ -14,7 +14,12 @@ import { BUILT_IN } from '../src/checks/index.mjs';
 import { guardedPlaces, makeGuardEnv } from '../src/guard/places.mjs';
 import { compileFeed, decide } from '../src/guard/rules.mjs';
 import { MIN_CLAUDE_CODE, renderTry } from '../src/guard/print.mjs';
+import { deleteCommand, uninstallCommand } from '../src/recover/commands.mjs';
+import { main } from '../src/cli.mjs';
 import { makeStyle } from '../src/util/format.mjs';
+import { clearGitCaches } from '../src/util/git.mjs';
+import { makeHitHome } from './fixtures.mjs';
+import { capture } from './helpers.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -68,7 +73,7 @@ test('the home page states the current version, the real number of incidents and
   assert.ok(folded, 'the folded line');
   assert.equal(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'].indexOf(folded[1]), campaigns.length - 3);
   for (const c of [...campaigns].sort((a, b) => (a.disclosed < b.disclosed ? 1 : -1)).slice(0, 1)) assert.ok(words.includes(c.title), 'the newest incident is in the sample');
-  // "under 10,000 lines you can read": count them.
+  // "about 10,000 lines you can read": count them.
   let lines = 0;
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -78,8 +83,8 @@ test('the home page states the current version, the real number of incidents and
   };
   walk(path.join(ROOT, 'src'));
   walk(path.join(ROOT, 'bin'));
-  assert.ok(words.includes('under 10,000 lines'), 'the size claim');
-  assert.ok(lines < 10000, `src and bin hold ${lines} lines; change the claim on the home page`);
+  assert.ok(words.includes('about 10,000 lines'), 'the size claim');
+  assert.ok(lines > 9000 && lines < 11000, `src and bin hold ${lines} lines; change the claim on the home page`);
 });
 
 test('the guard section shows what the guard really answers, and names the version it needs', () => {
@@ -98,6 +103,52 @@ test('the guard section shows what the guard really answers, and names the versi
   }
   assert.deepEqual([...answers].sort(), ['ask', 'deny', 'none'], 'the sample shows a refusal, a question and a command the guard leaves alone');
   assert.ok(words.includes(`Claude Code ${MIN_CLAUDE_CODE} or later`), 'the version of Claude Code the guard needs');
+});
+
+test('the recovery section shows what "wasihit recover" really prints', () => {
+  const section = /<section id="recover">([\s\S]*?)<\/section>/.exec(built.get('index.html'));
+  assert.ok(section, 'the section');
+  const pre = /<pre class="term">([\s\S]*?)<\/pre>/.exec(section[1]);
+  assert.ok(pre, 'its sample');
+  const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const sample = plain(pre[1]).split('\n').map((l) => l.trim()).filter(Boolean);
+
+  // The real program, on the made-up machine that the tests of the plan use.
+  const d = makeHitHome();
+  clearGitCaches();
+  const io = capture();
+  assert.equal(main(['recover', '--home', d.home, '--project', d.project], { stdout: io.stdout, stderr: io.stderr, env: {}, cwd: d.project }), 1);
+  const lines = io.out.split('\n').map((l) => l.trim());
+  // The page writes paths the way Linux and macOS do.
+  const printed = lines.map((l) => l.replaceAll('\\', '/'));
+
+  // The two commands, as a Linux or macOS machine gets them for its own home folder. The
+  // run above printed the same two in the form of this system, for the same folder.
+  const folder = '.cursor/extensions/solidityai.solidity-1.0.9';
+  const commands = [deleteCommand(`/home/dev/${folder}`, { platform: 'linux', home: '/home/dev', sandboxed: false }), uninstallCommand('cursor', 'solidityai.solidity')];
+  assert.equal(commands[0], `rm -rf -- "$HOME"/'${folder}'`);
+  assert.ok(lines.includes(deleteCommand(path.join(d.home, ...folder.split('/')), { platform: process.platform, home: d.home, sandboxed: true })), 'the run printed the command for that folder');
+  assert.ok(lines.includes(commands[1]));
+
+  // Every other line of the sample is a line the program printed, in the same order. A line
+  // that begins with "…" says what the sample leaves out.
+  const shown = [];
+  let at = -1;
+  for (const line of sample) {
+    if (line.startsWith('…')) continue;
+    if (line.startsWith('rm -rf ') || line.includes(' --uninstall-extension ')) {
+      shown.push(line);
+      continue;
+    }
+    const next = printed.indexOf(line, at + 1);
+    assert.ok(next > at, `the page shows a line that the program does not print there: ${line}`);
+    at = next;
+  }
+  assert.deepEqual(shown, commands, 'the commands on the page');
+  for (const start of ['[HIT]', '1  Follow the steps', '2  Change these keys and logins', '3  Remove what was found', '4  Check again']) {
+    assert.ok(sample.some((l) => l.startsWith(start)), `the sample has the line that starts with: ${start}`);
+  }
+  assert.ok(sample.filter((l) => l.startsWith('…')).length >= 2, 'the sample says where it leaves lines out');
 });
 
 test('no page runs a script or loads anything, and each one says so to the browser', () => {

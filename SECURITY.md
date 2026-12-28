@@ -9,6 +9,8 @@
 - **It never prints a credential.** A finding shows the kind, the length and, where the format has one, the public prefix (`ghp_`, `sk-ant-`). Text that was hidden in a file with invisible characters is shown decoded, with any credential in it masked the same way.
 - **`reach` opens the files where credentials are kept only to count them.** It tells what kind each file holds and whether it is protected (a passphrase on a key, a token moved to the system's credential store), and keeps nothing else: no value, no part of one, no hash. Browser profiles and wallet folders are only checked for existence. `--no-reach` keeps the default check away from all of these places.
 - **The guard is yours to set up, and it never says yes.** `wasihit guard` prints the entries for your agent's settings and changes nothing. `wasihit guard --hook`, which the agent then calls before it acts, reads one action from standard input and writes one answer: block it, ask the person, or no answer at all. It never approves an action, so it cannot be used to get past the agent's own questions. It reads its own incident list and asks the file system where a named path really leads; it does not open the file the action is about. What it cannot read, it blocks.
+- **`recover` prints, and you decide.** It deletes nothing and runs nothing. Each command it prints names one folder, inside quotes that the shell reads letter by letter. None is printed for a folder near the top of the disk or of the home folder, for a folder that is a link, for a path with characters that cannot be seen, or for a name that Windows would read as a different one, and an extension's identifier is put on a command line only if it is made of plain letters. Only what an incident's sources call malicious gets a command.
+- **What it prints cannot act on your terminal.** Names read from files are shown with a mark in place of control characters and of the characters that reverse the direction of text. The only escape codes written are the tool's own colours, and a name cannot produce those either.
 - **It has no dependencies** and no install scripts.
 
 These are enforced by `tests/guarantees.test.mjs`, which fails if the source imports anything
@@ -22,6 +24,11 @@ knows and checks that none of them appears in the terminal output, the JSON or t
 `tests/guard.test.mjs` runs the guard against a few hundred actions on a made-up Windows
 machine and a made-up Linux one, checks that its answer is never an approval, and that the
 entries it prints are exactly the ones it describes.
+`tests/recover.test.mjs` pastes every kind of printed command into a real shell, for folders
+whose names would do harm if a shell read them as anything but names, and checks that
+exactly that folder is gone and that a link inside it still leads to an untouched folder.
+`tests/cli.test.mjs` gives an MCP server a name made of escape sequences and checks that
+none of them reaches the terminal, the JSON text or the report page.
 
 ## What is not in the package
 
@@ -39,8 +46,9 @@ read. It is not proof that a machine is clean. Each check lists what it could no
 ## Reporting a problem
 
 If you find a way to make this tool write, connect, execute, print a credential, report
-"clear" on a machine that shows a published indicator, or make the guard approve an action,
-please report it privately to the
+"clear" on a machine that shows a published indicator, make the guard approve an action,
+print a command that deletes anything but the folder it names, or send a control sequence
+to a terminal, please report it privately to the
 maintainers before publishing details. Until a private channel is listed here, open an
 issue at github.com/wasihit/wasihit that says only that you have a security report, without
 the details, and a maintainer will arrange a private way to send them.

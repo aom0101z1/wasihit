@@ -119,3 +119,35 @@ test('a moment is shown as the day on this machine\'s clock; a plain date is lef
   assert.equal(day(''), '');
   assert.equal(day('not a date'), '');
 });
+
+test('text for the terminal: what cannot be seen becomes a mark, and only the tool makes colours', async () => {
+  const { jsonText, makeStyle, oneLine, printable, printablePage } = await import('../src/util/format.mjs');
+  const ESC = String.fromCharCode(27);
+  assert.equal(oneLine('plain text, with ñ and 名前'), 'plain text, with ñ and 名前');
+  assert.equal(oneLine(`a${ESC}[2Jb`), 'a\uFFFD[2Jb');
+  assert.equal(oneLine('a\r\nb\tc\n\nd'), 'a b c d');
+  assert.equal(oneLine('a\u202Eb\u200Bc\u2028d\u0007\u0008e\u009bf'), 'a\uFFFDb\uFFFDc\uFFFDd\uFFFDe\uFFFDf');
+  assert.equal(oneLine(42), '42');
+  assert.equal(printable(`one\ntwo\r\nthree\tfour\rfive${ESC}`), 'one\ntwo\nthree four\uFFFDfive\uFFFD');
+  assert.equal(printablePage(`<p>\n\ta${ESC}b\u202E</p>`), '<p>\n\ta\uFFFDb\uFFFD</p>');
+
+  // JSON: escaped, never lost.
+  const value = { name: `a${ESC}b\u009bc\u202Ed\u2028e\u{E0001}f\u007f`, n: 1 };
+  const text = jsonText(value);
+  // eslint-disable-next-line no-control-regex
+  assert.equal(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202e\u2028]|\u{E0001}/u.test(text), false);
+  assert.deepEqual(JSON.parse(text), value);
+  assert.equal(jsonText({ a: 'plain ñ 名前' }), JSON.stringify({ a: 'plain ñ 名前' }, null, 2));
+
+  // Without colours nothing is added, and what cannot be seen is still taken out.
+  const off = makeStyle(false);
+  assert.equal(off.red('x'), 'x');
+  assert.equal(off.finish(`a${ESC}[31mb`), 'a\uFFFD[31mb');
+  // With colours, the tool's own come out as escape codes and a name's attempt does not.
+  const on = makeStyle(true);
+  const built = `${on.red('HIT')} ${on.bold(`name${ESC}[8m`)} \uE000:31\uE001 \uE000${'0'.repeat(16)}:8\uE001`;
+  assert.equal(built.includes(ESC + '[31m'), false, 'no escape code exists before finish()');
+  assert.equal(on.finish(built), `${ESC}[31mHIT${ESC}[0m ${ESC}[1mname\uFFFD[8m${ESC}[0m :31 ${'0'.repeat(16)}:8`);
+  // Each run has its own key, so markers copied from one run mean nothing in the next.
+  assert.equal(makeStyle(true).finish(on.red('x')).includes(ESC), false);
+});

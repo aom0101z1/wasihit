@@ -96,7 +96,15 @@ function readExtensionDir(inv, editor, dir) {
     if (pendingRemoval.has(e.name.toLowerCase())) flags.push('pending-removal');
 
     const main = isObject(pkg) && typeof pkg.main === 'string' ? resolveMain(folder, pkg.main) : null;
-    inv.extensionTraces.push({ editor: editor.id, id, version: version ?? '', where: 'folder', path: folder, installedAt: timestamp(meta) });
+    // A folder is known by what its package.json calls it, by its own name and by the entry
+    // of the installed list that points at it. They agree in an honest install. Where they
+    // do not, the folder counts under each name, so that a check which finds one of them
+    // says "the folder is here" and never "the folder is gone".
+    const names = new Map([[`${id}|${version ?? ''}`, { id, version: version ?? '' }]]);
+    if (parsed) names.set(`${parsed.id}|${parsed.version}`, parsed);
+    const listedId = entry && isObject(entry.identifier) && typeof entry.identifier.id === 'string' ? entry.identifier.id.toLowerCase() : null;
+    if (listedId && typeof entry.version === 'string') names.set(`${listedId}|${entry.version}`, { id: listedId, version: entry.version });
+    for (const n of names.values()) inv.extensionTraces.push({ editor: editor.id, id: n.id, version: n.version, where: 'folder', path: folder, installedAt: timestamp(meta) });
     inv.add({
       agent: editor.id,
       kind: 'extension',

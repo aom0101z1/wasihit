@@ -125,4 +125,50 @@ export function makeHome(extra = {}) {
   return { home, project, other, pluginDir };
 }
 
+// Key files and tokens for a made-up machine, put together at run time so that nothing in
+// this repository looks like a credential to a secret scanner (this tool's own included).
+const keyLine = (kind, end = false) => `-----${end ? 'END' : 'BEGIN'} ${kind}PRIVATE ${'KEY'}-----`;
+
+/** A private key file as OpenSSH writes it. `cipher` is 'none' for a key without a passphrase. */
+export function opensshKey(cipher) {
+  const str = (s) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(Buffer.byteLength(s));
+    return Buffer.concat([len, Buffer.from(s)]);
+  };
+  const body = Buffer.concat([Buffer.from('openssh-key-v1\0'), str(cipher), str(cipher === 'none' ? 'none' : 'bcrypt'), Buffer.alloc(60, 7)]);
+  return `${keyLine('OPENSSH ')}\n${body.toString('base64').match(/.{1,70}/g).join('\n')}\n${keyLine('OPENSSH ', true)}\n`;
+}
+
+export const made = {
+  npm: () => `npm_${'k9Zx'.repeat(9)}`,
+  awsSecret: () => `wJalr${'XUtnFEMI'.repeat(4)}key`,
+  refresh: () => `1//0${'gRefr3sh'.repeat(5)}`,
+};
+
+/**
+ * A made-up home folder on which the check finds one known incident (an extension for
+ * Cursor that is malicious in every version), with a few keys within reach of it.
+ * @returns {{home:string, project:string}}
+ */
+export function makeHitHome(extra = {}) {
+  const home = tmp('wasihit-hit-');
+  const project = path.join(home, 'work', 'shop');
+  writeTree(home, {
+    '.claude/settings.json': {},
+    '.claude.json': { projects: { [project]: {} } },
+    '.cursor/extensions/extensions.json': [{ identifier: { id: 'solidityai.solidity' }, version: '1.0.9', relativeLocation: 'solidityai.solidity-1.0.9', metadata: { installedTimestamp: Date.UTC(2026, 11, 20, 9), source: 'gallery' } }],
+    '.cursor/extensions/solidityai.solidity-1.0.9/package.json': { name: 'solidity', publisher: 'solidityai', version: '1.0.9', main: './extension.js' },
+    '.cursor/extensions/solidityai.solidity-1.0.9/extension.js': 'exports.activate = () => {};\n',
+    '.ssh/id_ed25519': opensshKey('none'),
+    '.npmrc': `//registry.npmjs.org/:_authToken=${made.npm()}\n`,
+    '.aws/credentials': `[default]\naws_access_key_id = ${fake.aws()}\naws_secret_access_key = ${made.awsSecret()}\n`,
+    '.config/solana/id.json': '[12,34,56]',
+    'work/shop/package.json': '{}',
+    'work/shop/.env': `PORT=3000\nDATABASE_URL=${fake.dbUrl()}\nSTRIPE_SECRET_KEY=${fake.stripe()}\n`,
+    ...extra,
+  });
+  return { home, project };
+}
+
 export { fake };

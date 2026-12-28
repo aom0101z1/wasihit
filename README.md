@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load and of the keys one of them could take.
 
-> Version 0.3.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
+> Version 0.4.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -19,6 +19,7 @@ Needs Node.js 20 or newer. Nothing to install.
 ```
 npx wasihit            # check this machine against known incidents and risky setup
 npx wasihit reach      # the keys and logins a program started by your agents could read
+npx wasihit recover    # after a hit: which keys to change first, and how to remove what was found
 npx wasihit scan       # list everything your coding agents load
 npx wasihit campaigns  # the checks this version runs, with sources
 ```
@@ -35,8 +36,8 @@ To run it from source instead: `git clone https://github.com/wasihit/wasihit`, t
 `node bin/wasihit.mjs` in that folder with the same arguments.
 
 Exit code `0` means nothing needing action was found, `1` means a hit or an exposure, `2`
-means the tool could not run. What `reach` lists never changes the exit code. `--json` gives
-machine-readable output. `--help` lists the rest.
+means the tool could not run. What `reach` lists never changes the exit code, and `recover`
+exits as the check does. `--json` gives machine-readable output. `--help` lists the rest.
 
 ## What it checks
 
@@ -80,6 +81,39 @@ out, and then none of these places is looked at.
 It also says what stands in the way, which today is very little: Claude Code's sandbox
 hides several of these folders from the commands the agent runs, but hooks and local MCP
 servers run outside it.
+
+## After a hit: a recovery plan
+
+wasihit finds things; it does not clean a machine. What it can do after a hit is put what it
+knows in the order to work in, for this machine:
+
+```
+npx wasihit recover
+```
+
+1. **The steps of each incident**, as published by the people who took the attack apart.
+   They say whether the machine can be trusted again.
+2. **The keys and logins to change**: every one that was within reach on this machine, most
+   urgent first (wallets, then what lets someone publish code as you, then browser sessions,
+   cloud accounts, AI accounts and the rest). For each one it says where the key is
+   cancelled at the service that issued it, because signing out on the machine often leaves
+   a stolen copy valid. Which keys were taken cannot be told from here, so the list holds
+   all of them.
+3. **How to remove what was found**, for the kinds of thing whose removal is the same in
+   every incident. The folder of an editor extension or of a skill gets a command you can
+   copy; an MCP server gets the file to open and the entry to delete. Only what an
+   incident's sources call malicious gets one. Files that an attack left elsewhere, and
+   things that are only at risk and may need an update, are left to the incident's own steps.
+4. **Check again.**
+
+wasihit runs none of these commands and deletes nothing: it prints, and you decide. A
+command names one folder, inside quotes that the shell reads letter by letter. None is
+given for a folder near the top of the disk or of your home folder, for a folder that is a
+link, or for a name with characters that cannot be seen or that Windows would read as a
+different name. The same plan is part of the page that `--report` writes.
+
+With nothing found, `recover` says so and exits `0`. It still lists the keys, for the one
+case where that helps: you know from somewhere else that the machine was compromised.
 
 ## A guard for Claude Code
 
@@ -171,8 +205,8 @@ node bin/wasihit.mjs --report wasihit-report.html
 ```
 
 writes the result of the check and the full inventory as one page: the verdict, each
-incident with what was checked and what to do, what your agents' programs could reach, and
-everything your agents load. The page
+incident with what was checked and what to do, the recovery plan when an incident was
+found, what your agents' programs could reach, and everything your agents load. The page
 loads nothing (no script, font, image or request), so it is as offline as the tool. It is
 in English or Spanish (`--lang en` or `--lang es`; by default, the language of the
 machine); incident descriptions and inventory details are in English. An existing file
@@ -183,18 +217,24 @@ is replaced only if it is an earlier wasihit report.
 - **Read-only.** It never changes or deletes a file, and creates one only when you ask:
   `--report <file>` saves the result as a page at the path you give.
 - **Offline.** No network access. The incident list ships with the tool.
-- **Runs nothing.** No child processes, not even `git`.
+- **Runs nothing.** No child processes, not even `git`. `recover` prints commands for you
+  to copy and runs none of them.
 - **Changes no settings.** `wasihit guard` prints what to add to your agent's settings; you
   add it. The program the agent then calls reads one action and answers "block", "ask the
   person" or nothing. It never approves an action.
 - **Never prints a credential.** Only its kind, length and public prefix.
-- **No dependencies**, no install scripts, under 10,000 lines you can read.
+- **Prints nothing that acts on your terminal.** A name read from a file (of an MCP server,
+  a skill, a folder) is shown with a mark in place of anything that cannot be seen, so it
+  cannot move the cursor, hide a line or pass for a line of the report.
+- **No dependencies**, no install scripts, about 10,000 lines you can read.
 
 These are enforced by tests, described in [SECURITY.md](SECURITY.md).
 
 ## What it does not do
 
 - It does not prove a machine is clean. A clear result means no published indicator was found.
+- It does not clean a machine. `recover` gives the order to work in and the commands for
+  what can be removed the same way in every incident; the rest is in each incident's steps.
 - It does not look at running processes, scheduled tasks, cron or the registry, because that
   would mean running programs. Where that matters, the check gives you the command to run.
 - It does not read git history, only the current state of each repository.

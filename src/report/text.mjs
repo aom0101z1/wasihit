@@ -5,7 +5,9 @@ import { KINDS, KIND_ORDER, FLAGS, PINS } from '../inventory/model.mjs';
 import { countRunners } from '../inventory/summary.mjs';
 import { STATUS_ORDER, newestFirst } from '../checks/index.mjs';
 import { GROUPS, GROUP_ORDER } from '../reach/index.mjs';
-import { day, formatBytes, plural, truncate, wrap } from '../util/format.mjs';
+import { TIERS } from '../recover/rotate.mjs';
+import { PLAN, sayStep } from '../recover/words.mjs';
+import { day, formatBytes, oneLine, plural, truncate, wrap } from '../util/format.mjs';
 
 const WIDTH = 100;
 
@@ -94,6 +96,9 @@ export function renderChecks(ctx, results, style, opts = {}) {
   else line = style.green(style.bold(clearLine(results)));
   if (!hits && !exposed && notes) line += ` ${plural(notes, 'check')} left a note worth reading.`;
   out.push(line);
+  if (results.some((r) => r.kind === 'campaign' && (r.status === 'hit' || r.status === 'exposed'))) {
+    out.push(wrap('Run "wasihit recover" for the order to work in on this machine: which keys to change first, and how to remove what was found.', WIDTH));
+  }
   out.push(style.dim('A clear result means none of the known indicators were found. It is not proof that a machine is clean.'));
   if (inv.issues.length) {
     out.push(style.dim(`${plural(inv.issues.length, 'file')} could not be read${opts.verbose ? ':' : ' (run with --verbose to list them).'}`));
@@ -217,6 +222,128 @@ export function renderReach(ctx, reach, style, opts = {}) {
 }
 
 // ---------------------------------------------------------------------------------
+// Recovery
+
+/** The keys and logins to change, tier by tier. */
+function keyLines(plan, env, style, opts, t) {
+  const k = plan.keys;
+  if (!k) return [wrap(t.keysSkipped, WIDTH, '   ')];
+  if (k.found === 0) return [wrap(t.keysNone(k.placesExamined), WIDTH, '   ')];
+  const out = [];
+  const pad = '        ';
+  const max = opts.all ? Infinity : 6;
+  for (const tier of k.tiers) {
+    const def = TIERS.find((x) => x.id === tier.id);
+    out.push('', `   ${style.bold(def.title)}`, style.dim(wrap(def.why, WIDTH, '   ')));
+    for (const s of tier.stores) {
+      const mark = s.level === 'open' ? style.yellow(' !') : style.cyan(' -');
+      out.push(`   ${mark} ${style.bold(s.name)}${s.path ? style.dim(`  ${env.display(s.path)}`) : ''}${s.level === 'open' ? '' : style.dim(`  ${t.protectedTag}`)}`);
+      out.push(style.dim(wrap(env.displayText(s.what), WIDTH, pad)));
+      for (const l of s.lines.slice(0, max)) out.push(style.dim(`${pad}${truncate(env.displayText(l), WIDTH - pad.length)}`));
+      if (s.lines.length > max) out.push(style.dim(`${pad}…and ${s.lines.length - max} more. Run with --all to list everything.`));
+      out.push(wrap(s.how, WIDTH, pad));
+    }
+  }
+  return out;
+}
+
+/** What was found and how to remove it. A command is printed whole, on a line of its own, so that it can be copied. */
+function removeLines(plan, env, style, t) {
+  if (plan.remove.length === 0) return [wrap(t.removeNone, WIDTH, '   ')];
+  const out = [style.dim(wrap(t.removeLead(plan.shell), WIDTH, '   '))];
+  const pad = '       ';
+  const head = (e) => {
+    const mark = e.level === 'critical' ? style.red('!!') : style.yellow(' !');
+    out.push('', `   ${mark} ${style.bold(e.target ? env.display(e.target) : env.displayText(e.findings[0]))}`);
+    for (const f of e.findings) out.push(style.dim(wrap(env.displayText(f), WIDTH, pad)));
+  };
+  for (const e of plan.remove.filter((x) => !x.left)) {
+    head(e);
+    for (const s of e.steps) {
+      out.push(wrap(sayStep(s), WIDTH, pad));
+      if (s.command) out.push(`${pad}    ${style.cyan(s.command)}`);
+    }
+  }
+  const left = plan.remove.filter((x) => x.left);
+  if (left.length) {
+    out.push('', wrap(t.leftTitle, WIDTH, '   '));
+    for (const e of left) head(e);
+  }
+  out.push('', wrap(t.removeAfter, WIDTH, '   '));
+  return out;
+}
+
+/**
+ * @param {object} ctx
+ * @param {object[]} results  from runChecks()
+ * @param {object} plan       from buildRecovery()
+ */
+export function renderRecover(ctx, results, plan, style, opts = {}) {
+  const { env, inventory: inv } = ctx;
+  const t = PLAN.en;
+  const out = [header(ctx, style, 'recovery plan'), '', lookedAt(ctx, style), ''];
+  const pad = '           ';
+  const line = (status, title, when, headline) => {
+    const gap = ' '.repeat(Math.max(1, 11 - (status.length + 2)));
+    out.push(`${badge(style, status)}${gap}${style.bold(title)}${when ? `  ${style.dim(when)}` : ''}`);
+    if (headline) out.push(wrap(env.displayText(headline), WIDTH, pad));
+  };
+  const shown = [...plan.incidents, ...plan.setup];
+  for (const r of shown) line(r.status, r.title, dated(r), r.headline);
+  if (shown.length === 0) {
+    if (plan.unknown) line('unknown', `${plural(plan.unknown, 'check')} could not finish.`, '', '');
+    else line('clear', clearLine(results), '', '');
+  }
+  out.push('');
+
+  const numbered = plan.state !== 'none';
+  let n = 0;
+  const title = (text, extra) => out.push(`${style.bold(`${numbered ? `${++n}  ` : ''}${text}`)}${extra ? style.dim(`  ${extra}`) : ''}`);
+  const steps = (list) => {
+    for (const r of list) {
+      out.push('', `   ${style.bold(r.title)}`);
+      r.steps.forEach((step, i) => out.push(wrap(`${i + 1}. ${step}`, WIDTH, '     ', '        ')));
+    }
+    out.push('');
+  };
+
+  if (numbered) out.push(wrap(t.lead, WIDTH));
+  else out.push(wrap(plan.setup.length ? t.nothingButSetup : t.nothing, WIDTH));
+  if (plan.unknown && shown.length) out.push(wrap(t.couldNotFinish(plan.unknown), WIDTH));
+  out.push('');
+
+  if (plan.incidents.length) {
+    title(t.stepsTitle(plan.incidents.length));
+    out.push(style.dim(wrap(t.stepsLead, WIDTH, '   ')));
+    steps(plan.incidents);
+  }
+  if (plan.setup.length) {
+    title(t.setupTitle);
+    steps(plan.setup);
+  }
+  if (!numbered) out.push(wrap(t.otherCase, WIDTH), '');
+
+  title(numbered ? t.keysTitle : t.keysTitleQuiet, plan.keys && plan.keys.found ? t.keysCount(plan.keys) : '');
+  if (numbered && plan.keys && plan.keys.found) out.push(style.dim(wrap(t.keysLead, WIDTH, '   ')));
+  out.push(...keyLines(plan, env, style, opts, t), '');
+
+  if (numbered) {
+    title(t.removeTitle);
+    out.push(...removeLines(plan, env, style, t), '');
+    title(t.againTitle);
+    out.push(wrap(t.again, WIDTH, '   '), wrap(t.guard, WIDTH, '   '), '');
+  }
+
+  for (const l of plan.limits) out.push(style.dim(wrap(`Not covered: ${l}`, WIDTH)));
+  if (inv.issues.length) {
+    out.push(style.dim(`${plural(inv.issues.length, 'file')} could not be read${opts.verbose ? ':' : ' (run with --verbose to list them).'}`));
+    if (opts.verbose) for (const i of inv.issues) out.push(style.dim(`  ${env.display(i.path)}: ${i.problem}`));
+  }
+  out.push(style.dim('Run "wasihit" for the check itself, and "wasihit reach" for the keys with what protects each.'));
+  return out.join('\n');
+}
+
+// ---------------------------------------------------------------------------------
 // Inventory
 
 /** Named in a project's list, where items of several agents sit side by side. */
@@ -303,7 +430,9 @@ export function describeItem(item, env) {
     tags.push(PINS[item.pin].split(':')[0]);
   }
   if (item.via) tags.push(`from plugin ${item.via}`);
-  return { name: env.displayText(head), extra: env.displayText(extra), tags: tags.map((t) => env.displayText(t)), flags: flagText(item) };
+  // Names and commands were read from files others may have written: each is kept to one line.
+  const shown = (t) => oneLine(env.displayText(t));
+  return { name: shown(head), extra: shown(extra), tags: tags.map(shown), flags: flagText(item) };
 }
 
 function itemLines(item, env, style) {

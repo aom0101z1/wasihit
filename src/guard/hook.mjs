@@ -5,6 +5,7 @@
 // set up to fail closed, so anything it cannot read is blocked with a reason, never
 // waved through in silence.
 
+import { oneLine } from '../util/format.mjs';
 import { readAction, reply } from './adapters.mjs';
 import { decide } from './rules.mjs';
 
@@ -34,8 +35,12 @@ export function runHook(input, G) {
     if (!action) return { stdout: '', stderr: '', code: 0 };
     verdict = decide(action, G);
   } catch (err) {
-    return blocked(`the guard failed (${err && err.message ? err.message : err}). Please report it at github.com/wasihit/wasihit/issues`);
+    return blocked(`the guard failed (${oneLine(String(err && err.message ? err.message : err))}). Please report it at github.com/wasihit/wasihit/issues`);
   }
+  // The reason quotes the action, and an action can hold anything. The agent shows the
+  // reason to a person, so it stays on one line and whatever in it cannot be seen is
+  // written as a mark.
+  if (typeof verdict.reason === 'string') verdict = { ...verdict, reason: oneLine(verdict.reason) };
   const line = reply(action, verdict);
   return { stdout: line ? `${line}\n` : '', stderr: '', code: 0 };
 }

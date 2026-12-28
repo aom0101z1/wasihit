@@ -59,6 +59,17 @@ function filesOf(item) {
   return isFile(item.path) ? [item.path] : [];
 }
 
+/**
+ * What a finding about an MCP server is about, for the recovery plan: the server's name and
+ * where in its settings file it is declared. `location` alone names the file, which may
+ * declare several servers.
+ */
+function serverSubject(s) {
+  const tail = `.${s.name}`;
+  const section = typeof s.pointer === 'string' && s.pointer.endsWith(tail) ? s.pointer.slice(0, -tail.length) : undefined;
+  return { kind: 'mcp-server', name: s.name, agent: s.agent, section, plugin: s.via, project: s.project };
+}
+
 function describe(item, env) {
   const where = item.via ? ` (from plugin ${item.via})` : item.project ? ` (project ${env.display(item.project)})` : '';
   return `${item.kind} "${item.name}"${where}`;
@@ -77,6 +88,8 @@ function lowerText(ctx, file) {
 /**
  * One function per indicator type. Each receives the indicator, the context, and `out`
  * with arrays to push to: findings, coverage (what was examined), limits (what was not).
+ * A finding whose `location` does not say by itself what the thing is (an entry in a
+ * settings file, a line in an editor's list) also carries `subject`, which says it.
  */
 const MATCHERS = {
   /**
@@ -124,6 +137,7 @@ const MATCHERS = {
         location: t.path,
         detail: ind.meaning,
         evidence: installedAt ? [`installed ${installedAt}`] : [],
+        subject: { kind: 'extension', id: String(ind.extensionId), editor: t.editor, trace: t.where },
       });
     }
     // The same version number in an editor whose marketplace was not affected is worth saying, without alarm.
@@ -166,6 +180,7 @@ const MATCHERS = {
         location: t.path,
         detail: ind.meaning,
         evidence: installedAt ? [`installed ${installedAt}`] : [],
+        subject: { kind: 'extension', id: ids.get(t.id), editor: t.editor, trace: t.where },
       });
     }
   },
@@ -208,7 +223,7 @@ const MATCHERS = {
         out.notes.push(`${where} starts ${pkg} ${l.version}. ${ind.otherVersion ?? 'The reports do not name that version as affected.'}`);
         continue;
       }
-      out.findings.push({ level: (!l.version && ind.unpinnedLevel) || ind.level || 'critical', title: `${where} starts ${pkg}${l.version ? ` ${l.version}` : ''}`, location: s.path, detail: ind.meaning, evidence: s.runs ? [`runs: ${shorten(ctx.env.displayText(s.runs))}`] : [] });
+      out.findings.push({ level: (!l.version && ind.unpinnedLevel) || ind.level || 'critical', title: `${where} starts ${pkg}${l.version ? ` ${l.version}` : ''}`, location: s.path, detail: ind.meaning, evidence: s.runs ? [`runs: ${shorten(ctx.env.displayText(s.runs))}`] : [], subject: serverSubject(s) });
     }
   },
 
@@ -247,7 +262,7 @@ const MATCHERS = {
         }
         continue;
       }
-      out.findings.push({ level: ind.level ?? 'warning', title: `${describe(s, ctx.env)} starts ${runs}`, location: s.path, detail: ind.meaning, evidence: [`runs: ${runs}`] });
+      out.findings.push({ level: ind.level ?? 'warning', title: `${describe(s, ctx.env)} starts ${runs}`, location: s.path, detail: ind.meaning, evidence: [`runs: ${runs}`], subject: serverSubject(s) });
     }
   },
 
@@ -399,7 +414,7 @@ const MATCHERS = {
         (repo && patterns.some((re) => re.test(repo)) && `source repository ${repo} matches the campaign's naming pattern`);
       if (!why) continue;
       if (s.present) out.findings.push({ level: ind.level ?? 'critical', title: `Skill "${s.name}" was installed from a campaign source`, location: s.path, detail: ind.meaning, evidence: [why] });
-      else out.findings.push({ level: ind.level ?? 'critical', title: `The installer's record shows skill "${s.name}" was installed from a campaign source`, location: s.path, detail: `${ind.meaning} The skill's folder was not found in the places examined, but the record of installing it remains.`, evidence: [why] });
+      else out.findings.push({ level: ind.level ?? 'critical', title: `The installer's record shows skill "${s.name}" was installed from a campaign source`, location: s.path, detail: `${ind.meaning} The skill's folder was not found in the places examined, but the record of installing it remains.`, evidence: [why], subject: { kind: 'skill-record', name: s.name } });
     }
     out.coverage.push(`${plural(skills.length, 'installed skill')} (${withSource.length} with a recorded source)${gone.length ? ` and ${plural(gone.length, 'other installer record')}` : ''}`);
     if (skills.length > withSource.length) {

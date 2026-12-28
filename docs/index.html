@@ -35,6 +35,9 @@ pre.term{margin:0;padding:18px 20px;border-radius:14px;background:var(--term);bo
 pre.term .ok{color:#4ADE80;font-weight:600}
 pre.term .dim{color:#7C8894}
 pre.term .warn{color:#FCD34D;font-weight:600}
+pre.term .bad{color:#FCA5A5;font-weight:600}
+pre.term .run{color:#7DD3FC}
+pre.term b{color:#E6EAF0}
 h2{margin:0 0 16px;font-size:26px;line-height:1.2;letter-spacing:-.01em}
 .lead{margin:-6px 0 18px;color:var(--soft);max-width:700px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
@@ -90,11 +93,11 @@ wasihit
 <p>One command checks your machine against the known attacks on Claude Code, Cursor and other coding agents, shows which of your keys a rogue plugin could take, and lists everything those agents load. It reads files, compares, and prints. Nothing leaves your machine.</p>
 <div class="cmd"><b>$</b> npx wasihit</div>
 <p class="sub">Needs Node 20 or later. Free and open source (MIT). Windows, macOS and Linux.</p>
-<p class="new"><span class="tag ok">New</span><a href="#guard">A guard for Claude Code</a>: it answers before the agent reads a key or installs a package from a known attack.</p>
+<p class="new"><span class="tag ok">New</span><a href="#recover">A recovery plan</a>: after a hit, which keys to change first and how to remove what was found.</p>
 </section>
 
 <section>
-<pre class="term"><span class="dim">wasihit 0.3.0  exposure check · read-only · offline · nothing leaves this machine</span>
+<pre class="term"><span class="dim">wasihit 0.4.0  exposure check · read-only · offline · nothing leaves this machine</span>
 
 <span class="dim">Looked at</span>  Claude Code (found), Cursor/Grok Build (found), Codex (found),
            Gemini CLI (not found), Claude Desktop (not found), OpenClaw (not found)
@@ -172,6 +175,51 @@ wasihit
   or the system.</pre>
 </section>
 
+<section id="recover">
+<h2>If you were hit: what to do, and in what order</h2>
+<p class="lead">wasihit finds things; it does not clean a machine. After a hit, <code>npx wasihit recover</code> puts what it knows in the order to work in: the steps published for the incident, then every key that was within reach on this machine, most urgent first, each with where to cancel it at the service that issued it, then how to remove what was found. It prints, and you decide: it deletes nothing and runs nothing.</p>
+<pre class="term"><span class="bad">[HIT]</span>      Fake Solidity extension from Open VSX (Cursor crypto theft)  <span class="dim">reported 2025-07-10</span>
+           1 indicator of this campaign found.
+
+<b>1  Follow the steps of the incident</b>
+<span class="dim">   … the four steps its sources published …</span>
+
+<b>2  Change these keys and logins</b>  <span class="dim">5 found here; 5 can be used as they are</span>
+
+   Funds first
+<span class="dim">   A transfer out of a wallet cannot be called back.</span>
+    <span class="warn">!</span> Wallet key files
+<span class="dim">        Solana CLI keypair: the key itself, in a plain file</span>
+        On a device you trust, create new wallets and move the funds to them: a key that was
+        readable cannot be made secret again. Keys that only ever held test funds can simply be
+        replaced.
+
+   Then what lets someone push code or publish packages as you
+<span class="dim">   It reaches other people: a stolen token is used to publish a malicious update under your name.</span>
+    <span class="warn">!</span> SSH keys  <span class="dim">~/.ssh</span>
+<span class="dim">        1 private key without a passphrase (id_ed25519)</span>
+        Make new keys (ssh-keygen -t ed25519, with a passphrase). Everywhere an old key was
+        accepted, add the new public key and remove the old one: on GitHub under SSH and GPG keys,
+        on GitLab under SSH keys, in a repository's deploy keys, on a server in
+        ~/.ssh/authorized_keys. Deleting a key file here does not stop a copy of it from working.
+<span class="dim">   … then npm, AWS and the project's .env file, each with where to cancel it …</span>
+
+<b>3  Remove what was found</b>
+   <span class="bad">!!</span> ~/.cursor/extensions/solidityai.solidity-1.0.9
+<span class="dim">       solidityai.solidity 1.0.9 is installed in Cursor</span>
+       Close Cursor. Delete the extension's folder, so that nothing in it can run again:
+           <span class="run">rm -rf -- "$HOME"/'.cursor/extensions/solidityai.solidity-1.0.9'</span>
+       Then take it off Cursor's list of installed extensions. If the command is not found,
+       uninstall it in the Extensions panel instead:
+           <span class="run">cursor --uninstall-extension solidityai.solidity</span>
+
+<b>4  Check again</b>
+   Run "wasihit" again when you are done. It reports what is on the machine at that moment, so a
+   clear result then means the things above are gone, not that nothing was taken while they were
+   here.</pre>
+<p class="after"><b>What it leaves to you.</b> Which keys were taken cannot be told from a machine, so the list holds every key that was within reach. A command is given only for the folder of an extension or a skill that an incident's sources call malicious; an MCP server gets the file to open and the entry to delete. Files that an attack left elsewhere, and whether to reinstall the system, are in the incident's own steps. The same plan is part of the page that <code>--report</code> writes. <a href="https://github.com/wasihit/wasihit#after-a-hit-a-recovery-plan">The rules for the commands, in the README</a>.</p>
+</section>
+
 <section id="guard">
 <h2>A guard that answers before your agent acts</h2>
 <p class="lead">The checks above tell you what happened and what is exposed. The guard comes earlier. Before Claude Code runs a command, opens a file, fetches a web address or calls an MCP tool, it can ask a program for its opinion, and <code>wasihit guard</code> is such a program. It answers from what wasihit already knows: where credentials are kept, and the sources named in the incidents above.</p>
@@ -217,15 +265,15 @@ wasihit
 <ul class="promises">
 <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Read-only</b><span>It changes nothing. It writes one file, a report, only if you ask for it with <code>--report</code>.</span></div></li>
 <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Offline</b><span>No network access at all. The incident list ships inside the package.</span></div></li>
-<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Runs nothing</b><span>No child processes, not even git.</span></div></li>
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Runs nothing</b><span>No child processes, not even git. The commands of a recovery plan are printed for you to copy.</span></div></li>
 <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Never prints a credential</b><span>Only its kind, its length and its public prefix.</span></div></li>
-<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>No dependencies</b><span>No install scripts, and under 10,000 lines you can read.</span></div></li>
+<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>No dependencies</b><span>No install scripts, and about 10,000 lines you can read.</span></div></li>
 <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div><b>Enforced by tests</b><span>The test suite fails if the code gains a way to write, connect or start a program.</span></div></li>
 </ul>
 </section>
 
 <section class="note">
-<p><b>What it is not.</b> It is not an antivirus and does not watch your machine. It looks for the published signs of specific incidents, in the places it can read. A clear result is good news about those incidents, not proof that a machine is clean. The guard speaks only when an agent asks it, and it is not a sandbox. Codex, Gemini CLI and OpenClaw support is written from their documentation and has not yet been run against real installs.</p>
+<p><b>What it is not.</b> It is not an antivirus and does not watch your machine. It looks for the published signs of specific incidents, in the places it can read. A clear result is good news about those incidents, not proof that a machine is clean. It does not clean a machine either: after a hit it gives the order to work in, and the work is yours. The guard speaks only when an agent asks it, and it is not a sandbox. Codex, Gemini CLI and OpenClaw support is written from their documentation and has not yet been run against real installs.</p>
 </section>
 
 <footer>
