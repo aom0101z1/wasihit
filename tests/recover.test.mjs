@@ -217,7 +217,9 @@ function paste(shell, lines, home) {
   }
 }
 
-test('pasted into a real shell, each command deletes its one folder and nothing else', { skip: SHELLS.length === 0 && 'no shell to try the commands in' }, () => {
+test('pasted into a real shell, each command deletes its one folder and nothing else', { skip: SHELLS.length === 0 && 'no shell to try the commands in' }, (t) => {
+  // Shown in the test output, so that a run says which shells it really used.
+  t.diagnostic(`shells the commands were pasted into: ${SHELLS.join(', ')}`);
   const names = WINDOWS ? WINDOWS_NAMES : POSIX_NAMES;
   for (const shell of SHELLS) {
     for (const sandboxed of [false, true]) {
