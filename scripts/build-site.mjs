@@ -1,6 +1,8 @@
 // Builds the pages of wasihit.com that follow from the feed: one page per incident, one per
 // standing check, the list of all of them, feed.json, the sitemap, and the cards on the
 // home page. Nothing here is written by hand twice: change the feed, run this, commit.
+// It also gives every page the drawings that page uses (scripts/site-icons.mjs), so a
+// drawing is defined in one place.
 //
 //   node scripts/build-site.mjs          write the pages into docs/
 //   node scripts/build-site.mjs --check  write nothing; exit 1 if docs/ is out of date
@@ -15,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { BUILT_IN, newestFirst } from '../src/checks/index.mjs';
 import { EDITORS } from '../src/inventory/editors.mjs';
 import { validateCampaign } from '../src/feed.mjs';
+import { icon, iconSprite } from './site-icons.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://wasihit.com';
@@ -24,6 +27,10 @@ const RAW = 'https://raw.githubusercontent.com/wasihit/wasihit/main';
 /** The home page keeps its hand-written text; only what sits between these two lines is generated. */
 export const BLOCK_START = '<!-- generated:checks (node scripts/build-site.mjs) -->';
 export const BLOCK_END = '<!-- /generated:checks -->';
+
+/** And between these two: the definitions of the drawings the home page uses. */
+export const ICONS_START = '<!-- generated:icons (node scripts/build-site.mjs) -->';
+export const ICONS_END = '<!-- /generated:icons -->';
 
 /** Folders under docs/ that hold nothing but generated pages. A file there that this script did not produce is stale. */
 export const GENERATED_DIRS = ['incidents', 'checks'];
@@ -153,11 +160,14 @@ header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
 header .brand svg{color:var(--ok)}
 header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
-.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+.kicker{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+.kicker .i{margin-top:1px;color:var(--link)}
+.kicker.own .i{color:var(--warn)}
 h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
 h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
 h3{margin:0 0 6px;font-size:17px;line-height:1.35}
 p{margin:0 0 12px}
+article,section{overflow-wrap:anywhere}
 .summary{font-size:18px;color:var(--soft);max-width:760px}
 .lead{color:var(--soft);max-width:720px}
 .quiet{color:var(--quiet);font-size:14px}
@@ -178,7 +188,9 @@ ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex
 ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
 ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
 ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
-ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list .when{display:flex;align-items:center;gap:8px;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list .when .i{color:var(--link)}
+ul.list .when.own .i{color:var(--warn)}
 ul.list b{display:block;font-size:17px;margin-bottom:4px}
 ul.list span.what{color:var(--soft);font-size:15px}
 section>.quiet{margin:14px 0 0}
@@ -186,6 +198,8 @@ section>.quiet{margin:14px 0 0}
 .note p{margin:0}
 .more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
 .more span{color:var(--quiet);display:block;font-size:13px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.i{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.04;stroke-linecap:round;stroke-linejoin:round}
 footer{color:var(--quiet);font-size:14px}`;
 
 const SHIELD = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>';
@@ -199,6 +213,7 @@ export const SHARE_TAGS = `<meta property="og:image" content="${SITE}/${SHARE_IM
 
 /** @param {{url:string, up:string, title:string, description:string, type?:string, body:string}} p  `up` is the relative way back to the home page */
 function frame(p) {
+  const drawings = iconSprite(p.body);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -219,7 +234,7 @@ ${STYLE}
 </style>
 </head>
 <body>
-<div class="page">
+${drawings ? `${drawings}\n` : ''}<div class="page">
 
 <header>
 <a class="brand" href="${p.up}">${SHIELD}wasihit</a>
@@ -268,8 +283,9 @@ function neighbours(list, i, up) {
 function incidentPage(c, list, i) {
   const up = '../../';
   const signs = c.indicators.map((ind) => signItem(ind, c.file)).join('\n');
+  const door = cameThrough(c);
   const body = `<article>
-<p class="kicker">Incident · reported ${longDate(c.disclosed)}</p>
+<p class="kicker">${icon(door.icon)}Incident${door.through ? ` through ${door.through}` : ''}, reported ${longDate(c.disclosed)}</p>
 <h1>${esc(c.title)}</h1>
 <p class="summary">${esc(c.summary)}</p>
 </article>
@@ -321,7 +337,7 @@ ${neighbours(list, i, up)}`;
 function checkPage(c) {
   const up = '../../';
   const body = `<article>
-<p class="kicker">Standing check of your own setup${c.disclosed ? ` · first reported ${longDate(c.disclosed)}` : ''}</p>
+<p class="kicker own">${icon(checkIcon(c))}Standing check of your own setup${c.disclosed ? `, first reported ${longDate(c.disclosed)}` : ''}</p>
 <h1>${esc(c.title)}</h1>
 <p class="summary">${esc(c.summary)}</p>
 </article>
@@ -366,8 +382,36 @@ ${sourcesList(c.sources)}
   });
 }
 
-const listItem = (c, href) =>
-  `<li><a href="${href}"><span class="when">${c.kind === 'campaign' ? `Reported ${longDate(c.disclosed)}` : 'Standing check'}</span><b>${esc(c.title)}</b><span class="what">${esc(c.short)}</span></a></li>`;
+/**
+ * What an incident came in through, in a drawing and two words. It is read from the kinds
+ * of sign the incident's feed file lists, in the order the file lists them, so a new
+ * incident gets its drawing with no table to keep.
+ */
+const DOORS = [
+  ['extension-', 'puzzle', 'Editor extension', 'an editor extension'],
+  ['skill-', 'scroll', 'Agent skill', 'an agent skill'],
+  ['mcp-', 'plug', 'MCP server', 'an MCP server'],
+  ['package-', 'box', 'Package', 'a package'],
+];
+
+/** @returns {{icon:string, words:string, through:string}} `through` is empty when the signs do not say */
+export function cameThrough(campaign) {
+  for (const ind of campaign.indicators) {
+    const door = DOORS.find(([start]) => String(ind.type).startsWith(start));
+    if (door) return { icon: door[1], words: door[2], through: door[3] };
+  }
+  return { icon: 'virus', words: 'Incident', through: '' };
+}
+
+/** The drawing of each standing check, the same one the home page gives that weak spot among its words. */
+export const CHECK_ICONS = { 'agent-config-secrets': 'eye', 'hidden-instructions': 'ghost', 'agent-guardrails': 'unlocked' };
+const checkIcon = (c) => CHECK_ICONS[c.id] ?? 'gear';
+
+const listItem = (c, href) => {
+  const door = c.kind === 'campaign' ? cameThrough(c) : null;
+  const when = door ? `${icon(door.icon)}${door.words}, reported ${longDate(c.disclosed)}` : `${icon(checkIcon(c))}Standing check`;
+  return `<li><a href="${href}"><span class="when${door ? '' : ' own'}">${when}</span><b>${esc(c.title)}</b><span class="what">${esc(c.short)}</span></a></li>`;
+};
 
 function indexPage(incidents, standing) {
   const body = `<article>
@@ -412,8 +456,13 @@ ${standing.map((c) => listItem(c, `../checks/${c.id}/`)).join('\n')}
 
 /** The cards on the home page: every incident and standing check, each linking to its page. */
 function homeCards(incidents, standing) {
-  const card = (c) =>
-    `<a class="card" href="${c.path}"><span class="when">${c.kind === 'campaign' ? `Reported ${longDate(c.disclosed)}` : 'Standing check'}</span><h3>${esc(c.title)}</h3><p>${esc(c.short)}</p></a>`;
+  const card = (c) => {
+    const door = c.kind === 'campaign' ? cameThrough(c) : null;
+    const when = door
+      ? `<span class="when">${icon(door.icon, 'l')}<span><b>${door.words}</b>Reported ${longDate(c.disclosed)}</span></span>`
+      : `<span class="when own">${icon(checkIcon(c), 'l')}<span><b>Your own setup</b>Standing check</span></span>`;
+    return `<a class="card" href="${c.path}">${when}<h3>${esc(c.title)}</h3><p>${esc(c.short)}</p></a>`;
+  };
   return `${BLOCK_START}
 <div class="grid">
 ${[...incidents, ...standing].map(card).join('\n')}
@@ -485,13 +534,25 @@ export function buildSite(root = ROOT) {
   out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
   out.set('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-  // The home page: hand-written, except for the block of cards.
+  // The home page: hand-written, except for the block of cards and the block of drawings.
+  // The drawings come last, because the cards use some.
   const home = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
-  const a = home.indexOf(BLOCK_START);
-  const b = home.indexOf(BLOCK_END);
-  if (a < 0 || b < a) throw new Error(`docs/index.html must contain the lines ${BLOCK_START} and ${BLOCK_END}`);
-  out.set('index.html', home.slice(0, a) + homeCards(incidents, standing) + home.slice(b + BLOCK_END.length));
+  const withCards = fillBlock(home, BLOCK_START, BLOCK_END, () => homeCards(incidents, standing));
+  out.set('index.html', fillBlock(withCards, ICONS_START, ICONS_END, (rest) => `${ICONS_START}\n${iconSprite(rest)}\n${ICONS_END}`));
   return out;
+}
+
+/**
+ * Replaces what sits between two marker lines of the home page, markers included.
+ * @param {(rest:string) => string} make  gets the page without the block, returns the new block
+ */
+function fillBlock(page, start, end, make) {
+  const a = page.indexOf(start);
+  const b = page.indexOf(end);
+  if (a < 0 || b < a) throw new Error(`docs/index.html must contain the lines ${start} and ${end}`);
+  const before = page.slice(0, a);
+  const after = page.slice(b + end.length);
+  return before + make(before + after) + after;
 }
 
 /** Files under the generated folders of docs/ that the build did not produce. */

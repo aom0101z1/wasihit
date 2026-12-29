@@ -29,11 +29,14 @@ header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
 header .brand svg{color:var(--ok)}
 header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
-.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+.kicker{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+.kicker .i{margin-top:1px;color:var(--link)}
+.kicker.own .i{color:var(--warn)}
 h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
 h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
 h3{margin:0 0 6px;font-size:17px;line-height:1.35}
 p{margin:0 0 12px}
+article,section{overflow-wrap:anywhere}
 .summary{font-size:18px;color:var(--soft);max-width:760px}
 .lead{color:var(--soft);max-width:720px}
 .quiet{color:var(--quiet);font-size:14px}
@@ -54,7 +57,9 @@ ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex
 ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
 ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
 ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
-ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list .when{display:flex;align-items:center;gap:8px;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list .when .i{color:var(--link)}
+ul.list .when.own .i{color:var(--warn)}
 ul.list b{display:block;font-size:17px;margin-bottom:4px}
 ul.list span.what{color:var(--soft);font-size:15px}
 section>.quiet{margin:14px 0 0}
@@ -62,10 +67,15 @@ section>.quiet{margin:14px 0 0}
 .note p{margin:0}
 .more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
 .more span{color:var(--quiet);display:block;font-size:13px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.i{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.04;stroke-linecap:round;stroke-linejoin:round}
 footer{color:var(--quiet);font-size:14px}
 </style>
 </head>
 <body>
+<svg class="defs" aria-hidden="true">
+<symbol id="i-scroll" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="4" rx="2"/><rect x="4" y="17" width="16" height="4" rx="2"/><path d="M6.5 7v10M17.5 7v10M9.5 10.5h5M9.5 13.5h5"/></symbol>
+</svg>
 <div class="page">
 
 <header>
@@ -74,7 +84,7 @@ footer{color:var(--quiet);font-size:14px}
 </header>
 
 <article>
-<p class="kicker">Incident · reported 1 February 2026</p>
+<p class="kicker"><svg class="i" aria-hidden="true"><use href="#i-scroll"/></svg>Incident through an agent skill, reported 1 February 2026</p>
 <h1>ClawHavoc: malicious OpenClaw skills from ClawHub</h1>
 <p class="summary">From 27 January 2026 attackers published hundreds of malicious skills on ClawHub, the skill directory of the OpenClaw agent: Koi Security listed 341 on 1 February (824 by 16 February) and Antiy counted 1,184 from 12 publisher accounts. Most posed as crypto, YouTube, finance or updater tools and told the user, in a &quot;Prerequisites&quot; or &quot;Setup&quot; section, to install a helper first. On macOS that was a pasted terminal command that installed the Atomic Stealer (passwords in the Keychain, browser data, crypto wallets, SSH keys); on Windows a password-protected ZIP from GitHub holding a password-stealing program with a keylogger. A few skills opened a remote shell or sent the agent's own credential file to the attacker. Removing a listing from ClawHub does not remove a skill from your machine.</p>
 </article>

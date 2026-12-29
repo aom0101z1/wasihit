@@ -42,6 +42,10 @@ The pages name one picture, `docs/og.png`, for the preview that a chat app or a 
 draws next to a link. No page loads it: the site that draws the preview fetches it. It is a
 screenshot of `scripts/share-image.html`, which loads nothing either.
 
+The drawings on the pages are lines written into each page from `scripts/site-icons.mjs`.
+A page shows a drawing by its name within that same page, so a drawing loads nothing, and
+the tests check that no reference leads anywhere else.
+
 ## What a result means
 
 A clear result means none of the published indicators were found in the places this tool can

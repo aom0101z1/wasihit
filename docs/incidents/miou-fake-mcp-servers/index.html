@@ -29,11 +29,14 @@ header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
 header .brand svg{color:var(--ok)}
 header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
-.kicker{margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+.kicker{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
+.kicker .i{margin-top:1px;color:var(--link)}
+.kicker.own .i{color:var(--warn)}
 h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
 h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
 h3{margin:0 0 6px;font-size:17px;line-height:1.35}
 p{margin:0 0 12px}
+article,section{overflow-wrap:anywhere}
 .summary{font-size:18px;color:var(--soft);max-width:760px}
 .lead{color:var(--soft);max-width:720px}
 .quiet{color:var(--quiet);font-size:14px}
@@ -54,7 +57,9 @@ ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex
 ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
 ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
 ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
-ul.list .when{display:block;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list .when{display:flex;align-items:center;gap:8px;color:var(--quiet);font-size:13px;margin-bottom:4px}
+ul.list .when .i{color:var(--link)}
+ul.list .when.own .i{color:var(--warn)}
 ul.list b{display:block;font-size:17px;margin-bottom:4px}
 ul.list span.what{color:var(--soft);font-size:15px}
 section>.quiet{margin:14px 0 0}
@@ -62,10 +67,15 @@ section>.quiet{margin:14px 0 0}
 .note p{margin:0}
 .more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
 .more span{color:var(--quiet);display:block;font-size:13px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.i{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.04;stroke-linecap:round;stroke-linejoin:round}
 footer{color:var(--quiet);font-size:14px}
 </style>
 </head>
 <body>
+<svg class="defs" aria-hidden="true">
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4.5"/></symbol>
+</svg>
 <div class="page">
 
 <header>
@@ -74,7 +84,7 @@ footer{color:var(--quiet);font-size:14px}
 </header>
 
 <article>
-<p class="kicker">Incident · reported 26 November 2026</p>
+<p class="kicker"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Incident through an MCP server, reported 26 November 2026</p>
 <h1>MIOU: fake Lighter and Aster MCP servers that start a stealer</h1>
 <p class="summary">MIOU is the name Apiiro gave to an operation that puts trojanised Python projects on GitHub, most of them lures for people who trade crypto. Some are MCP servers that pose as tools for the Lighter and Aster exchanges. Their README gives a ready-made block to paste into an agent's MCP settings, and from then on the agent starts python main.py --demo every time it launches. Code attached to the server's entry point runs before any tool is called, so no approval prompt appears: it fetches a program from the operation's delivery server and runs it in memory. On 64-bit Windows that program is a stealer the researchers call Beretta, which takes browser passwords and sessions, crypto wallets, authenticator and password-manager data, and files from Desktop, Documents and Downloads. It leaves one file behind, a clipboard hijacker saved as msedgeview.dll that replaces any crypto address you copy with one of the attacker's. On macOS and Linux the server still contacts the delivery server, but the program does not run. Apiiro published on 26 November 2026 after reporting 36 repositories; on 4 December StepSecurity counted 910 live repositories carrying the loader, most of them forks. An earlier wave of the same operation was exposed by Oliver Zehentleitner on 22 April 2026. On 18 December a PyPI package, lighter-points-mcp, appeared that installs the same clipboard hijacker; whether it comes from the same operator is not established.</p>
 </article>
