@@ -38,6 +38,10 @@ the package holds `bin`, `src`, `feed` and three text files. `tests/site.test.mj
 that, and that every published page carries no script, loads nothing, and shows published
 indicators as text, never as links.
 
+The pages name one picture, `docs/og.png`, for the preview that a chat app or a social site
+draws next to a link. No page loads it: the site that draws the preview fetches it. It is a
+screenshot of `scripts/share-image.html`, which loads nothing either.
+
 ## What a result means
 
 A clear result means none of the published indicators were found in the places this tool can

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>wasihit: the picture for link previews</title>
+<!--
+  docs/og.png is the picture that chat apps and social sites show next to a link to
+  wasihit.com. It is a screenshot of this page, 1200 by 630. To make it again, with Edge
+  or Chrome, giving both files by their full path (the browser does not take a relative one):
+
+    msedge --headless --hide-scrollbars --window-size=1200,630 --screenshot=<full path of docs/og.png> <full path of this file>
+
+  The picture names no version and no number of incidents, so a release does not make it
+  out of date. The tests check that docs/og.png is there and has this size, not what it
+  shows. This page loads nothing, and it is not part of the site or of the package.
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0F1419}
+body{width:1200px;height:630px;overflow:hidden;color:#E6EAF0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif}
+.card{width:1200px;height:630px;padding:56px 64px 52px;display:flex;gap:56px}
+.words{flex:1;min-width:0;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:14px;font-size:34px;font-weight:700;line-height:1}
+.brand svg{width:42px;height:42px;stroke:#4ADE80}
+h1{margin:40px 0 0;font-size:55px;line-height:1.12;font-weight:700;letter-spacing:-.02em}
+.ask{margin:8px 0 0;font-size:104px;line-height:1.1;font-weight:700;letter-spacing:-.03em;color:#4ADE80}
+.run{margin-top:auto;display:flex;align-items:center;gap:26px}
+.cmd{padding:15px 26px 17px;border-radius:14px;background:#0B0F13;border:2px solid #1F5A36;font:34px/1.2 Consolas,ui-monospace,SFMono-Regular,"Liberation Mono",monospace;white-space:nowrap}
+.cmd b{color:#4ADE80;font-weight:400}
+.facts{font-size:24px;line-height:1.35;color:#B4BFCB}
+.tiles{flex:none;align-self:center;display:grid;grid-template-columns:repeat(3,100px);gap:14px}
+.tiles div{height:100px;border-radius:18px;background:#171D24;border:1px solid #232C36;display:flex;align-items:center;justify-content:center}
+svg{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tiles svg{width:50px;height:50px}
+.bad svg{stroke:#FCA5A5}
+.info svg{stroke:#7DD3FC}
+.warn svg{stroke:#FCD34D}
+.ok svg{stroke:#4ADE80}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="words">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</div>
+<h1>A new attack on AI coding agents was just reported.</h1>
+<p class="ask">Was I hit?</p>
+<div class="run">
+<div class="cmd"><b>$</b> npx wasihit</div>
+<div class="facts">Read-only. Offline.<br>Free and open source.</div>
+</div>
+</div>
+<div class="tiles" aria-hidden="true">
+<div class="bad"><svg viewBox="0 0 24 24"><path d="M3 11h18"/><path d="M6.5 11l1.6-5.2a1 1 0 0 1 1-.8h5.8a1 1 0 0 1 1 .8L17.5 11"/><circle cx="8" cy="16.5" r="2.8"/><circle cx="16" cy="16.5" r="2.8"/><path d="M10.8 16.5h2.4"/></svg></div>
+<div class="bad"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="10" height="5" rx="1"/><path d="M13 10l2.5-5.5h2.2L20 7l-1.2 1.6-2-.6L15 10"/><path d="M7 15v3.2M13 15v3.2M5 11l-1.8 2.2"/><circle cx="7" cy="20" r="1.6"/><circle cx="13" cy="20" r="1.6"/></svg></div>
+<div class="bad"><svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 2.3 1 4.1 2.5 5.2V18a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-2.8C18 14.1 19 12.3 19 10a7 7 0 0 0-7-7z"/><circle cx="9.3" cy="10.5" r="1.4"/><circle cx="14.7" cy="10.5" r="1.4"/><path d="M10.5 19v-2M13.5 19v-2"/></svg></div>
+<div class="info"><svg viewBox="0 0 24 24"><path d="M5 10h3.5a2.5 2.5 0 0 1 5 0H17v3.5a2.5 2.5 0 0 1 0 5V21H5z"/></svg></div>
+<div class="info"><svg viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4.5"/></svg></div>
+<div class="info"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="2.5"/><path d="M12 8V4.5"/><circle cx="12" cy="3.5" r="1"/><path d="M9.5 12.5v1M14.5 12.5v1M10 16h4M2.5 12.5v3M21.5 12.5v3"/></svg></div>
+<div class="warn"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4"/><path d="M10.5 12.5L20 3M16.5 6.5L19 9M19 4l1.5 1.5"/></svg></div>
+<div class="warn"><svg viewBox="0 0 24 24"><path d="M6.5 19a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11.3-1 5 5 0 0 1-.8 10z"/></svg></div>
+<div class="warn"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M21 11h-4.5a2 2 0 0 0 0 4H21M17 13v.01"/></svg></div>
+<div class="ok"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>
+<div class="ok"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg></div>
+<div class="ok"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13.5" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M12 10.5v6.5M8.75 13.75h6.5"/></svg></div>
+</div>
+</div>
+</body>
+</html>

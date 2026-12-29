@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLOCK_END, BLOCK_START, GENERATED_DIRS, buildSite, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
+import { BLOCK_END, BLOCK_START, GENERATED_DIRS, SHARE_IMAGE, SHARE_TAGS, buildSite, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
 import { loadFeed } from '../src/feed.mjs';
-import { BUILT_IN } from '../src/checks/index.mjs';
+import { BUILT_IN, STATUS_ORDER } from '../src/checks/index.mjs';
 import { guardedPlaces, makeGuardEnv } from '../src/guard/places.mjs';
 import { compileFeed, decide } from '../src/guard/rules.mjs';
 import { MIN_CLAUDE_CODE, renderTry } from '../src/guard/print.mjs';
@@ -158,6 +158,52 @@ test('no page runs a script or loads anything, and each one says so to the brows
     assert.doesNotMatch(html, /javascript:/i, name);
     assert.match(html, /<link rel="canonical" href="https:\/\/wasihit\.com\//, name);
   }
+});
+
+test('every page names the picture for link previews, and docs/ holds that picture in the size the pages state', () => {
+  const png = fs.readFileSync(path.join(DOCS, SHARE_IMAGE.file));
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `docs/${SHARE_IMAGE.file} is not a PNG file`);
+  assert.equal(png.toString('latin1', 12, 16), 'IHDR', 'a PNG file starts with its header');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [SHARE_IMAGE.width, SHARE_IMAGE.height], 'the size of the picture in pixels');
+  // A site that draws a preview gives up on a large file. This one is flat colour, and small.
+  assert.ok(png.length < 300 * 1024, `the picture is ${png.length} bytes`);
+  for (const [name, html] of pages) assert.ok(html.includes(SHARE_TAGS), `${name} does not name the picture for link previews`);
+  // A page names the picture and does not load it: the rule above against <img> still holds.
+  // The page the picture is a screenshot of loads nothing either.
+  const source = fs.readFileSync(path.join(ROOT, 'scripts', 'share-image.html'), 'utf8');
+  assert.doesNotMatch(source, /<script\b|<iframe\b|<img\b|<link\b|@import|url\(|https?:/i);
+});
+
+test('the map on the home page leads to the sections it names, and every icon in it is drawn in the page itself', () => {
+  const home = built.get('index.html');
+  const map = /<section id="map">([\s\S]*?)<\/section>/.exec(home);
+  assert.ok(map, 'the section');
+  const items = [...map[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+  assert.ok(items.length >= 30, `the map lists ${items.length} things`);
+  // One drawing and one name each. A drawing is lines in the page: no file, no font, no reference to another element.
+  for (const it of items) {
+    assert.match(it, /^<svg aria-hidden="true" viewBox="0 0 24 24">(?:<(?:path|circle|rect|ellipse)\b[^>]*\/>)+<\/svg>(?:<a href="[^"]+">[^<]+<\/a>|[^<]+)$/, it);
+  }
+  assert.doesNotMatch(map[1], /<use\b|xlink|href="data:/i);
+  // What wasihit does: each command leads to the part of the page, or of the project, that shows it.
+  const targets = links(map[1]);
+  for (const id of ['#checks', '#reach', '#guard', '#recover', '#scan']) assert.ok(targets.includes(id), `the map leads to ${id}`);
+  assert.ok(targets.includes('incidents/'), 'the map leads to the list of incidents');
+  // The answers it lists under "Check" are results the program gives.
+  const under = /href="#checks">[^<]+<\/a><\/li>([\s\S]*?)<li>/.exec(map[1]);
+  assert.ok(under, 'the answers listed under the check');
+  const answers = [...under[1].matchAll(/<li class="under[^"]*">[\s\S]*?<\/svg>([^<]+)<\/li>/g)].map((m) => m[1].toLowerCase());
+  assert.ok(answers.length >= 2, 'at least a clear result and a hit');
+  for (const a of answers) assert.ok(STATUS_ORDER.includes(a), `"${a}" is not a result the program gives`);
+});
+
+test('links from the home page to a section of the README name a heading the README has', () => {
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  // The anchor GitHub gives a heading: lower case, punctuation dropped, spaces turned into hyphens.
+  const anchors = new Set([...readme.matchAll(/^#{1,6} (.+)$/gm)].map((m) => m[1].trim().toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-')));
+  const wanted = links(built.get('index.html')).filter((h) => h.startsWith('https://github.com/wasihit/wasihit#')).map((h) => h.split('#')[1]);
+  assert.ok(wanted.length >= 3, 'the home page links to sections of the README');
+  for (const a of wanted) assert.ok(anchors.has(a), `the README has no heading for #${a}`);
 });
 
 test('links inside the site lead to pages that exist', () => {

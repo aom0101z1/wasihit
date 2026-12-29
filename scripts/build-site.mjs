@@ -28,6 +28,18 @@ export const BLOCK_END = '<!-- /generated:checks -->';
 /** Folders under docs/ that hold nothing but generated pages. A file there that this script did not produce is stale. */
 export const GENERATED_DIRS = ['incidents', 'checks'];
 
+/**
+ * The picture that chat apps and social sites show next to a link to any page of the site:
+ * docs/og.png, a screenshot of scripts/share-image.html. This script does not make it. The
+ * pages only name it, and nothing on a page loads it.
+ */
+export const SHARE_IMAGE = {
+  file: 'og.png',
+  width: 1200,
+  height: 630,
+  alt: 'wasihit. A new attack on AI coding agents was just reported. Was I hit? One command: npx wasihit. Read-only, offline, free and open source.',
+};
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -178,6 +190,13 @@ footer{color:var(--quiet);font-size:14px}`;
 
 const SHIELD = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>';
 
+/** The lines of a page's head that name the picture for link previews. The hand-written home page carries the same lines. */
+export const SHARE_TAGS = `<meta property="og:image" content="${SITE}/${SHARE_IMAGE.file}">
+<meta property="og:image:width" content="${SHARE_IMAGE.width}">
+<meta property="og:image:height" content="${SHARE_IMAGE.height}">
+<meta property="og:image:alt" content="${esc(SHARE_IMAGE.alt)}">
+<meta name="twitter:card" content="summary_large_image">`;
+
 /** @param {{url:string, up:string, title:string, description:string, type?:string, body:string}} p  `up` is the relative way back to the home page */
 function frame(p) {
   return `<!doctype html>
@@ -194,7 +213,7 @@ function frame(p) {
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${esc(p.url)}">
-<meta name="twitter:card" content="summary">
+${SHARE_TAGS}
 <style>
 ${STYLE}
 </style>
