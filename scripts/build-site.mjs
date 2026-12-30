@@ -32,6 +32,13 @@ export const BLOCK_END = '<!-- /generated:checks -->';
 export const ICONS_START = '<!-- generated:icons (node scripts/build-site.mjs) -->';
 export const ICONS_END = '<!-- /generated:icons -->';
 
+/** And between these two: the picture of a terminal at the top of the home page. */
+export const HERO_START = '<!-- generated:hero (node scripts/build-site.mjs) -->';
+export const HERO_END = '<!-- /generated:hero -->';
+
+/** How many of the newest incidents that picture names before it folds the rest into one line. */
+export const HERO_INCIDENTS = 5;
+
 /** Folders under docs/ that hold nothing but generated pages. A file there that this script did not produce is stale. */
 export const GENERATED_DIRS = ['incidents', 'checks'];
 
@@ -149,58 +156,62 @@ export function describeIndicator(ind) {
 // ---------------------------------------------------------------------------------
 // Page frame. Same colours and type as the hand-written home page.
 
-const STYLE = `:root{color-scheme:dark;--bg:#0F1419;--panel:#171D24;--line:#232C36;--text:#E6EAF0;--soft:#B4BFCB;--quiet:#9AA7B4;--link:#7DD3FC;--ok:#4ADE80;--ok-bg:#12301F;--ok-line:#1F5A36;--warn:#FCD34D;--bad:#FCA5A5;--term:#0B0F13}
-@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F6F7F9;--panel:#FFFFFF;--line:#D9DEE5;--text:#111820;--soft:#3D4855;--quiet:#5A6675;--link:#075985;--ok:#15803D;--ok-bg:#E7F6EC;--ok-line:#A7D9B8;--warn:#92400E;--bad:#B91C1C;--term:#111820}}
+const STYLE = `:root{color-scheme:dark;--bg:#0A1124;--band:#0F1830;--panel:#131D3A;--line:#263457;--text:#EEF2FB;--soft:#BCC6DC;--quiet:#95A2BF;--link:#8CC4FF;--blue:#4DA3FF;--red:#FF6464;--amber:#FFC233;--green:#35D07F;--ink:#081022;--ok:#5BE39A;--warn:#FFD166;--bad:#FF9C9C;--ok-bg:#0F3324;--ok-line:#1F6A45;--warn-bg:#35290F;--warn-line:#6B531B;--bad-bg:#3A1622;--bad-line:#7A2A36;--info-bg:#10284A;--info-line:#1F4B85;--term:#060B18}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F4F6FB;--band:#E9EDF7;--panel:#FFFFFF;--line:#D3DAEA;--text:#0B1226;--soft:#3A4560;--quiet:#5B6785;--link:#0B5CC2;--ok:#0E7A43;--warn:#8A5A00;--bad:#B4232A;--ok-bg:#DFF6E8;--ok-line:#9FDDB9;--warn-bg:#FFF2CF;--warn-line:#EBCB7A;--bad-bg:#FDE7E8;--bad-line:#F3B4B7;--info-bg:#E3EFFE;--info-line:#A9CCF7;--term:#0B1226}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-a{color:var(--link)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
 code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
-.page{max-width:860px;margin:0 auto;padding:28px 20px 64px;display:flex;flex-direction:column;gap:36px}
-header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-header .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:var(--text);text-decoration:none}
-header .brand svg{color:var(--ok)}
-header nav{margin-left:auto;display:flex;gap:18px;font-size:15px;font-weight:500}
-.kicker{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;color:var(--quiet);font-size:14px;letter-spacing:.02em}
-.kicker .i{margin-top:1px;color:var(--link)}
-.kicker.own .i{color:var(--warn)}
-h1{margin:0 0 16px;font-size:clamp(28px,5vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
-h2{margin:0 0 14px;font-size:23px;line-height:1.2;letter-spacing:-.01em}
+.page{max-width:900px;margin:0 auto;padding:20px 20px 64px;display:flex;flex-direction:column;gap:40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--text);text-decoration:none}
+header .brand svg{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--green);color:var(--ink);stroke-width:2.2}
+header nav{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
+header nav a{padding:7px 12px;border-radius:999px;color:var(--soft);text-decoration:none;white-space:nowrap}
+header nav a:hover,header nav a:focus-visible{color:var(--text);background:var(--panel)}
+header nav a:last-child{margin-left:6px;border:1px solid var(--line);color:var(--text)}
+@media (max-width:600px){header nav .wide{display:none}header nav a{padding:6px 9px}header nav a:last-child{margin-left:2px;padding:6px 11px}}
+.kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--soft);font-size:14px;font-weight:600;--c:var(--blue)}
+.kicker.own{--c:var(--amber)}
+h1{margin:0 0 16px;font-size:clamp(30px,5.4vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.03em}
+h2{margin:0 0 14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 h3{margin:0 0 6px;font-size:17px;line-height:1.35}
 p{margin:0 0 12px}
 article,section{overflow-wrap:anywhere}
 .summary{font-size:18px;color:var(--soft);max-width:760px}
 .lead{color:var(--soft);max-width:720px}
 .quiet{color:var(--quiet);font-size:14px}
-.ask{padding:22px 24px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
-.cmd{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:12px;background:var(--term);border:1px solid var(--ok-line);color:#E6EAF0;font:17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
-.cmd b{color:#4ADE80;font-weight:400}
-.sub{margin:12px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+.ask{padding:24px 26px;border-radius:18px;background:var(--band);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:14px 22px;border-radius:14px;background:var(--green);color:var(--ink);font:700 17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{font-weight:400;opacity:.55}
+.sub{margin:14px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
 ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
-ol.signs li{padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+ol.signs li{padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
 ol.signs p{color:var(--soft);font-size:15px}
 ol.signs p:last-child{margin-bottom:0}
-.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:600}
-.tags span{padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
-.tags .hit{color:var(--bad);border-color:currentColor}
-.tags .exposed{color:var(--warn);border-color:currentColor}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;font-weight:700}
+.tags span{padding:1px 10px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{background:var(--red);border-color:var(--red);color:var(--ink)}
+.tags .exposed{background:var(--amber);border-color:var(--amber);color:var(--ink)}
 .values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
 ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
 ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
-ul.list a{display:block;padding:16px 20px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none}
-ul.list a:hover,ul.list a:focus-visible{border-color:var(--link)}
-ul.list .when{display:flex;align-items:center;gap:8px;color:var(--quiet);font-size:13px;margin-bottom:4px}
-ul.list .when .i{color:var(--link)}
-ul.list .when.own .i{color:var(--warn)}
+ul.list a{display:block;padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;--c:var(--blue);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+ul.list a:has(.own){--c:var(--amber)}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--c);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--c);outline:0}
+ul.list .when{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:13px;margin-bottom:8px}
 ul.list b{display:block;font-size:17px;margin-bottom:4px}
 ul.list span.what{color:var(--soft);font-size:15px}
 section>.quiet{margin:14px 0 0}
-.note{padding:16px 20px;border-radius:14px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note{padding:16px 20px;border-radius:16px;background:var(--ok-bg);border:1px solid var(--ok-line)}
 .note p{margin:0}
 .more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
 .more span{color:var(--quiet);display:block;font-size:13px}
 .defs{position:absolute;width:0;height:0;overflow:hidden}
-.i{display:inline-block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.04;stroke-linecap:round;stroke-linejoin:round}
-footer{color:var(--quiet);font-size:14px}`;
+.i{display:inline-block;flex:none;width:28px;height:28px;padding:5px;border-radius:9px;background:var(--c,var(--blue));color:var(--ink);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font-size:14px}
+@media (prefers-reduced-motion:reduce){ul.list a{transition:none}}`;
 
 const SHIELD = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>';
 
@@ -238,7 +249,7 @@ ${drawings ? `${drawings}\n` : ''}<div class="page">
 
 <header>
 <a class="brand" href="${p.up}">${SHIELD}wasihit</a>
-<nav><a href="${p.up}incidents/">All incidents</a><a href="${REPO}">Source on GitHub</a></nav>
+<nav><a href="${p.up}incidents/">All incidents</a><a href="${REPO}"><span class="wide">Source on </span>GitHub</a></nav>
 </header>
 
 ${p.body}
@@ -470,6 +481,36 @@ ${[...incidents, ...standing].map(card).join('\n')}
 ${BLOCK_END}`;
 }
 
+/**
+ * The picture of a terminal at the top of the home page: the command, and the first line of
+ * what the program answers for each of the newest incidents on a machine with nothing wrong.
+ * Every line but the two prompts and the line that starts with "…" is a line the program
+ * prints (tests/site.test.mjs runs it and compares). The page's style shows the lines one
+ * after another, once; a reader who cannot see it is told what it shows.
+ */
+function heroTerminal(incidents, standing, version) {
+  const shown = incidents.slice(0, HERO_INCIDENTS);
+  const rest = incidents.length - shown.length;
+  const line = (html, cls = '') => `<div class="ln${cls ? ` ${cls}` : ''}">${html}</div>`;
+  const lines = [
+    line('<b>$</b> <span class="typed">npx wasihit</span>'),
+    line(`wasihit ${esc(version)}  exposure check · read-only · offline · nothing leaves this machine`, 'dim'),
+    ...shown.map((c) => line(`<b class="ok">[CLEAR]</b>    ${esc(c.title)}  <span class="dim">reported ${esc(c.disclosed)}</span>`)),
+    line(`           … ${rest > 0 ? `${plural(rest, 'more incident')} and ` : ''}${plural(standing.length, 'check')} of your own setup …`, 'dim'),
+    line(`No sign of the ${incidents.length} known incidents, and nothing at risk in the ${standing.length} checks of your own setup.`, 'ok wrap'),
+    line('<b>$</b> <span class="cur"></span>'),
+  ];
+  const label = `A terminal window. The command npx wasihit is typed, and its answer appears line by line: each of the newest known attacks is marked CLEAR, and the last line says there is no sign of the ${incidents.length} known incidents.`;
+  return `${HERO_START}
+<div class="shot" role="img" aria-label="${esc(label)}">
+<div class="bar"><span></span><span></span><span></span></div>
+<div class="out">
+${lines.join('\n')}
+</div>
+</div>
+${HERO_END}`;
+}
+
 // ---------------------------------------------------------------------------------
 
 /** Every campaign file of the feed with its file name. Throws if one is not valid: a page built from a broken file would be wrong in public. */
@@ -534,10 +575,11 @@ export function buildSite(root = ROOT) {
   out.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
   out.set('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-  // The home page: hand-written, except for the block of cards and the block of drawings.
-  // The drawings come last, because the cards use some.
+  // The home page: hand-written, except for the picture of a terminal at its top, the block
+  // of cards and the block of drawings. The drawings come last, because the cards use some.
   const home = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
-  const withCards = fillBlock(home, BLOCK_START, BLOCK_END, () => homeCards(incidents, standing));
+  const withHero = fillBlock(home, HERO_START, HERO_END, () => heroTerminal(incidents, standing, version));
+  const withCards = fillBlock(withHero, BLOCK_START, BLOCK_END, () => homeCards(incidents, standing));
   out.set('index.html', fillBlock(withCards, ICONS_START, ICONS_END, (rest) => `${ICONS_START}\n${iconSprite(rest)}\n${ICONS_END}`));
   return out;
 }

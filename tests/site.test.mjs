@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLOCK_END, BLOCK_START, CHECK_ICONS, GENERATED_DIRS, ICONS_END, ICONS_START, SHARE_IMAGE, SHARE_TAGS, buildSite, cameThrough, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
+import { BLOCK_END, BLOCK_START, CHECK_ICONS, GENERATED_DIRS, HERO_END, HERO_INCIDENTS, HERO_START, ICONS_END, ICONS_START, SHARE_IMAGE, SHARE_TAGS, buildSite, cameThrough, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
 import { ICONS } from '../scripts/site-icons.mjs';
 import { loadFeed } from '../src/feed.mjs';
 import { BUILT_IN, STATUS_ORDER } from '../src/checks/index.mjs';
@@ -22,7 +22,7 @@ import { main } from '../src/cli.mjs';
 import { makeStyle } from '../src/util/format.mjs';
 import { clearGitCaches } from '../src/util/git.mjs';
 import { makeHitHome } from './fixtures.mjs';
-import { capture } from './helpers.mjs';
+import { capture, tmp } from './helpers.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -98,6 +98,67 @@ test('the home page states the current version, the real number of incidents and
   walk(path.join(ROOT, 'bin'));
   assert.ok(words.includes('about 10,000 lines'), 'the size claim');
   assert.ok(lines > 9000 && lines < 11000, `src and bin hold ${lines} lines; change the claim on the home page`);
+});
+
+test('the terminal pictured at the top of the home page shows lines the program prints, in the order it prints them', () => {
+  const home = built.get('index.html');
+  assert.ok(home.includes(HERO_START) && home.includes(HERO_END), 'the home page keeps the two lines the picture is written between');
+  const block = home.slice(home.indexOf(HERO_START), home.indexOf(HERO_END));
+  // A reader who cannot see the picture is told what it shows, in place of its lines.
+  assert.match(block, /<div class="shot" role="img" aria-label="[^"]{60,}">/);
+  const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const shown = [...block.matchAll(/<div class="ln[^"]*">([\s\S]*?)<\/div>/g)].map((m) => plain(m[1]).trim());
+  assert.equal(shown[0], '$ npx wasihit', 'it starts with the command the page asks the reader to type');
+  assert.equal(shown.at(-1), '$', 'and ends at a new prompt');
+
+  // The real program, on a made-up machine with nothing on it.
+  const empty = tmp('wasihit-empty-');
+  const project = path.join(empty, 'work');
+  fs.mkdirSync(project);
+  clearGitCaches();
+  const io = capture();
+  assert.equal(main(['--home', empty, '--project', project], { stdout: io.stdout, stderr: io.stderr, env: {}, cwd: project }), 0);
+  const printed = io.out.split('\n').map((l) => l.trim());
+
+  // Every line between the two prompts is a line the program printed, in the same order. The
+  // one that begins with "…" says what the picture leaves out.
+  const body = shown.slice(1, -1);
+  let at = -1;
+  for (const line of body) {
+    if (line.startsWith('…')) continue;
+    const next = printed.indexOf(line, at + 1);
+    assert.ok(next > at, `the picture shows a line that the program does not print there: ${line}`);
+    at = next;
+  }
+  assert.equal(body[0], printed[0], 'the first line the program prints');
+  assert.ok(body[0].startsWith(`wasihit ${pkg.version} `), 'the version being released');
+
+  // The incidents it names are the newest ones, as the program orders them, and the folded
+  // line counts the rest.
+  const titles = new Set(campaigns.map((c) => c.title));
+  const incidentLines = printed.filter((l) => l.startsWith('[CLEAR]') && titles.has(l.replace(/^\[CLEAR\]\s+/, '').replace(/\s{2}reported .*$/, '')));
+  assert.equal(incidentLines.length, campaigns.length, 'on an empty machine every incident is clear');
+  const named = body.filter((l) => l.startsWith('[CLEAR]'));
+  assert.equal(named.length, Math.min(HERO_INCIDENTS, campaigns.length));
+  assert.deepEqual(named, incidentLines.slice(0, named.length), 'the newest incidents, in the order the program prints them');
+  const folded = body.filter((l) => l.startsWith('…'));
+  assert.equal(folded.length, 1, 'one line says what is left out');
+  const counted = /^… (?:(\d+) more incidents? and )?(\d+) checks? of your own setup …$/.exec(folded[0]);
+  assert.ok(counted, folded[0]);
+  assert.equal(Number(counted[1] ?? 0), campaigns.length - named.length, 'the incidents it does not name');
+  assert.equal(Number(counted[2]), BUILT_IN.length, 'the checks of the reader\'s own setup');
+  assert.equal(body.at(-1), `No sign of the ${campaigns.length} known incidents, and nothing at risk in the ${BUILT_IN.length} checks of your own setup.`);
+
+  // The page shows the lines one after another, once, and at once to a reader who asked for less motion.
+  assert.match(home, /@media \(prefers-reduced-motion:reduce\)\{[^\n]*\.shot \.ln,\.shot \.typed,\.shot \.cur\{animation:none\}/);
+  assert.equal(body.length + 2, (block.match(/<div class="ln/g) ?? []).length);
+});
+
+test('the generated pages are drawn in the colours of the home page, dark and light', () => {
+  const colours = (html) => /<style>\n(:root\{[^\n]+\}\n@media \(prefers-color-scheme:light\)\{:root\{[^\n]+\}\})\n/.exec(html)?.[1];
+  const home = colours(built.get('index.html'));
+  assert.ok(home, 'the home page starts its style with its colours, dark and then light');
+  for (const [name, html] of pages) assert.equal(colours(html), home, `${name} has colours of its own`);
 });
 
 test('the guard section shows what the guard really answers, and names the version it needs', () => {
