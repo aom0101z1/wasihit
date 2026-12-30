@@ -57,6 +57,9 @@ If you find a way to make this tool write, connect, execute, print a credential,
 "clear" on a machine that shows a published indicator, make the guard approve an action,
 print a command that deletes anything but the folder it names, or send a control sequence
 to a terminal, please report it privately to the
-maintainers before publishing details. Until a private channel is listed here, open an
-issue at github.com/wasihit/wasihit that says only that you have a security report, without
-the details, and a maintainer will arrange a private way to send them.
+maintainers before publishing details. On github.com/wasihit/wasihit, open the Security tab
+and choose "Report a vulnerability", or go straight to
+github.com/wasihit/wasihit/security/advisories/new. Only the maintainers can read what you
+send there. If that does not work for you, open an issue that says only that you have a
+security report, without the details, and a maintainer will arrange a private way to send
+them.
