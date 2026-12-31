@@ -18,7 +18,29 @@ function badge(style, status) {
 }
 
 function header(ctx, style, what) {
-  return `${style.bold(`wasihit ${ctx.version}`)}  ${style.dim(`${what} · read-only · offline · nothing leaves this machine`)}`;
+  const head = `${style.bold(`wasihit ${ctx.version}`)}  ${style.dim(`${what} · read-only · offline · nothing leaves this machine`)}`;
+  // Only the answers that compare with the list of incidents depend on how old that list is.
+  if (!ctx.list?.old || what === 'reach' || what === 'inventory') return head;
+  return [head, '', ...oldListLines(ctx.list, style)].join('\n');
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2026-12-31" as "31 Dec 2026". */
+function listDay(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** What to run to get the current list. */
+export const UPDATE_STEP = 'Run "npx wasihit@latest" to check with the current list. If you installed wasihit, update it first with "npm install -g wasihit".';
+
+/** Said when this copy's list of incidents is old: wasihit is offline and cannot fetch a newer one. */
+function oldListLines(list, style) {
+  const pad = '           ';
+  return [
+    `${badge(style, 'note')}     ${style.bold(`This list of attacks is from ${listDay(list.date)}, ${list.days} days ago.`)}`,
+    wrap('Attacks reported since then are not in it. For the current list, run "npx wasihit@latest".', WIDTH, pad),
+  ];
 }
 
 function lookedAt(ctx, style) {
@@ -149,6 +171,7 @@ export function renderBrief(ctx, results, style, opts = {}) {
 
   // What to do, in the order to do it.
   const steps = [];
+  if (ctx.list?.old) steps.push(UPDATE_STEP);
   if (found.length) steps.push('Run "wasihit recover". It gives the order to work in: which keys to change first, and how to remove what was found.');
   for (const r of raised) for (const step of r.remediation) steps.push(step);
   if (usable.length) steps.push('Run "wasihit reach". It lists each key and how to protect it.');

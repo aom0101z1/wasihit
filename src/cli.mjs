@@ -22,6 +22,22 @@ import { guardPlan, publicPlan, renderGuard, renderTry } from './guard/print.mjs
 
 const PKG = readJson(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), null) ?? {};
 export const VERSION = PKG.version ?? '0.0.0';
+/** The day the list of incidents in this copy was last brought up to date (package.json, "listDate"). */
+export const LIST_DATE = /^\d{4}-\d{2}-\d{2}$/.test(PKG.listDate ?? '') ? PKG.listDate : null;
+/** After this many days the answer says that the list may be missing newer attacks. */
+export const LIST_OLD_AFTER_DAYS = 30;
+
+/**
+ * How old the list of incidents is. wasihit makes no network connection, so it cannot know
+ * whether a newer list exists: it can only say how long ago its own was written.
+ * @returns {{date:string, days:number, old:boolean}|null}
+ */
+export function listAge(now = new Date(), date = LIST_DATE) {
+  if (!date) return null;
+  const days = Math.floor((now.getTime() - Date.parse(`${date}T00:00:00Z`)) / 86400000);
+  if (!Number.isFinite(days)) return null;
+  return { date, days, old: days > LIST_OLD_AFTER_DAYS };
+}
 
 const HELP = `wasihit ${VERSION}
 Was I hit? Checks this machine against known attacks on AI coding agents, lists everything
@@ -91,7 +107,8 @@ const OPTIONS = {
 
 /**
  * @param {string[]} argv
- * @param {{stdout?:{write:Function, isTTY?:boolean}, stderr?:{write:Function}, env?:object, cwd?:string, locale?:string, stdin?:string}} [io]
+ * @param {{stdout?:{write:Function, isTTY?:boolean}, stderr?:{write:Function}, env?:object, cwd?:string, locale?:string, stdin?:string, now?:Date}} [io]
+ *        `now` stands in for the clock, which only the age of the list of incidents uses.
  *        `stdin` stands in for standard input, which only "guard --hook" reads.
  * @returns {number} exit code
  */
@@ -207,11 +224,12 @@ export function main(argv, io = {}) {
   const env = createEnv({ home: values.home, systemRoot: values['system-root'], env: procEnv, cwd: io.cwd });
   const allProjects = values['current-only'] ? false : values['all-projects'] ? true : command !== 'scan';
   const { inventory, state } = buildInventory(env, { project: values.project ? path.resolve(values.project) : undefined, allProjects });
-  const ctx = { env, inventory, state, version: VERSION };
+  const list = listAge(io.now ?? new Date());
+  const ctx = { env, inventory, state, version: VERSION, list };
   const opts = { all: Boolean(values.all), verbose: Boolean(values.verbose) };
   // The short answer is the default. The whole of it comes by asking for it, or for longer lists.
   const full = Boolean(values.details) || opts.all || opts.verbose;
-  const stamp = { tool: 'wasihit', version: VERSION, generatedAt: new Date().toISOString(), platform: env.platform };
+  const stamp = { tool: 'wasihit', version: VERSION, listDate: LIST_DATE, generatedAt: (io.now ?? new Date()).toISOString(), platform: env.platform };
 
   if (command === 'scan') {
     if (values.json) {

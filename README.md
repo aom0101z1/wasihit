@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load and of the keys one of them could take.
 
-> Version 0.5.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
+> Version 0.5.1, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -29,7 +29,7 @@ as numbered steps. Add `--details` for the full one, with what was examined and 
 not be seen:
 
 ```
-wasihit 0.5.0  exposure check · read-only · offline · nothing leaves this machine
+wasihit 0.5.1  exposure check · read-only · offline · nothing leaves this machine
 
 [CLEAR]    No sign of the 10 known incidents.
 [CLEAR]    Nothing at risk in the 3 checks of your own setup.
@@ -39,6 +39,10 @@ wasihit 0.5.0  exposure check · read-only · offline · nothing leaves this mac
 What to do next
   1. Run "wasihit reach". It lists each key and how to protect it.
 ```
+
+wasihit makes no network connection, so the list of incidents is the one that came with
+the copy you run. When that list is more than 30 days old, the answer says so first and tells
+you to run `npx wasihit@latest` (or `npm install -g wasihit` if you installed it).
 
 To go one step further and have Claude Code ask wasihit before it acts, see
 [A guard for Claude Code](#a-guard-for-claude-code).

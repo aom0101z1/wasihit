@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { main, VERSION } from '../src/cli.mjs';
+import { main, VERSION, LIST_DATE, LIST_OLD_AFTER_DAYS, listAge } from '../src/cli.mjs';
 import { clearGitCaches } from '../src/util/git.mjs';
 import { makeHome } from './fixtures.mjs';
 import { capture, fake, git, hasGit } from './helpers.mjs';
@@ -375,4 +375,44 @@ test('a name read from a file cannot act on the terminal, pass for a line of the
   assert.equal(run(['check', '--report', page, '--lang', 'en', ...base]).code, 1);
   // eslint-disable-next-line no-control-regex
   assert.equal(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2066-\u2069\ufeff]/.test(fs.readFileSync(page, 'utf8')), false);
+});
+
+test('list age: the day the list was written is on record, and is not before the newest incident in it', () => {
+  assert.match(LIST_DATE ?? '', /^\d{4}-\d{2}-\d{2}$/, 'package.json needs "listDate"');
+  const dir = path.join(import.meta.dirname, '..', 'feed', 'campaigns');
+  const newest = fs.readdirSync(dir).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).disclosed).sort().at(-1);
+  assert.ok(LIST_DATE >= newest, `listDate ${LIST_DATE} is before the incident reported ${newest}`);
+});
+
+test('list age: counted in whole days, old only after the limit, and never from a clock set in the past', () => {
+  const at = (days) => new Date(Date.parse('2026-12-31T00:00:00Z') + days * 86400000 + 3600000);
+  assert.deepEqual(listAge(at(0), '2026-12-31'), { date: '2026-12-31', days: 0, old: false });
+  assert.equal(listAge(at(LIST_OLD_AFTER_DAYS), '2026-12-31').old, false);
+  assert.equal(listAge(at(LIST_OLD_AFTER_DAYS + 1), '2026-12-31').old, true);
+  assert.equal(listAge(at(-400), '2026-12-31').old, false);
+  assert.equal(listAge(new Date(), null), null);
+});
+
+test('list age: an old list is said at the top of the answer and is the first thing to do; a recent one is not mentioned', () => {
+  const d = makeHome();
+  const at = (days) => new Date(Date.parse(`${LIST_DATE}T00:00:00Z`) + days * 86400000);
+  const runAt = (args, now) => {
+    clearGitCaches();
+    const io = capture();
+    const code = main([...args, '--home', d.home, '--project', d.project, '--no-color'], { stdout: io.stdout, stderr: io.stderr, env: {}, now });
+    return { code, out: io.out };
+  };
+  const fresh = runAt([], at(3));
+  assert.doesNotMatch(fresh.out, /This list of attacks|wasihit@latest/);
+
+  const old = runAt([], at(45));
+  assert.equal(old.code, fresh.code, 'an old list does not change the exit code');
+  assert.match(old.out, /\[NOTE\]\s+This list of attacks is from \d+ \w{3} \d{4}, 45 days ago\./);
+  assert.match(old.out, /What to do next\n  1\. Run "npx wasihit@latest"/);
+  assert.doesNotMatch(old.out, /Nothing\. Run "wasihit" again/);
+
+  for (const args of [['--details'], ['recover'], ['recover', '--details']]) assert.match(runAt(args, at(45)).out, /This list of attacks is from/, args.join(' '));
+  for (const args of [['reach'], ['scan']]) assert.doesNotMatch(runAt(args, at(45)).out, /This list of attacks/, args.join(' '));
+
+  assert.equal(JSON.parse(runAt(['--json'], at(45)).out).listDate, LIST_DATE);
 });

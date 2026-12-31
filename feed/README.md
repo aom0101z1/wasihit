@@ -40,3 +40,7 @@ Optional fields: `platforms` (limit an indicator to `win32`, `darwin` or `linux`
 Paths may use `~`, `%APPDATA%`, `%LOCALAPPDATA%`, `%TEMP%`, `%PROGRAMDATA%` and `*`.
 
 `node --test` validates every file and runs each campaign against sample machines.
+
+When an incident is added, set "listDate" in `package.json` to that day: it is the date the
+program shows when it says how old its list is, and a test fails if it is before the newest
+incident.
