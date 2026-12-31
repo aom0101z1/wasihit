@@ -4,7 +4,7 @@
   "home": "https://wasihit.com/incidents/",
   "source": "https://github.com/wasihit/wasihit/tree/main/feed",
   "license": "MIT",
-  "toolVersion": "0.4.0",
+  "toolVersion": "0.5.0",
   "incidents": [
     {
       "id": "leaderboardcoup-counterfeit-skills",

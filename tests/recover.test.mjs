@@ -621,7 +621,7 @@ test('an extension folder counts under every name it goes by, so the plan never 
 
 test('recover: after a hit, a numbered plan with the steps, the keys and the removal', () => {
   const d = hitHome();
-  const r = cli(['recover'], d);
+  const r = cli(['recover', '--details'], d);
   assert.equal(r.code, 1, r.out);
   assert.equal(r.err, '');
   assert.match(r.out, /^wasihit \S+ {2}recovery plan · read-only · offline/);
@@ -650,8 +650,33 @@ test('recover: after a hit, a numbered plan with the steps, the keys and the rem
   assert.equal(lines.filter((l) => /^(Remove-Item|rm -rf)/.test(l)).length, 1, 'the MCP server gets an instruction, not a command');
 
   // The check itself points here, and only when there is something to recover from.
-  assert.match(cli(['check'], d).out.replace(/\s+/g, ' '), /Run "wasihit recover" for the order to work in on this machine/);
+  assert.match(cli(['check', '--details'], d).out.replace(/\s+/g, ' '), /Run "wasihit recover" for the order to work in on this machine/);
+  assert.match(cli(['check'], d).out, /1\. Run "wasihit recover"\./);
+  assert.doesNotMatch(cli(['check', '--details'], quietHome()).out, /wasihit recover/);
   assert.doesNotMatch(cli(['check'], quietHome()).out, /wasihit recover/);
+});
+
+test('recover: by default the plan is short, and still holds every step and every command', () => {
+  const d = hitHome();
+  const brief = cli(['recover'], d);
+  const full = cli(['recover', '--details'], d);
+  assert.equal(brief.code, 1);
+  assert.equal(brief.code, full.code);
+  assert.match(brief.out, /^\[HIT\]\s+Fake Solidity extension/m);
+  assert.match(brief.out, /^What to do, in this order$/m);
+  assert.match(brief.out, /^1 {2}Follow the steps of each incident$/m);
+  assert.match(brief.out, /^2 {2}Change these keys and logins/m);
+  assert.match(brief.out, /^3 {2}Remove what was found$/m);
+  assert.match(brief.out, /^4 {2}/m);
+  assert.ok(brief.out.split('\n').map((l) => l.trim()).includes('cursor --uninstall-extension solidityai.solidity'), 'the commands are all there');
+  assert.match(brief.out, /Run "wasihit recover --details"/);
+  assert.doesNotMatch(brief.out, /Not covered:|Looked at/);
+  assert.ok(brief.out.length < full.out.length, 'shorter than the full plan');
+  // With nothing found, it says so in a few lines.
+  const quiet = cli(['recover'], quietHome());
+  assert.equal(quiet.code, 0);
+  assert.match(quiet.out, /Nothing: there is nothing to recover from\./);
+  assert.ok(quiet.out.split('\n').length <= 10);
 });
 
 test('recover --json: the same plan for a program to read', () => {
@@ -685,7 +710,7 @@ test('recover --json: the same plan for a program to read', () => {
 
 test('recover: with nothing found it says so, and lists the keys for the one case where they still matter', () => {
   const d = quietHome();
-  const r = cli(['recover'], d);
+  const r = cli(['recover', '--details'], d);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /^\[CLEAR\]/m);
   assert.match(r.out, /^Nothing from a known incident was found, so there is nothing to recover from\.$/m);
@@ -703,7 +728,7 @@ test('recover: a problem in the machine\'s own setup is not an incident, and its
   const d = makeHome({ 'work/app/.claude/settings.local.json': { permissions: { allow: [`Bash(PGPASSWORD=${fake.password()} psql -h db.example -U app)`] } } });
   git(d.project, 'init', '-q');
   git(d.project, 'add', '-f', '.claude/settings.local.json');
-  const r = cli(['recover'], d);
+  const r = cli(['recover', '--details'], d);
   assert.equal(r.code, 1, r.out);
   assert.match(r.out, /^\[HIT\]\s+Credentials saved in agent configuration files/m);
   assert.match(r.out.replace(/\s+/g, ' '), /Nothing from a known incident was found\. What was found is in your own setup, and its steps are below\./);
@@ -735,15 +760,15 @@ test('recover: takes no check ids, needs the places of credentials, and writes n
 test('recover prints no credential and changes nothing on disk', () => {
   const d = hitHome({ '.claude/.credentials.json': { claudeAiOauth: { accessToken: made.refresh() } } });
   const before = snapshot(d.home);
-  const outputs = [cli(['recover'], d), cli(['recover', '--all', '--verbose'], d), cli(['recover', '--json'], d), cli(['recover', '--color'], d)];
+  const outputs = [cli(['recover'], d), cli(['recover', '--details'], d), cli(['recover', '--all', '--verbose'], d), cli(['recover', '--json'], d), cli(['recover', '--color'], d)];
   assert.deepEqual(snapshot(d.home), before);
   for (const o of outputs) for (const secret of SECRETS()) assert.equal((o.out + o.err).includes(secret), false, 'a credential was printed');
   assert.match(outputs[0].out, /Claude Code sign-in/);
   // With colours, a command is still one unbroken line once the colour codes are taken off.
   const command = deleteCommand(path.join(d.home, '.cursor', 'extensions', 'solidityai.solidity-1.0.9'), { platform: process.platform, home: d.home, sandboxed: true });
-  assert.ok(outputs[3].out.includes('\u001b[36m'), 'commands are coloured when colour is asked for');
+  assert.ok(outputs[4].out.includes('\u001b[36m'), 'commands are coloured when colour is asked for');
   // eslint-disable-next-line no-control-regex
-  const plain = outputs[3].out.replace(/\u001b\[[0-9;]*m/g, '');
+  const plain = outputs[4].out.replace(/\u001b\[[0-9;]*m/g, '');
   assert.ok(plain.split('\n').map((l) => l.trim()).includes(command));
   assert.ok(outputs[0].out.split('\n').map((l) => l.trim()).includes(command));
 });
@@ -759,7 +784,7 @@ test('a folder with an awkward name reaches the terminal, the JSON and the page 
   const command = deleteCommand(folder, { platform: process.platform, home: d.home, sandboxed: true });
   assert.ok(command.includes(WINDOWS ? "it''s a\u2019\u2019b $HOME;& 100%'" : "it'\\''s a\u2019b $HOME;& 100%'"), command);
 
-  const text = cli(['recover'], d).out;
+  const text = cli(['recover', '--details'], d).out;
   assert.match(text, /^\[HIT\]\s+LeaderboardCoup/m);
   assert.ok(text.split('\n').map((l) => l.trim()).includes(command), 'whole, on one line of the terminal');
   const plan = JSON.parse(cli(['recover', '--json'], d).out).recover;

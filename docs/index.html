@@ -66,11 +66,12 @@ header nav a:last-child{margin-left:6px;border:1px solid var(--line);color:var(-
 .shot .out{padding:14px 18px 18px}
 .shot .ln{white-space:pre;overflow:hidden;text-overflow:ellipsis;animation:show .2s linear backwards}
 .shot .wrap{white-space:pre-wrap}
+.shot .gap{margin-top:.9em;font-weight:700;color:var(--text)}
 .shot b{font-weight:700;color:#EEF2FB}
 .shot .ok{color:#5BE39A}
 .shot .dim{color:#7F8CAB}
 .shot .typed{display:inline-block;width:11ch;overflow:hidden;vertical-align:bottom;animation:type .9s steps(11) .6s backwards}
-.shot .cur{display:inline-block;width:.6em;height:1.1em;vertical-align:text-bottom;background:#C9D3E6;animation:blink 1.1s steps(1) 5.2s 4}
+.shot .cur{display:inline-block;width:.6em;height:1.1em;vertical-align:text-bottom;background:#C9D3E6;animation:blink 1.1s steps(1) 4.3s 4}
 .shot .ln:nth-child(1){animation:none}
 .shot .ln:nth-child(2){animation-delay:1.8s}
 .shot .ln:nth-child(3){animation-delay:2.3s}
@@ -80,7 +81,7 @@ header nav a:last-child{margin-left:6px;border:1px solid var(--line);color:var(-
 .shot .ln:nth-child(7){animation-delay:3.5s}
 .shot .ln:nth-child(8){animation-delay:3.8s}
 .shot .ln:nth-child(n+9){animation-delay:4.4s}
-.shot .ln:last-child{animation-delay:5s}
+.shot .ln:last-child{animation-delay:4.1s}
 @keyframes show{from{opacity:0}}
 @keyframes type{from{width:0}}
 @keyframes blink{50%{opacity:0}}
@@ -150,6 +151,7 @@ pre.term{margin:0;padding:0 20px 18px;border-radius:16px;background:var(--term);
 pre.term::before,.tries::before{content:"";display:block;position:sticky;left:0;width:48px;height:11px;margin:14px 0;background:radial-gradient(circle at 5.5px 50%,var(--red) 5px,transparent 5.6px),radial-gradient(circle at 23.5px 50%,var(--amber) 5px,transparent 5.6px),radial-gradient(circle at 41.5px 50%,var(--green) 5px,transparent 5.6px)}
 pre.term .ok{color:#5BE39A;font-weight:600}
 pre.term .dim{color:#7F8CAB}
+pre.term .info{color:#8CC4FF;font-weight:600}
 pre.term .warn{color:#FFD166;font-weight:600}
 pre.term .bad{color:#FF9C9C;font-weight:600}
 pre.term .run{color:#8CC4FF}
@@ -279,18 +281,15 @@ wasihit
 <p class="new"><span class="tag ok">New</span><a href="#recover">A recovery plan</a>: after a hit, which keys to change first and how to remove what was found.</p>
 </div>
 <!-- generated:hero (node scripts/build-site.mjs) -->
-<div class="shot" role="img" aria-label="A terminal window. The command npx wasihit is typed, and its answer appears line by line: each of the newest known attacks is marked CLEAR, and the last line says there is no sign of the 10 known incidents.">
+<div class="shot" role="img" aria-label="A terminal window. The command npx wasihit is typed, and its short answer appears line by line: no sign of the 10 known incidents, nothing at risk in the checks of your own setup, and nothing to do next.">
 <div class="bar"><span></span><span></span><span></span></div>
 <div class="out">
 <div class="ln"><b>$</b> <span class="typed">npx wasihit</span></div>
-<div class="ln dim">wasihit 0.4.0  exposure check · read-only · offline · nothing leaves this machine</div>
-<div class="ln"><b class="ok">[CLEAR]</b>    LeaderboardCoup: counterfeit agent skills from skills.sh  <span class="dim">reported 2026-12-21</span></div>
-<div class="ln"><b class="ok">[CLEAR]</b>    zotero-mcp-server 0.18.1: a hijacked release that downloads malware  <span class="dim">reported 2026-12-10</span></div>
-<div class="ln"><b class="ok">[CLEAR]</b>    MIOU: fake Lighter and Aster MCP servers that start a stealer  <span class="dim">reported 2026-11-26</span></div>
-<div class="ln"><b class="ok">[CLEAR]</b>    TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan  <span class="dim">reported 2026-11-26</span></div>
-<div class="ln"><b class="ok">[CLEAR]</b>    Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)  <span class="dim">reported 2026-10-29</span></div>
-<div class="ln dim">           … 5 more incidents and 3 checks of your own setup …</div>
-<div class="ln ok wrap">No sign of the 10 known incidents, and nothing at risk in the 3 checks of your own setup.</div>
+<div class="ln dim">wasihit 0.5.0  exposure check · read-only · offline · nothing leaves this machine</div>
+<div class="ln wrap"><b class="ok">[CLEAR]</b>    No sign of the 10 known incidents.</div>
+<div class="ln wrap"><b class="ok">[CLEAR]</b>    Nothing at risk in the 3 checks of your own setup.</div>
+<div class="ln gap">What to do next</div>
+<div class="ln ok wrap">  Nothing. Run &quot;wasihit&quot; again when a new attack is reported.</div>
 <div class="ln"><b>$</b> <span class="cur"></span></div>
 </div>
 </div>
@@ -363,33 +362,20 @@ wasihit
 <ol class="run ok">
 <li><svg class="i xl" aria-hidden="true"><use href="#i-terminal"/></svg><div><h3>Open a terminal</h3><p>The window where commands are typed. In Cursor or VS Code, open the Terminal menu and choose New Terminal. On Windows you can also use PowerShell, on a Mac the Terminal app.</p></div></li>
 <li><svg class="i xl" aria-hidden="true"><use href="#i-enter"/></svg><div><h3>Type the command, press Enter</h3><p>Type <code>npx wasihit</code>. The first time, npx asks whether it may download wasihit: answer <code>y</code>. If npx is not found, install Node.js 20 or later from <a href="https://nodejs.org/">nodejs.org</a> and try again.</p></div></li>
-<li><svg class="i xl" aria-hidden="true"><use href="#i-clear"/></svg><div><h3>Read the result</h3><p>It takes a few seconds. There is one entry for each attack and each weak spot, and each starts with a word in colour. With nothing wrong, it looks like this:</p></div></li>
+<li><svg class="i xl" aria-hidden="true"><use href="#i-clear"/></svg><div><h3>Read the result</h3><p>It takes a few seconds. The answer is short: what was found, each line starting with a word in colour, and then what to do next. With no attack found, it looks like this:</p></div></li>
 </ol>
-<pre class="term"><span class="dim">wasihit 0.4.0  exposure check · read-only · offline · nothing leaves this machine</span>
+<pre class="term"><span class="dim">wasihit 0.5.0  exposure check · read-only · offline · nothing leaves this machine</span>
 
-<span class="dim">Looked at</span>  Claude Code (found), Cursor/Grok Build (found), Codex (found),
-           Gemini CLI (not found), Claude Desktop (not found), OpenClaw (not found)
-<span class="dim">Projects </span>  12 folders
+<span class="ok">[CLEAR]</span>    <b>No sign of the 10 known incidents.</b>
+<span class="ok">[CLEAR]</span>    <b>Nothing at risk in the 3 checks of your own setup.</b>
+<span class="info">[NOTE]</span>     <b>3 keys and logins could be used as they are by a program your agents start.</b>
+           SSH keys, AWS, npm. Nothing says one was taken: this is what there would be to lose.
 
-<span class="ok">[CLEAR]</span>    LeaderboardCoup: counterfeit agent skills from skills.sh  <span class="dim">reported 2026-12-21</span>
-           No sign of this campaign.
-<span class="ok">[CLEAR]</span>    zotero-mcp-server 0.18.1: a hijacked release that downloads malware  <span class="dim">reported 2026-12-10</span>
-           No sign of this campaign.
-<span class="ok">[CLEAR]</span>    MIOU: fake Lighter and Aster MCP servers that start a stealer  <span class="dim">reported 2026-11-26</span>
-           No sign of this campaign.
-<span class="dim">           … seven more incidents, and a check for saved credentials …</span>
-<span class="ok">[CLEAR]</span>    Invisible text in the files your agents follow  <span class="dim">reported 2025-03-18</span>
-           No invisible text in 31 instruction files, skills, commands and subagents.
-<span class="ok">[CLEAR]</span>    Settings that let an agent act without asking  <span class="dim">standing check</span>
-           None of the 9 settings files examined lets an agent act without asking.
+<b>What to do next</b>
+  1. Run &quot;wasihit reach&quot;. It lists each key and how to protect it.
 
-<span class="ok">No sign of the 10 known incidents, and nothing at risk in the 3 checks of your own setup.</span>
 <span class="dim">A clear result means none of the known indicators were found. It is not proof that a machine is clean.</span>
-
-<span class="dim">Reach</span>      9 programs start under your account through your agents and editors; 3 can change
-           without you choosing it.
-           Keys each of them could use without any further step: SSH keys, AWS, npm and 2 more.
-           Run "wasihit reach" for the list and what to do about each.</pre>
+<b>Details</b>    Run &quot;wasihit --details&quot; for every check: what was found, what was examined, and what could not be seen.</pre>
 <h3 class="mid">What the first word means</h3>
 <ul class="points legend">
 <li class="ok"><svg class="i l" aria-hidden="true"><use href="#i-clear"/></svg><div><b>[CLEAR]</b><span>No published sign of it was found. Good news, not proof that a machine is clean.</span></div></li>
@@ -425,7 +411,7 @@ wasihit
 
 <section id="reach">
 <h2><svg class="i l" aria-hidden="true"><use href="#i-target"/></svg>What could one of them take?</h2>
-<p class="lead">Every hook, MCP server and editor extension runs with your own access to files. <code>npx wasihit reach</code> lists the keys on this machine that such a program could use as they are, what each one opens, and what to do about it. It counts what is in a file and never shows a key.</p>
+<p class="lead">Every hook, MCP server and editor extension runs with your own access to files. <code>npx wasihit reach</code> lists the keys on this machine that such a program could use as they are, what each one opens, and what to do about it. It counts what is in a file and never shows a key. By default it prints the short list, one thing to do for each key; with <code>--details</code>, shown here, it adds where each key is and what it opens.</p>
 <ul class="chips warn" aria-label="The kinds of key it looks for">
 <li><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Code and servers</li>
 <li><svg class="i" aria-hidden="true"><use href="#i-cloud"/></svg>Cloud and hosting accounts</li>
@@ -435,7 +421,8 @@ wasihit
 <li><svg class="i" aria-hidden="true"><use href="#i-file"/></svg>Typed or saved in plain text</li>
 <li><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>Browsers and wallets</li>
 </ul>
-<pre class="term"><span class="dim">Who could take something</span>
+<pre class="term"><span class="dim">$ wasihit reach --details</span>
+<span class="dim">Who could take something</span>
   9 programs start on this machine under your account, through your coding agents and
   editors: 4 MCP servers, 2 hooks, 3 editor extensions.
   3 of them can change without you choosing it: not pinned to a version, or kept up to
@@ -462,14 +449,15 @@ wasihit
 
 <section id="recover">
 <h2><svg class="i l" aria-hidden="true"><use href="#i-aid"/></svg>If you were hit: what to do, and in what order</h2>
-<p class="lead">wasihit finds things; it does not clean a machine. After a hit, <code>npx wasihit recover</code> puts what it knows in the order to work in. It prints, and you decide: it deletes nothing and runs nothing.</p>
+<p class="lead">wasihit finds things; it does not clean a machine. After a hit, <code>npx wasihit recover</code> puts what it knows in the order to work in. It prints, and you decide: it deletes nothing and runs nothing. By default the plan is short, with every step and every command; <code>--details</code>, shown here, adds what each key opens and why the order is what it is.</p>
 <ol class="plan ok">
 <li><svg class="i l" aria-hidden="true"><use href="#i-clipboard"/></svg>Follow the steps published for the incident.</li>
 <li><svg class="i l" aria-hidden="true"><use href="#i-rotate"/></svg>Change every key that was within reach, most urgent first, at the service that issued it.</li>
 <li><svg class="i l" aria-hidden="true"><use href="#i-trash"/></svg>Remove what was found.</li>
 <li><svg class="i l" aria-hidden="true"><use href="#i-search"/></svg>Check again.</li>
 </ol>
-<pre class="term"><span class="bad">[HIT]</span>      Fake Solidity extension from Open VSX (Cursor crypto theft)  <span class="dim">reported 2025-07-10</span>
+<pre class="term"><span class="dim">$ wasihit recover --details</span>
+<span class="bad">[HIT]</span>      Fake Solidity extension from Open VSX (Cursor crypto theft)  <span class="dim">reported 2025-07-10</span>
            1 indicator of this campaign found.
 
 <b>1  Follow the steps of the incident</b>

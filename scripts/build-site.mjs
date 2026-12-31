@@ -36,8 +36,6 @@ export const ICONS_END = '<!-- /generated:icons -->';
 export const HERO_START = '<!-- generated:hero (node scripts/build-site.mjs) -->';
 export const HERO_END = '<!-- /generated:hero -->';
 
-/** How many of the newest incidents that picture names before it folds the rest into one line. */
-export const HERO_INCIDENTS = 5;
 
 /** Folders under docs/ that hold nothing but generated pages. A file there that this script did not produce is stale. */
 export const GENERATED_DIRS = ['incidents', 'checks'];
@@ -482,25 +480,23 @@ ${BLOCK_END}`;
 }
 
 /**
- * The picture of a terminal at the top of the home page: the command, and the first line of
- * what the program answers for each of the newest incidents on a machine with nothing wrong.
- * Every line but the two prompts and the line that starts with "…" is a line the program
- * prints (tests/site.test.mjs runs it and compares). The page's style shows the lines one
+ * The picture of a terminal at the top of the home page: the command, and the short answer
+ * the program gives on a machine with nothing wrong. Every line but the two prompts is a line
+ * the program prints (tests/site.test.mjs runs it and compares). The page's style shows the lines one
  * after another, once; a reader who cannot see it is told what it shows.
  */
 function heroTerminal(incidents, standing, version) {
-  const shown = incidents.slice(0, HERO_INCIDENTS);
-  const rest = incidents.length - shown.length;
   const line = (html, cls = '') => `<div class="ln${cls ? ` ${cls}` : ''}">${html}</div>`;
   const lines = [
     line('<b>$</b> <span class="typed">npx wasihit</span>'),
     line(`wasihit ${esc(version)}  exposure check · read-only · offline · nothing leaves this machine`, 'dim'),
-    ...shown.map((c) => line(`<b class="ok">[CLEAR]</b>    ${esc(c.title)}  <span class="dim">reported ${esc(c.disclosed)}</span>`)),
-    line(`           … ${rest > 0 ? `${plural(rest, 'more incident')} and ` : ''}${plural(standing.length, 'check')} of your own setup …`, 'dim'),
-    line(`No sign of the ${incidents.length} known incidents, and nothing at risk in the ${standing.length} checks of your own setup.`, 'ok wrap'),
+    line(`<b class="ok">[CLEAR]</b>    No sign of the ${incidents.length} known incidents.`, 'wrap'),
+    line(`<b class="ok">[CLEAR]</b>    Nothing at risk in the ${plural(standing.length, 'check')} of your own setup.`, 'wrap'),
+    line('What to do next', 'gap'),
+    line('  Nothing. Run &quot;wasihit&quot; again when a new attack is reported.', 'ok wrap'),
     line('<b>$</b> <span class="cur"></span>'),
   ];
-  const label = `A terminal window. The command npx wasihit is typed, and its answer appears line by line: each of the newest known attacks is marked CLEAR, and the last line says there is no sign of the ${incidents.length} known incidents.`;
+  const label = `A terminal window. The command npx wasihit is typed, and its short answer appears line by line: no sign of the ${incidents.length} known incidents, nothing at risk in the checks of your own setup, and nothing to do next.`;
   return `${HERO_START}
 <div class="shot" role="img" aria-label="${esc(label)}">
 <div class="bar"><span></span><span></span><span></span></div>

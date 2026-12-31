@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load and of the keys one of them could take.
 
-> Version 0.4.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
+> Version 0.5.0, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -22,6 +22,22 @@ npx wasihit reach      # the keys and logins a program started by your agents co
 npx wasihit recover    # after a hit: which keys to change first, and how to remove what was found
 npx wasihit scan       # list everything your coding agents load
 npx wasihit campaigns  # the checks this version runs, with sources
+```
+
+The check, `reach` and `recover` print a short answer: what was found, and what to do next
+as numbered steps. Add `--details` for the full one, with what was examined and what could
+not be seen:
+
+```
+wasihit 0.5.0  exposure check · read-only · offline · nothing leaves this machine
+
+[CLEAR]    No sign of the 10 known incidents.
+[CLEAR]    Nothing at risk in the 3 checks of your own setup.
+[NOTE]     3 keys and logins could be used as they are by a program your agents start.
+           SSH keys, AWS, npm. Nothing says one was taken: this is what there would be to lose.
+
+What to do next
+  1. Run "wasihit reach". It lists each key and how to protect it.
 ```
 
 To go one step further and have Claude Code ask wasihit before it acts, see

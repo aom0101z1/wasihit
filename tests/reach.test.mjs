@@ -179,10 +179,31 @@ test('no credential ever leaves the scan: not in the result, the terminal, the J
   assert.match(outputs.page, /2 private keys without a passphrase/);
 });
 
+test('reach: by default the list is short: how many keys, and one thing to do for each', () => {
+  const t = loaded();
+  const brief = cli(['reach'], t);
+  const full = cli(['reach', '--details'], t);
+  assert.equal(brief.code, 0);
+  assert.match(brief.out, /^\[NOTE\]\s+\d+ keys and logins can be used as they are\.$/m);
+  assert.match(brief.out, /^What to do next\n {2}1\. /m);
+  assert.match(brief.out, /^ {2}\d+\. SSH keys: /m);
+  assert.match(brief.out, /Run "wasihit reach --details"/);
+  assert.doesNotMatch(brief.out, /Not covered:|It could:|Looked at/);
+  assert.ok(brief.out.length < full.out.length / 2, 'much shorter than the full list');
+  for (const secret of SECRETS()) assert.equal(brief.out.includes(secret), false, 'a credential was printed');
+  // Nothing to take: nothing to do.
+  const home = tmp('wasihit-reach-brief-');
+  const project = path.join(home, 'work', 'app');
+  writeTree(home, { 'work/app/README.md': 'x' });
+  const empty = cli(['reach'], { home, project });
+  assert.match(empty.out, /^\[CLEAR\]\s+Nothing to take in the usual places\.$/m);
+  assert.match(empty.out, /^What to do next\n {2}Nothing\./m);
+});
+
 test('the reach command lists the stores with what to do, changes nothing and always exits 0', () => {
   const t = loaded();
   const before = snapshot(t.home);
-  const r = cli(['reach'], t);
+  const r = cli(['reach', '--details'], t);
   assert.equal(r.code, 0);
   assert.equal(r.err, '');
   assert.deepEqual(snapshot(t.home), before, 'nothing was created, changed or deleted');
@@ -202,24 +223,30 @@ test('the reach command lists the stores with what to do, changes nothing and al
 
 test('the check ends with what there is to take, unless asked not to look', () => {
   const t = loaded();
-  const r = cli(['check'], t);
+  const r = cli(['check', '--details'], t);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /^Reach\s+Your agents and editors start no program of their own here\.$/m);
   assert.match(r.out, /Keys such a program could use without any further step: SSH keys, /);
   assert.match(r.out, /Run "wasihit reach" for the list and what to do about each\./);
 
+  // The short answer counts the keys and sends the reader to the list.
+  const brief = cli(['check'], t);
+  assert.match(brief.out, /^\[NOTE\]\s+\d+ keys and logins could be used as they are by a program your agents start\.$/m);
+  assert.match(brief.out, /\d\. Run "wasihit reach"\. It lists each key and how to protect it\./);
+  assert.doesNotMatch(cli(['check', '--no-reach'], t).out, /wasihit reach/);
+
   const json = JSON.parse(cli(['check', '--json'], t).out);
   assert.equal(json.reach.programs, 0);
   assert.ok(json.reach.usableAsIs.includes('SSH keys') && json.reach.protected.includes('Docker registries'));
 
-  const quiet = cli(['check', '--no-reach'], t);
+  const quiet = cli(['check', '--details', '--no-reach'], t);
   assert.equal(quiet.code, 0);
   assert.equal(/^Reach\s/m.test(quiet.out), false);
   assert.equal(JSON.parse(cli(['check', '--json', '--no-reach'], t).out).reach, undefined);
 
   // With agents that start programs, the first line counts them.
   const d = makeHome();
-  const busy = cli(['check'], d);
+  const busy = cli(['check', '--details'], d);
   assert.match(busy.out, /^Reach\s+\d+ programs start under your account through your agents and editors; \d+ can change/m);
   assert.match(busy.out, /None of the \d+ usual places holds a credential that could be used as it is\./);
 });
@@ -237,7 +264,7 @@ test('programs that start under your account are counted the same way everywhere
 
   const scanText = cli(['scan'], d).out;
   assert.ok(scanText.includes(`${r.total} programs started on this machine under your account`), 'the inventory shows the same number');
-  const reachText = cli(['reach'], d).out;
+  const reachText = cli(['reach', '--details'], d).out;
   assert.ok(reachText.includes(`${r.total} programs start on this machine under your account`), 'and so does the reach list');
 });
 
@@ -298,7 +325,7 @@ test('an empty home folder has nothing to take, and says so', () => {
   assert.deepEqual(reach.stores, []);
   assert.equal(reach.open + reach.guarded, 0);
   assert.deepEqual(reachSummary(reach), { programs: 0, canChange: 0, usableAsIs: [], protected: [], placesExamined: reach.places });
-  const r = cli(['reach'], { home, project });
+  const r = cli(['reach', '--details'], { home, project });
   assert.equal(r.code, 0);
   assert.match(r.out, /Nothing found in the \d+ places where developer tools usually keep credentials\./);
   assert.match(r.out, /Nothing to take in the usual places\./);

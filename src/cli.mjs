@@ -8,7 +8,7 @@ import { buildInventory, publicItem } from './inventory/index.mjs';
 import { exitCodeFor, listChecks, runChecks } from './checks/index.mjs';
 import { publicReach, reachSummary, scanReach } from './reach/index.mjs';
 import { buildRecovery, publicRecovery } from './recover/index.mjs';
-import { renderCampaigns, renderChecks, renderInventory, renderReach, renderRecover } from './report/text.mjs';
+import { renderBrief, renderCampaigns, renderChecks, renderInventory, renderReach, renderReachBrief, renderRecover, renderRecoverBrief } from './report/text.mjs';
 import { LANGUAGES, renderHtml } from './report/html.mjs';
 import { writeReport } from './util/write.mjs';
 import { jsonText, makeStyle, printable } from './util/format.mjs';
@@ -30,7 +30,8 @@ Read-only and offline: it reads files, compares, and prints. It writes a file on
 you ask for one with --report.
 
 Usage
-  wasihit [check] [id…]     Check for known incidents and risky setup (default). Name ids to run only those.
+  wasihit [check] [id…]     Check for known incidents and risky setup (default). Prints the short
+                            answer and what to do next. Name ids to run only those, in full.
   wasihit reach             List the keys and logins a program started by your agents could read.
   wasihit recover           After a hit: which keys to change first, and how to remove what was
                             found on this machine. Prints only: wasihit deletes nothing.
@@ -44,6 +45,8 @@ Options
   --current-only      Only this machine's own config and the one project folder (default for scan)
   --skip <id>         Leave a check out (repeat the option, or separate ids with commas)
   --no-reach          With check: do not look at the places where credentials are kept
+  --details           With check, reach and recover: the full answer, with what was examined and
+                      what could not be seen (the default is the short answer and what to do next)
   --all               Do not shorten long lists
   --verbose           Also list what was examined and what could not be read
   --json              Machine-readable output
@@ -69,6 +72,7 @@ const OPTIONS = {
   'current-only': { type: 'boolean' },
   skip: { type: 'string', multiple: true },
   'no-reach': { type: 'boolean' },
+  details: { type: 'boolean' },
   all: { type: 'boolean' },
   verbose: { type: 'boolean' },
   json: { type: 'boolean' },
@@ -205,6 +209,8 @@ export function main(argv, io = {}) {
   const { inventory, state } = buildInventory(env, { project: values.project ? path.resolve(values.project) : undefined, allProjects });
   const ctx = { env, inventory, state, version: VERSION };
   const opts = { all: Boolean(values.all), verbose: Boolean(values.verbose) };
+  // The short answer is the default. The whole of it comes by asking for it, or for longer lists.
+  const full = Boolean(values.details) || opts.all || opts.verbose;
   const stamp = { tool: 'wasihit', version: VERSION, generatedAt: new Date().toISOString(), platform: env.platform };
 
   if (command === 'scan') {
@@ -232,7 +238,7 @@ export function main(argv, io = {}) {
   if (command === 'reach') {
     const reach = scanReach(ctx);
     if (values.json) sayJson({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, reach: publicReach(reach, env), unreadable: inventory.issues });
-    else say(renderReach(ctx, reach, style, opts));
+    else say(full ? renderReach(ctx, reach, style, opts) : renderReachBrief(ctx, reach, style));
     return 0;
   }
 
@@ -250,12 +256,14 @@ export function main(argv, io = {}) {
   const plan = command === 'recover' || values.report !== undefined ? buildRecovery(ctx, results, reach) : null;
   if (command === 'recover') {
     if (values.json) sayJson({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, recover: publicRecovery(plan, env), unreadable: inventory.issues });
-    else say(renderRecover(ctx, results, plan, style, opts));
+    else say(full ? renderRecover(ctx, results, plan, style, opts) : renderRecoverBrief(ctx, results, plan, style));
     return exitCodeFor(results);
   }
 
   if (values.json) sayJson({ ...stamp, agents: inventory.agents, editors: inventory.editors, projects: inventory.projects, results, ...(reach ? { reach: reachSummary(reach) } : {}), unreadable: inventory.issues });
-  else say(renderChecks(ctx, results, style, { ...opts, reach }));
+  // The short answer, unless the whole of it was asked for: by name, or by asking for particular checks or for longer lists.
+  else if (full || rest.length) say(renderChecks(ctx, results, style, { ...opts, reach }));
+  else say(renderBrief(ctx, results, style, { reach }));
 
   if (values.report !== undefined) {
     const lang = values.lang ?? (/^es\b/i.test(io.locale ?? Intl.DateTimeFormat().resolvedOptions().locale) ? 'es' : 'en');

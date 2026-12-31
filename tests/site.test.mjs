@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BLOCK_END, BLOCK_START, CHECK_ICONS, GENERATED_DIRS, HERO_END, HERO_INCIDENTS, HERO_START, ICONS_END, ICONS_START, SHARE_IMAGE, SHARE_TAGS, buildSite, cameThrough, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
+import { BLOCK_END, BLOCK_START, CHECK_ICONS, GENERATED_DIRS, HERO_END, HERO_START, ICONS_END, ICONS_START, SHARE_IMAGE, SHARE_TAGS, buildSite, cameThrough, describeIndicator, staleFiles } from '../scripts/build-site.mjs';
 import { ICONS } from '../scripts/site-icons.mjs';
 import { loadFeed } from '../src/feed.mjs';
 import { BUILT_IN, STATUS_ORDER } from '../src/checks/index.mjs';
@@ -80,11 +80,11 @@ test('the home page states the current version, the real number of incidents and
   assert.equal((cards.match(/class="card"/g) ?? []).length, campaigns.length + BUILT_IN.length);
   const words = text(home);
   assert.ok(words.includes(`wasihit ${pkg.version} `), 'the sample shows the version being released');
-  assert.ok(words.includes(`No sign of the ${campaigns.length} known incidents, and nothing at risk in the ${BUILT_IN.length} checks of your own setup.`), 'the sample counts what the tool counts');
-  // The sample names three incidents and folds the rest into one line.
-  const folded = /… (\w+) more incidents, and a check for saved credentials …/.exec(words);
-  assert.ok(folded, 'the folded line');
-  assert.equal(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'].indexOf(folded[1]), campaigns.length - 3);
+  // The sample is the short answer, and counts what the tool counts.
+  const sample = text(/<pre class="term">([\s\S]*?)<\/pre>/.exec(section('run'))[1]);
+  assert.ok(sample.includes(`No sign of the ${campaigns.length} known incidents.`), 'the incidents');
+  assert.ok(sample.includes(`Nothing at risk in the ${BUILT_IN.length} checks of your own setup.`), 'the checks of the setup');
+  assert.ok(sample.includes('What to do next') && sample.includes('Run "wasihit --details" for every check'), 'what to do, and where the rest is');
   for (const c of [...campaigns].sort((a, b) => (a.disclosed < b.disclosed ? 1 : -1)).slice(0, 1)) assert.ok(words.includes(c.title), 'the newest incident is in the sample');
   // "about 10,000 lines you can read": count them.
   let lines = 0;
@@ -120,34 +120,19 @@ test('the terminal pictured at the top of the home page shows lines the program 
   assert.equal(main(['--home', empty, '--project', project], { stdout: io.stdout, stderr: io.stderr, env: {}, cwd: project }), 0);
   const printed = io.out.split('\n').map((l) => l.trim());
 
-  // Every line between the two prompts is a line the program printed, in the same order. The
-  // one that begins with "…" says what the picture leaves out.
+  // Every line between the two prompts is a line the program printed, in the same order.
   const body = shown.slice(1, -1);
   let at = -1;
   for (const line of body) {
-    if (line.startsWith('…')) continue;
     const next = printed.indexOf(line, at + 1);
     assert.ok(next > at, `the picture shows a line that the program does not print there: ${line}`);
     at = next;
   }
   assert.equal(body[0], printed[0], 'the first line the program prints');
   assert.ok(body[0].startsWith(`wasihit ${pkg.version} `), 'the version being released');
-
-  // The incidents it names are the newest ones, as the program orders them, and the folded
-  // line counts the rest.
-  const titles = new Set(campaigns.map((c) => c.title));
-  const incidentLines = printed.filter((l) => l.startsWith('[CLEAR]') && titles.has(l.replace(/^\[CLEAR\]\s+/, '').replace(/\s{2}reported .*$/, '')));
-  assert.equal(incidentLines.length, campaigns.length, 'on an empty machine every incident is clear');
-  const named = body.filter((l) => l.startsWith('[CLEAR]'));
-  assert.equal(named.length, Math.min(HERO_INCIDENTS, campaigns.length));
-  assert.deepEqual(named, incidentLines.slice(0, named.length), 'the newest incidents, in the order the program prints them');
-  const folded = body.filter((l) => l.startsWith('…'));
-  assert.equal(folded.length, 1, 'one line says what is left out');
-  const counted = /^… (?:(\d+) more incidents? and )?(\d+) checks? of your own setup …$/.exec(folded[0]);
-  assert.ok(counted, folded[0]);
-  assert.equal(Number(counted[1] ?? 0), campaigns.length - named.length, 'the incidents it does not name');
-  assert.equal(Number(counted[2]), BUILT_IN.length, 'the checks of the reader\'s own setup');
-  assert.equal(body.at(-1), `No sign of the ${campaigns.length} known incidents, and nothing at risk in the ${BUILT_IN.length} checks of your own setup.`);
+  assert.ok(body.includes(`[CLEAR]    No sign of the ${campaigns.length} known incidents.`), 'it counts the incidents the tool knows');
+  assert.ok(body.includes(`[CLEAR]    Nothing at risk in the ${BUILT_IN.length} checks of your own setup.`), 'and the checks of the setup');
+  assert.ok(body.includes('What to do next'), 'and says what to do');
 
   // The page shows the lines one after another, once, and at once to a reader who asked for less motion.
   assert.match(home, /@media \(prefers-reduced-motion:reduce\)\{[^\n]*\.shot \.ln,\.shot \.typed,\.shot \.cur\{animation:none\}/);
@@ -191,7 +176,7 @@ test('the recovery section shows what "wasihit recover" really prints', () => {
   const d = makeHitHome();
   clearGitCaches();
   const io = capture();
-  assert.equal(main(['recover', '--home', d.home, '--project', d.project], { stdout: io.stdout, stderr: io.stderr, env: {}, cwd: d.project }), 1);
+  assert.equal(main(['recover', '--details', '--home', d.home, '--project', d.project], { stdout: io.stdout, stderr: io.stderr, env: {}, cwd: d.project }), 1);
   const lines = io.out.split('\n').map((l) => l.trim());
   // The page writes paths the way Linux and macOS do.
   const printed = lines.map((l) => l.replaceAll('\\', '/'));
@@ -209,7 +194,7 @@ test('the recovery section shows what "wasihit recover" really prints', () => {
   const shown = [];
   let at = -1;
   for (const line of sample) {
-    if (line.startsWith('…')) continue;
+    if (line.startsWith('…') || line.startsWith('$ wasihit ')) continue;
     if (line.startsWith('rm -rf ') || line.includes(' --uninstall-extension ')) {
       shown.push(line);
       continue;

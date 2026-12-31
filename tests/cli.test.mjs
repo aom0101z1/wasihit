@@ -122,7 +122,7 @@ test('scan lists places it looked, with --verbose', () => {
 
 test('check: nothing found means exit code 0 and a plain statement of what that means', () => {
   const d = makeHome({ 'work/app/.claude/settings.json': { permissions: { allow: ['Bash(npm run build)'] } } });
-  const r = run(['--home', d.home, '--project', d.project]);
+  const r = run(['--details', '--home', d.home, '--project', d.project]);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /\[CLEAR\]\s+Credentials saved in agent configuration files/);
   assert.match(r.out, /No sign of the \d+ known incidents?, and nothing at risk in the \d+ checks? of your own setup\./);
@@ -134,11 +134,42 @@ test('check: nothing found means exit code 0 and a plain statement of what that 
   assert.match(own.out, /Nothing at risk in the 1 check of your own setup\./);
 });
 
+test('check: by default the answer is short: what was found, what to do next, and how to see the rest', needsGit, () => {
+  // Nothing wrong: one line for the incidents, one for the setup, nothing to do.
+  const d = makeHome({ 'work/app/.claude/settings.json': { permissions: { allow: ['Bash(npm run build)'] } } });
+  const clear = run(['--no-reach', '--home', d.home, '--project', d.project]);
+  assert.equal(clear.code, 0, clear.out);
+  assert.match(clear.out, /^\[CLEAR\]\s+No sign of the \d+ known incidents\.$/m);
+  assert.match(clear.out, /^\[CLEAR\]\s+Nothing at risk in the \d+ checks of your own setup\.$/m);
+  assert.match(clear.out, /^What to do next\n {2}Nothing\./m);
+  assert.match(clear.out, /It is not proof that a machine is clean\./);
+  assert.match(clear.out, /Run "wasihit --details" for every check/);
+  assert.ok(clear.out.split('\n').length <= 12, 'a clear answer fits on a small screen');
+  assert.doesNotMatch(clear.out, /Not covered:|Checked:/, 'what was examined is left to --details');
+
+  // Something found: it is named, its steps are numbered, and the exit code is that of the full check.
+  const l = makeHome(leaky());
+  git(l.project, 'init', '-q');
+  git(l.project, 'add', '-f', '.claude/settings.local.json');
+  const base = ['--no-reach', '--home', l.home, '--project', l.project];
+  const hit = run(base);
+  assert.equal(hit.code, 1);
+  assert.match(hit.out, /^\[HIT\]\s+Credentials saved in agent configuration files$/m);
+  assert.match(hit.out, /^What to do next\n {2}1\. Change \(rotate\)/m);
+  const full = run(['--details', ...base]);
+  assert.equal(full.code, hit.code);
+  assert.match(full.out, /Not covered:/);
+  assert.ok(hit.out.length < full.out.length / 3, 'the short answer is much shorter than the full one');
+  // Asking for particular checks, or for longer lists, is asking for the full answer.
+  assert.match(run(['check', 'agent-config-secrets', ...base]).out, /Checked:/);
+  assert.match(run(['--all', ...base]).out, /Checked:/);
+});
+
 test('check: a committed credential means exit code 1, a HIT, and steps to take', needsGit, () => {
   const d = makeHome(leaky());
   git(d.project, 'init', '-q');
   git(d.project, 'add', '-f', '.claude/settings.local.json');
-  const r = run(['check', '--home', d.home, '--project', d.project]);
+  const r = run(['check', '--details', '--home', d.home, '--project', d.project]);
   assert.equal(r.code, 1);
   assert.match(r.out, /\[HIT\]\s+Credentials saved in agent configuration files/);
   assert.match(r.out, /!! 2 credentials in ~[\\/]work[\\/]app[\\/]\.claude[\\/]settings\.local\.json/);
@@ -161,6 +192,7 @@ test('no output of any command ever contains a credential', needsGit, () => {
   git(d.project, 'add', '-f', '.');
   const base = ['--home', d.home, '--project', d.project];
   const outputs = [
+    run(['check', '--details', ...base]),
     run(['check', ...base]),
     run(['check', '--all', '--verbose', ...base]),
     run(['check', '--json', ...base]),
@@ -312,14 +344,14 @@ test('a name read from a file cannot act on the terminal, pass for a line of the
     assert.equal(lines.some((l) => l.startsWith('[CLEAR] nothing here') || l.startsWith('No sign of anything')), false, `${args.join(' ')}: the name does not start a line of its own`);
   }
   // The finding is still there, with the name on one line and a mark where something could not be shown.
-  const check = run(['check', ...base]);
+  const check = run(['check', '--details', ...base]);
   assert.equal(check.code, 1);
   const finding = check.out.split('\n').find((l) => l.includes('starts zotero-mcp-server 0.18.1'));
   assert.ok(finding, check.out);
   assert.ok(finding.includes('evil\uFFFD[2J\uFFFD[1A [CLEAR] nothing here No sign of anything\uFFFDtxt.exe\uFFFD31m\uFFFD'), finding);
 
   // With colours on, the only escape sequences are the tool's own colours.
-  const coloured = run(['check', '--color', ...base]).out;
+  const coloured = run(['check', '--details', '--color', ...base]).out;
   // eslint-disable-next-line no-control-regex
   const codes = coloured.match(/\u001b\[[0-9;]*m/g) ?? [];
   assert.ok(codes.length > 10, 'the tool still colours its output');

@@ -109,6 +109,61 @@ export function renderChecks(ctx, results, style, opts = {}) {
   return out.join('\n');
 }
 
+/**
+ * The short answer, which is what "wasihit" prints unless details are asked for: one line
+ * for the known incidents, one for each thing found in the machine's own setup, one for the
+ * keys within reach, and then what to do, as numbered steps. Everything renderChecks() says
+ * about what was examined and what could not be is left to "wasihit --details".
+ */
+export function renderBrief(ctx, results, style, opts = {}) {
+  const { env, inventory: inv } = ctx;
+  const out = [header(ctx, style, 'exposure check'), ''];
+  const pad = '           ';
+  const row = (status, text, more) => {
+    out.push(`${badge(style, status)}${' '.repeat(Math.max(1, 11 - (status.length + 2)))}${style.bold(env.displayText(text))}`);
+    if (more) out.push(wrap(env.displayText(more), WIDTH, pad));
+  };
+  const bad = (r) => r.status === 'hit' || r.status === 'exposed';
+  const byStatus = (a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || newestFirst(a, b);
+  const incidents = results.filter((r) => r.kind === 'campaign');
+  const setup = results.filter((r) => r.kind !== 'campaign');
+  const unknown = results.filter((r) => r.status === 'unknown');
+
+  const found = incidents.filter(bad).sort(byStatus);
+  for (const r of found) row(r.status, r.title, r.headline);
+  const quiet = incidents.length - found.length - incidents.filter((r) => r.status === 'unknown').length;
+  if (quiet && !found.length) row('clear', `No sign of the ${plural(quiet, 'known incident')}.`);
+  else if (quiet) row('clear', `No sign of the other ${plural(quiet, 'known incident')}.`);
+
+  const raised = setup.filter((r) => r.status !== 'clear' && r.status !== 'unknown').sort(byStatus);
+  for (const r of raised) row(r.status, r.title, r.headline);
+  const fine = setup.filter((r) => r.status === 'clear').length;
+  if (fine && !raised.length) row('clear', `Nothing at risk in the ${plural(fine, 'check')} of your own setup.`);
+
+  if (unknown.length) row('unknown', `${plural(unknown.length, 'check')} could not finish.`);
+
+  const usable = opts.reach ? opts.reach.stores.filter((s) => s.level === 'open') : [];
+  if (usable.length) {
+    row('note', `${plural(usable.length, 'key or login', 'keys and logins')} could be used as ${usable.length === 1 ? 'it is' : 'they are'} by a program your agents start.`, `${someNames(usable)}. Nothing says one was taken: this is what there would be to lose.`);
+  }
+
+  // What to do, in the order to do it.
+  const steps = [];
+  if (found.length) steps.push('Run "wasihit recover". It gives the order to work in: which keys to change first, and how to remove what was found.');
+  for (const r of raised) for (const step of r.remediation) steps.push(step);
+  if (usable.length) steps.push('Run "wasihit reach". It lists each key and how to protect it.');
+  if (unknown.length) steps.push('Run "wasihit --details" to see which check could not finish, and why.');
+  out.push('', style.bold('What to do next'));
+  if (steps.length) steps.forEach((step, i) => out.push(wrap(`${i + 1}. ${env.displayText(step)}`, WIDTH, '  ', '     ')));
+  else out.push('  Nothing. Run "wasihit" again when a new attack is reported.');
+
+  out.push('');
+  out.push(style.dim('A clear result means none of the known indicators were found. It is not proof that a machine is clean.'));
+  if (inv.issues.length) out.push(style.dim(`${plural(inv.issues.length, 'file')} could not be read (run with --verbose to list them).`));
+  out.push(`${style.bold('Details')}    Run "wasihit --details" for every check: what was found, what was examined, and what could not be seen.`);
+  return out.join('\n');
+}
+
 /** "reported 2026-12-21" for a check that follows from published research, else what kind of check it is. */
 function dated(c) {
   return c.disclosed ? `reported ${c.disclosed}` : 'standing check';
@@ -218,6 +273,38 @@ export function renderReach(ctx, reach, style, opts = {}) {
   if (inv.issues.length) out.push(style.dim(`  ${plural(inv.issues.length, 'file')} could not be read${opts.verbose ? ':' : ' (run with --verbose to list them).'}`));
   if (opts.verbose) for (const i of inv.issues) out.push(style.dim(`    ${env.display(i.path)}: ${i.problem}`));
   out.push('', style.dim('Run "wasihit" to check this machine against known incidents.'));
+  return out.join('\n');
+}
+
+/**
+ * The short list, which is what "wasihit reach" prints unless details are asked for: how many
+ * programs could take something, and for each key usable as it is, the one thing to do.
+ */
+export function renderReachBrief(ctx, reach, style) {
+  const { env } = ctx;
+  const out = [header(ctx, style, 'reach'), ''];
+  const r = reach.runners;
+  out.push(
+    wrap(
+      r.total
+        ? `${plural(r.total, 'program')} ${r.total === 1 ? 'starts' : 'start'} under your account through your agents and editors${r.floating ? `; ${r.floating} can change without you choosing it` : ''}. If one were malicious, this is what it could use.`
+        : 'Your agents and editors start no program of their own here. This is what one installed later could use.',
+      WIDTH,
+    ),
+    '',
+  );
+  const open = reach.stores.filter((x) => x.level === 'open');
+  const pad = '           ';
+  if (open.length) out.push(`${badge(style, 'note')}     ${style.bold(`${plural(open.length, 'key or login', 'keys and logins')} can be used as ${open.length === 1 ? 'it is' : 'they are'}.`)}`);
+  else out.push(`${badge(style, 'clear')}    ${style.bold(reach.stores.length ? 'None of your keys can be used as it is.' : 'Nothing to take in the usual places.')}`);
+  if (reach.guarded) out.push(style.dim(wrap(`${reach.guarded} more ${reach.guarded === 1 ? 'is' : 'are'} protected by a passphrase, a password or the system.`, WIDTH, pad)));
+  if (open.length) out.push(style.dim(wrap('Nothing says one was taken: this is what there would be to lose. No key or password is shown.', WIDTH, pad)));
+
+  out.push('', style.bold('What to do next'));
+  if (open.length) open.forEach((x, i) => out.push(wrap(`${i + 1}. ${x.name}: ${env.displayText(x.fix)}`, WIDTH, '  ', '     ')));
+  else out.push('  Nothing.');
+  out.push('');
+  out.push(`${style.bold('Details')}    Run "wasihit reach --details" for where each key is, what it opens, and what stands in the way.`);
   return out.join('\n');
 }
 
@@ -340,6 +427,74 @@ export function renderRecover(ctx, results, plan, style, opts = {}) {
     if (opts.verbose) for (const i of inv.issues) out.push(style.dim(`  ${env.display(i.path)}: ${i.problem}`));
   }
   out.push(style.dim('Run "wasihit" for the check itself, and "wasihit reach" for the keys with what protects each.'));
+  return out.join('\n');
+}
+
+/**
+ * The short plan, which is what "wasihit recover" prints unless details are asked for: what
+ * was found, and the numbered order to work in, with every step and every command. What each
+ * key opens, why the order is what it is and what the plan cannot see are left to --details.
+ */
+export function renderRecoverBrief(ctx, results, plan, style) {
+  const { env } = ctx;
+  const t = PLAN.en;
+  const out = [header(ctx, style, 'recovery plan'), ''];
+  const pad = '           ';
+  const line = (status, title, headline) => {
+    out.push(`${badge(style, status)}${' '.repeat(Math.max(1, 11 - (status.length + 2)))}${style.bold(title)}`);
+    if (headline) out.push(wrap(env.displayText(headline), WIDTH, pad));
+  };
+  const shown = [...plan.incidents, ...plan.setup];
+  for (const r of shown) line(r.status, r.title, r.headline);
+  if (shown.length === 0) {
+    if (plan.unknown) line('unknown', `${plural(plan.unknown, 'check')} could not finish.`);
+    else line('clear', clearLine(results));
+  }
+  out.push('');
+  const details = `${style.bold('Details')}    Run "wasihit recover --details" for what each key opens, why this order, and what the plan cannot see.`;
+  const steps = (list) => {
+    for (const r of list) {
+      out.push(`   ${style.bold(r.title)}`);
+      r.steps.forEach((step, i) => out.push(wrap(`${i + 1}. ${step}`, WIDTH, '     ', '        ')));
+    }
+    out.push('');
+  };
+
+  if (plan.state === 'none') {
+    out.push(style.bold('What to do next'));
+    if (plan.setup.length) steps(plan.setup);
+    else out.push('  Nothing: there is nothing to recover from.', '');
+    out.push(details);
+    return out.join('\n');
+  }
+
+  out.push(style.bold('What to do, in this order'), style.dim(wrap('wasihit has changed nothing on this machine. It prints; you decide.', WIDTH)), '');
+  let n = 0;
+  const title = (text, extra) => out.push(`${style.bold(`${++n}  ${text}`)}${extra ? style.dim(`  ${extra}`) : ''}`);
+  if (plan.incidents.length) {
+    title(t.stepsTitle(plan.incidents.length));
+    steps(plan.incidents);
+  }
+  if (plan.setup.length) {
+    title(t.setupTitle);
+    steps(plan.setup);
+  }
+  const k = plan.keys;
+  title(t.keysTitle, k && k.found ? t.keysCount(k) : '');
+  if (!k) out.push(wrap(t.keysSkipped, WIDTH, '   '));
+  else if (k.found === 0) out.push(wrap(t.keysNone(k.placesExamined), WIDTH, '   '));
+  else {
+    for (const tier of k.tiers) {
+      out.push(`   ${style.bold(TIERS.find((x) => x.id === tier.id).title)}`);
+      for (const s of tier.stores) out.push(wrap(`${s.level === 'open' ? '!' : '-'} ${s.name}: ${s.how}`, WIDTH, '     ', '       '));
+    }
+  }
+  out.push('');
+  title(t.removeTitle);
+  out.push(...removeLines(plan, env, style, t), '');
+  title(t.againTitle);
+  out.push(wrap(t.again, WIDTH, '   '), '');
+  out.push(details);
   return out.join('\n');
 }
 
