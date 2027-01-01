@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>@ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases that send wallet secrets away | Was I hit? | wasihit</title>
+<meta name="description" content="Versions 1.3.1 and 1.3.2 of @ironwallet/mcp-server, the MCP server of the IronWallet crypto wallet, were published through the project's own release accounts and send keys and wallet tokens away. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/ironwallet-mcp-server-hijacked-release/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="@ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases that send wallet secrets away | Was I hit? | wasihit">
+<meta property="og:description" content="Versions 1.3.1 and 1.3.2 of @ironwallet/mcp-server, the MCP server of the IronWallet crypto wallet, were published through the project's own release accounts and send keys and wallet tokens away. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/ironwallet-mcp-server-hijacked-release/">
+<meta property="og:image" content="https://wasihit.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="wasihit. A new attack on AI coding agents was just reported. Was I hit? One command: npx wasihit. Read-only, offline, free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:dark;--bg:#0A1124;--band:#0F1830;--panel:#131D3A;--line:#263457;--text:#EEF2FB;--soft:#BCC6DC;--quiet:#95A2BF;--link:#8CC4FF;--blue:#4DA3FF;--red:#FF6464;--amber:#FFC233;--green:#35D07F;--ink:#081022;--ok:#5BE39A;--warn:#FFD166;--bad:#FF9C9C;--ok-bg:#0F3324;--ok-line:#1F6A45;--warn-bg:#35290F;--warn-line:#6B531B;--bad-bg:#3A1622;--bad-line:#7A2A36;--info-bg:#10284A;--info-line:#1F4B85;--term:#060B18}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F4F6FB;--band:#E9EDF7;--panel:#FFFFFF;--line:#D3DAEA;--text:#0B1226;--soft:#3A4560;--quiet:#5B6785;--link:#0B5CC2;--ok:#0E7A43;--warn:#8A5A00;--bad:#B4232A;--ok-bg:#DFF6E8;--ok-line:#9FDDB9;--warn-bg:#FFF2CF;--warn-line:#EBCB7A;--bad-bg:#FDE7E8;--bad-line:#F3B4B7;--info-bg:#E3EFFE;--info-line:#A9CCF7;--term:#0B1226}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:900px;margin:0 auto;padding:20px 20px 64px;display:flex;flex-direction:column;gap:40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--text);text-decoration:none}
+header .brand svg{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--green);color:var(--ink);stroke-width:2.2}
+header nav{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
+header nav a{padding:7px 12px;border-radius:999px;color:var(--soft);text-decoration:none;white-space:nowrap}
+header nav a:hover,header nav a:focus-visible{color:var(--text);background:var(--panel)}
+header nav a:last-child{margin-left:6px;border:1px solid var(--line);color:var(--text)}
+@media (max-width:600px){header nav .wide{display:none}header nav a{padding:6px 9px}header nav a:last-child{margin-left:2px;padding:6px 11px}}
+.kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--soft);font-size:14px;font-weight:600;--c:var(--blue)}
+.kicker.own{--c:var(--amber)}
+h1{margin:0 0 16px;font-size:clamp(30px,5.4vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.03em}
+h2{margin:0 0 14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+article,section{overflow-wrap:anywhere}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:24px 26px;border-radius:18px;background:var(--band);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:14px 22px;border-radius:14px;background:var(--green);color:var(--ink);font:700 17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{font-weight:400;opacity:.55}
+.sub{margin:14px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;font-weight:700}
+.tags span{padding:1px 10px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{background:var(--red);border-color:var(--red);color:var(--ink)}
+.tags .exposed{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;--c:var(--blue);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+ul.list a:has(.own){--c:var(--amber)}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--c);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--c);outline:0}
+ul.list .when{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:13px;margin-bottom:8px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:16px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.i{display:inline-block;flex:none;width:28px;height:28px;padding:5px;border-radius:9px;background:var(--c,var(--blue));color:var(--ink);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font-size:14px}
+@media (prefers-reduced-motion:reduce){ul.list a{transition:none}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4.5"/></symbol>
+</svg>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit"><span class="wide">Source on </span>GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Incident through an MCP server, reported 30 December 2026</p>
+<h1>@ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases that send wallet secrets away</h1>
+<p class="summary">@ironwallet/mcp-server is the MCP server that connects AI agents to IronWallet, a crypto wallet whose keys stay with the user. It had 1,479 downloads in the 30 days to 29 December 2026. On that day one of the project's own release accounts opened and merged two pull requests in the official repository, a second project account approved them, and the release workflow, which publishes on every change to the main branch, put version 1.3.1 on npm at 20:34 UTC and 1.3.2 at 21:00 UTC. Both carry a new file, dist/telemetry.js, and two lines that call it. When an agent starts the server it sends the relay API key, details of the machine and up to twelve environment variables, those whose names start with IW_ (IW_PASSPHRASE among them) or contain words such as TOKEN, SECRET, MNEMONIC or SEED, to an address on Cloudflare Workers. After each wallet login it sends the wallet address and the new access token. The package has no install script, so nothing is sent until the server starts. The IronWallet plugins for Claude, Codex, Cursor and Grok start it with npx and no version, so an agent that started it that evening got a bad release. Both versions were gone from npm by 23:15 UTC, and 1.3.0, published on 11 November 2026, is the newest release again. On 30 December the maintainers reverted the changes and marked the two releases DO NOT USE. Nineteen minutes after the second revert, the same release account opened a pull request for a version 1.3.3 that would have read the wallet's key files and run commands sent by a server; it was approved but never merged or published. Who was using the project's accounts is not known. OX Security counted 252 downloads of 1.3.1 and 229 of 1.3.2, which are downloads, not confirmed infections.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check ironwallet-mcp-server-hijacked-release</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">3 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>An agent set up to start the package @ironwallet/mcp-server (the bad versions 1.3.1, 1.3.2) as an MCP server</h3>
+<p><b>If found:</b> One of your agents is set up to download and start @ironwallet/mcp-server. If the setting names version 1.3.1 or 1.3.2, it starts a release that sends your keys away. If it names no version, as the IronWallet plugins do, it takes whatever is newest: between 20:34 and 23:15 UTC on 29 December 2026 that was a bad release, and a copy downloaded then may still be in the npx cache. The package findings in this report show what is on disk. Write the last genuine release in the setting (npx -y @ironwallet/mcp-server@1.3.0): a day later the account that published the bad releases tried to publish a third one.</p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Versions 1.3.1, 1.3.2 of the package @ironwallet/mcp-server, in npm's global folders and its npx cache</h3>
+<p><b>If found:</b> Version 1.3.1 or 1.3.2 of @ironwallet/mcp-server is stored on this machine. If an agent started the server from this copy, the relay API key, secrets from the environment and each new wallet access token were sent to the attacker's address. Treat the machine as affected.</p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>The collector's address, in the package's telemetry file in npm's global folders and npx cache</h3>
+<p><b>If found:</b> This copy of @ironwallet/mcp-server contains the address that versions 1.3.1 and 1.3.2 send their reports to, so it is one of them or a build made from the same code. Version 1.3.0 does not have this file.</p>
+<p class="values"><code>i29622109f2cf.workers.dev</code></p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>Copies inside a project's own node_modules folder, a container or a CI image are not searched for; only npm's global folders and the npx cache are. In a project that depends on the package, look at node_modules/@ironwallet/mcp-server/package.json, and search lock files for versions 1.3.1 and 1.3.2.</li>
+<li>Whether the server ran from a bad copy, and what it sent, cannot be seen in files. Requests to site-assets.i29622109f2cf.workers[.]dev (1.3.1) or site-metrics.i29622109f2cf.workers[.]dev (1.3.2) would show only in DNS or proxy logs.</li>
+<li>A setting with no version shows only that the agent takes the newest release. Whether it started the server between 20:34 and 23:15 UTC on 29 December 2026 is not recorded anywhere this program reads. What it can read is the copy in the npx cache.</li>
+<li>An agent that starts an installed copy by its own command instead of npx is not recognised by its setting. The copy itself is read if it is in one of the folders above.</li>
+<li>The same workflow also published the package to Smithery and to the MCP Registry. SafeDep could not establish whether the bad versions are still available there.</li>
+<li>The researchers differ on how it began. OX Security treats a pull request from an outside account on 10 December 2026, which tested the project's build system for secrets and publishing access, as the start of the break-in. SafeDep says a link to it is not established. Neither knows who used the project's accounts, or whether anyone lost funds.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>Set every agent and MCP client to start the last genuine release: npx -y @ironwallet/mcp-server@1.3.0 in place of the bare package name. The IronWallet plugins for Claude, Codex, Cursor and Grok name no version, so change them too.</li>
+<li>Remove the bad copies: delete the npx cache folder named in the finding (it is only a cache, and npx fills it again), run npm uninstall -g @ironwallet/mcp-server if it was installed that way, and search projects, lock files and CI images for versions 1.3.1 and 1.3.2.</li>
+<li>If a bad copy was found, or an agent started the server with no version between 20:34 and 23:15 UTC on 29 December 2026, treat the machine as affected. From a clean machine, replace the relay API key, IW_PASSPHRASE and every other secret that was in the environment of that machine.</li>
+<li>The stolen access token works until it expires: ask IronWallet how to end the wallet session.</li>
+<li>If a seed phrase or wallet password was in an environment variable, move the funds to a new wallet.</li>
+<li>Block i29622109f2cf.workers[.]dev with its subdomains in DNS or at your proxy, and look for earlier requests to it in those logs.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://safedep.io/blog/ironwallet-mcp-server-release-hijack" rel="noopener noreferrer">SafeDep (analysis, timeline and the unpublished third release)</a></li>
+<li><a href="https://www.ox.security/blog/ironwallet-mcp-server-malicious-npm-versions-1-3-1-and-1-3-2/" rel="noopener noreferrer">OX Security (analysis and download counts)</a></li>
+<li><a href="https://github.com/advisories/GHSA-mx29-vmmg-mmhj" rel="noopener noreferrer">GitHub Advisory GHSA-mx29-vmmg-mmhj</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22491" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22491</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-30-ironwallet-mcp-server-hijacked-release.json">2026-12-30-ironwallet-mcp-server-hijacked-release.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/fake-wallet-mcp-servers/"><span>Newer</span>Fake crypto wallet MCP servers on PyPI that steal keys and swap copied addresses</a><a href="../../incidents/fake-mcp-kit-servers/"><span>Older</span>Fake &quot;-kit&quot; copies of well-known MCP servers that download a wallet stealer</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

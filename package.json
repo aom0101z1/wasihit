@@ -1,7 +1,7 @@
 {
   "name": "wasihit",
-  "version": "0.5.1",
-  "listDate": "2026-12-31",
+  "version": "0.5.2",
+  "listDate": "2027-01-01",
   "description": "Was I hit? A read-only, offline check for known attacks on AI coding agents, plus an inventory of everything your agents load.",
   "homepage": "https://wasihit.com",
   "repository": {

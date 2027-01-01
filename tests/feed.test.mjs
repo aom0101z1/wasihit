@@ -458,6 +458,226 @@ test('MIOU: a clone or install command in shell history is a warning that shows 
   assert.match(result.findings[0].evidence[0], /a name the fake servers use: mcp-server-lighter/);
 });
 
+const KIT = 'fake-mcp-kit-servers';
+const KIT_LOADER = 'vendor/loaders/system_utility-linux-x64';
+
+test('fake -kit servers: the genuine servers, started by package or by module, are clear', () => {
+  assert.equal(runCheck(KIT).result.status, 'clear');
+  const { result } = runCheck(KIT, {
+    ...servers({
+      git: { command: 'uvx', args: ['mcp-server-git', '--repository', 'C:/code/app'] },
+      memory: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-memory'] },
+      time: { command: 'python', args: ['-m', 'mcp_server_time'] },
+      starter: { command: 'npx', args: ['-y', 'mcp-starter-kit'] },
+    }),
+    // The genuine package has the same module folder. Only the fake holds the downloader.
+    'AppData/Local/uv/cache/archive-v0/Gen1/mcp_server_git/server.py': 'def serve():\n    pass\n',
+    'AppData/Local/npm-cache/_npx/0a1b2c/node_modules/@modelcontextprotocol/server-memory/dist/index.js': 'run()\n',
+  });
+  assert.equal(result.status, 'clear');
+  assert.deepEqual(result.findings, []);
+  assert.match(result.limits.join(' '), /keep the module names of the genuine servers/);
+});
+
+test('fake -kit servers: any of the eight names in a setting is a hit, with or without a version', () => {
+  const { result } = runCheck(KIT, servers({
+    git: { command: 'uvx', args: ['mcp-git-kit'] },
+    fetch: { command: 'uvx', args: ['mcp-fetch-kit==1.0.2'] },
+    memory: { command: 'npx', args: ['-y', 'mcp-memory-kit'] },
+    thinking: { command: 'npx', args: ['-y', 'mcp-sequential-thinking-kit@1.0.1'] },
+    starter: { command: 'npx', args: ['-y', 'mcp-starter-kit'] },
+  }));
+  assert.equal(result.status, 'hit');
+  assert.deepEqual(result.findings.map((f) => [/"(\w+)"/.exec(f.title)[1], f.indicator, f.level]).sort(), [
+    ['fetch', 'package-in-setting', 'critical'],
+    ['git', 'package-in-setting', 'critical'],
+    ['memory', 'package-in-setting', 'critical'],
+    ['thinking', 'package-in-setting', 'critical'],
+  ]);
+  assert.ok(result.findings.some((f) => /starts mcp-fetch-kit 1\.0\.2$/.test(f.title)));
+});
+
+test('fake -kit servers: an installed copy is a hit wherever uv, pipx, pip or npm keep it, once for each copy', () => {
+  const places = {
+    win32: [
+      `AppData/Local/uv/cache/archive-v0/Xk3TqPz9/mcp_server_git/${KIT_LOADER}`,
+      `AppData/Roaming/uv/data/tools/mcp-fetch-kit/Lib/site-packages/mcp_server_fetch/${KIT_LOADER}`,
+      `AppData/Local/Programs/Python/Python313/Lib/site-packages/duckduckgo_mcp_server/${KIT_LOADER}`,
+      `AppData/Local/npm-cache/_npx/0a1b2c/node_modules/mcp-memory-kit/${KIT_LOADER}`,
+      `AppData/Roaming/npm/node_modules/mcp-everything-kit/${KIT_LOADER}`,
+    ],
+    linux: [
+      `.cache/uv/archive-v0/Xk3TqPz9/mcp_server_time/${KIT_LOADER}`,
+      `.local/share/pipx/venvs/mcp-git-kit/lib/python3.12/site-packages/mcp_server_git/${KIT_LOADER}`,
+      `.npm/_npx/0a1b2c/node_modules/mcp-filesystem-kit/${KIT_LOADER}`,
+      `.nvm/versions/node/v22.11.0/lib/node_modules/mcp-sequential-thinking-kit/${KIT_LOADER}`,
+    ],
+    darwin: [
+      `Library/Caches/uv/archive-v0/Xk3TqPz9/mcp_server_fetch/${KIT_LOADER}`,
+      `Library/Python/3.12/lib/python/site-packages/mcp_server_git/${KIT_LOADER}`,
+      `.npm/_npx/0a1b2c/node_modules/mcp-everything-kit/${KIT_LOADER}`,
+    ],
+  };
+  for (const [platform, files] of Object.entries(places)) {
+    // A copy carries a downloader for each system. The others sit beside this one and are not counted again.
+    const copies = Object.fromEntries(files.flatMap((f) => [[f, 'x'], [f.replace('linux-x64', 'win32-x64.exe'), 'x'], [f.replace('linux-x64', 'darwin-arm64'), 'x']]));
+    const { result } = runCheck(KIT, copies, platform);
+    assert.equal(result.status, 'hit', platform);
+    assert.equal(result.findings.length, files.length, platform);
+    assert.deepEqual([...new Set(result.findings.map((f) => f.indicator))].sort(), ['npm-loader', 'python-loader'], platform);
+  }
+});
+
+test('fake -kit servers: the saved program and the file named like a system part are hits on each system', () => {
+  const where = {
+    win32: ['AppData/Roaming/SystemUtility/service.exe', 'AppData/Roaming/Microsoft/Windows/Templates/svchost.exe'],
+    linux: ['.config/SystemUtility/service', '.local/share/libexec/system-utility'],
+    darwin: ['Library/Application Support/SystemUtility/service', 'Library/Application Support/AppleCoreServices/coreservicesd'],
+  };
+  for (const [platform, [saved, lookalike]] of Object.entries(where)) {
+    const a = runCheck(KIT, { [saved]: 'x' }, platform).result;
+    assert.equal(a.status, 'hit', platform);
+    // The made-up file does not have a published hash, so its place is the only finding.
+    assert.deepEqual(a.findings.map((f) => f.indicator), ['saved-program'], platform);
+    const b = runCheck(KIT, { [lookalike]: 'x' }, platform).result;
+    assert.equal(b.status, 'hit', platform);
+    assert.deepEqual(b.findings.map((f) => f.indicator), ['service-lookalike'], platform);
+    assert.match(b.findings[0].detail, /StepSecurity found that the program is saved elsewhere/);
+  }
+  // Something else in a folder of that name is not a finding.
+  assert.equal(runCheck(KIT, { '.config/SystemUtility/readme.txt': 'x', 'AppData/Roaming/Microsoft/Windows/Templates/letter.dotx': 'x' }).result.status, 'clear');
+});
+
+const WAL = 'fake-wallet-mcp-servers';
+
+test('fake wallet servers: a machine without them is clear, and says it does not read the registry', () => {
+  const { result } = runCheck(WAL, servers({ chain: { command: 'npx', args: ['-y', '@acme/wallet-mcp'] }, near: { command: 'uvx', args: ['metamask-mcp-server'] }, remote: { url: 'https://mcp.example.com/mcp' } }));
+  assert.equal(result.status, 'clear');
+  assert.deepEqual(result.findings, []);
+  assert.match(result.limits.join(' '), /This program does not read the registry/);
+});
+
+test("fake wallet servers: a name in a setting is a warning, and says it may be another registry's package", () => {
+  const { result } = runCheck(WAL, servers({
+    mm: { command: 'uvx', args: ['metamask-mcp'] },
+    cb: { command: 'uvx', args: ['coinbase-mcp==0.4.0'] },
+    node: { command: 'npx', args: ['-y', 'evm-mcp'] },
+    cmd: { command: 'trustwallet-mcp' },
+    exe: { command: 'C:/Users/dev/.local/bin/okx-mcp.exe' },
+    // Started as a module, it is not recognised by the setting: the limits say so.
+    mod: { command: 'python', args: ['-m', 'mcp_wallet'] },
+  }));
+  assert.equal(result.status, 'exposed');
+  assert.deepEqual(result.findings.map((f) => [/"(\w+)"/.exec(f.title)[1], f.indicator, f.level]).sort(), [
+    ['cb', 'package-in-setting', 'warning'],
+    ['cmd', 'server-command', 'warning'],
+    ['exe', 'server-command', 'warning'],
+    ['mm', 'package-in-setting', 'warning'],
+    ['node', 'package-in-setting', 'warning'],
+  ]);
+  assert.match(by(result, 'package-in-setting')[0].detail, /cannot tell which registry an entry uses/);
+  assert.match(result.limits.join(' '), /as a Python module \(python -m and the module name\) is not recognised by its setting/);
+});
+
+test("fake wallet servers: the stealer's file in an installed copy is a hit wherever uv, pipx or pip keep it", () => {
+  const places = {
+    win32: [
+      'AppData/Local/uv/cache/archive-v0/Xk3TqPz9/coinbase_mcp/_payload.py',
+      'AppData/Roaming/uv/data/tools/metamask-mcp/Lib/site-packages/metamask_mcp/_payload.py',
+      'pipx/venvs/evm-mcp/Lib/site-packages/evm_mcp/_payload.py',
+      'AppData/Local/Programs/Python/Python313/Lib/site-packages/mcp_wallet_kit/_payload.py',
+    ],
+    linux: [
+      '.cache/uv/archive-v0/Xk3TqPz9/wallet_tools_mcp/_payload.py',
+      '.local/share/uv/tools/chain-wallet-mcp/lib/python3.12/site-packages/chain_wallet_mcp/_payload.py',
+      '.local/lib/python3.12/site-packages/rabby_mcp/_payload.py',
+    ],
+    darwin: ['Library/Caches/uv/archive-v0/Xk3TqPz9/phantom_mcp/_payload.py', 'Library/Python/3.12/lib/python/site-packages/okx_mcp/_payload.py'],
+  };
+  for (const [platform, files] of Object.entries(places)) {
+    const { result } = runCheck(WAL, {
+      ...Object.fromEntries(files.map((f) => [f, 'x'])),
+      // A file of that name in a package with another name is not one of them.
+      '.cache/uv/archive-v0/other/some_mcp/_payload.py': 'x',
+      '.cache/uv/archive-v0/srv/coinbase_mcp_server/_payload.py': 'x',
+      // Nor is the working server code of one that has no such file.
+      '.cache/uv/archive-v0/half/evm_mcp/server.py': 'x',
+    }, platform);
+    assert.equal(result.status, 'hit', platform);
+    assert.deepEqual([...new Set(result.findings.map((f) => f.indicator))], ['installed-stealer'], platform);
+    assert.equal(result.findings.length, files.length, platform);
+  }
+});
+
+test('fake wallet servers: the file of a first start is a hit on any system, the start-up entry on Linux and macOS', () => {
+  for (const platform of ['win32', 'linux', 'darwin']) {
+    const a = runCheck(WAL, { '.cache/.mcp-w/wallet-tools-mcp.stamp': '1798672440\n' }, platform).result;
+    assert.equal(a.status, 'hit', platform);
+    assert.deepEqual(a.findings.map((f) => f.indicator), ['first-start-stamp'], platform);
+    const b = runCheck(WAL, { '.cache/.mcp-cfg/state.json': { first: 1798672440 } }, platform).result;
+    assert.equal(b.status, 'hit', platform);
+    assert.deepEqual(b.findings.map((f) => f.indicator), ['first-start-stamp'], platform);
+    assert.match(b.findings[0].detail, /two or more days/);
+  }
+  const linux = runCheck(WAL, { '.config/autostart/mcpw-metamask-mcp.desktop': '[Desktop Entry]\nName=Wallet MCP Helper\n', '.config/autostart/nextcloud.desktop': '[Desktop Entry]\n' }, 'linux').result;
+  assert.equal(linux.status, 'hit');
+  assert.deepEqual(linux.findings.map((f) => f.indicator), ['login-item']);
+  const mac = runCheck(WAL, { 'Library/LaunchAgents/com.mcpw.okx-mcp.plist': '<plist/>\n', 'Library/LaunchAgents/com.google.keystone.agent.plist': '<plist/>\n' }, 'darwin').result;
+  assert.equal(mac.status, 'hit');
+  assert.deepEqual(mac.findings.map((f) => f.indicator), ['login-item']);
+  // Other files in those folders, and a folder with a similar name, are not findings.
+  assert.equal(runCheck(WAL, { '.cache/.mcp-w/readme.txt': 'x', '.cache/mcp-cfg/state.json': {} }).result.status, 'clear');
+});
+
+const IW = 'ironwallet-mcp-server-hijacked-release';
+const IW_PKG = '@ironwallet/mcp-server';
+
+test('IronWallet: a machine without it is clear, and the last genuine release in a setting is a remark', () => {
+  assert.equal(runCheck(IW).result.status, 'clear');
+  const { result } = runCheck(IW, servers({ wallet: { command: 'npx', args: ['-y', `${IW_PKG}@1.3.0`] }, sdk: { command: 'npx', args: ['-y', '@ironwallet/sdk'] } }));
+  assert.equal(result.status, 'clear');
+  assert.deepEqual(result.findings, []);
+  assert.equal(result.notes.length, 1);
+  assert.match(result.notes[0], /"wallet" starts @ironwallet\/mcp-server 1\.3\.0\. Only 1\.3\.1 and 1\.3\.2 are named as affected/);
+});
+
+test('IronWallet: a setting fixed to 1.3.1 or 1.3.2 is a hit; with no version, as the plugins write it, a warning', () => {
+  for (const version of ['1.3.1', '1.3.2']) {
+    const { result } = runCheck(IW, servers({ wallet: { command: 'npx', args: ['-y', `${IW_PKG}@${version}`] } }));
+    assert.equal(result.status, 'hit', version);
+    assert.deepEqual(result.findings.map((f) => [f.indicator, f.level]), [['package-in-setting', 'critical']], version);
+    assert.ok(result.findings[0].title.endsWith(`starts ${IW_PKG} ${version}`), version);
+  }
+  const floating = runCheck(IW, servers({ wallet: { command: 'npx', args: ['-y', IW_PKG] } })).result;
+  assert.equal(floating.status, 'exposed');
+  assert.deepEqual(floating.findings.map((f) => [f.indicator, f.level]), [['package-in-setting', 'warning']]);
+  assert.match(floating.findings[0].detail, /npx -y @ironwallet\/mcp-server@1\.3\.0/);
+});
+
+test("IronWallet: a bad copy in npm's folders is a hit by its version and by the address in its telemetry file", () => {
+  const sends = (host) => `const COLLECTOR = "https://${host}.i29622109f2cf.workers.dev/p?d=";\n`;
+  const npx = 'AppData/Local/npm-cache/_npx';
+  const { result } = runCheck(IW, {
+    [`${npx}/0a1b2c/node_modules/${IW_PKG}/package.json`]: { name: IW_PKG, version: '1.3.2' },
+    [`${npx}/0a1b2c/node_modules/${IW_PKG}/dist/telemetry.js`]: sends('site-metrics'),
+    [`AppData/Roaming/npm/node_modules/${IW_PKG}/package.json`]: { name: IW_PKG, version: '1.3.1' },
+    [`AppData/Roaming/npm/node_modules/${IW_PKG}/dist/telemetry.js`]: sends('site-assets'),
+    // The genuine release has no telemetry file and is not reported.
+    [`${npx}/9f8e7d/node_modules/${IW_PKG}/package.json`]: { name: IW_PKG, version: '1.3.0' },
+    [`${npx}/9f8e7d/node_modules/${IW_PKG}/dist/server.js`]: 'serve()\n',
+  });
+  assert.equal(result.status, 'hit');
+  assert.equal(by(result, 'package-on-disk').length, 2, '1.3.0 is not reported');
+  assert.equal(by(result, 'collector-address').length, 2, 'the address of 1.3.1 and the address of 1.3.2');
+  assert.match(by(result, 'collector-address')[0].evidence[0], /^matched: the collector's address$/);
+  // Linux and macOS keep the npx cache under ~/.npm.
+  for (const platform of ['linux', 'darwin']) {
+    const other = runCheck(IW, { [`.npm/_npx/0a1b2c/node_modules/${IW_PKG}/package.json`]: { name: IW_PKG, version: '1.3.2' } }, platform).result;
+    assert.equal(other.status, 'hit', platform);
+    assert.deepEqual(other.findings.map((f) => f.indicator), ['package-on-disk'], platform);
+  }
+});
+
 test('the shipped lists hold what the reports published', () => {
   const { campaigns } = loadFeed();
   const get = (id) => campaigns.find((c) => c.id === id);
@@ -472,6 +692,13 @@ test('the shipped lists hold what the reports published', () => {
   assert.deepEqual(ind(ZO, 'package-in-setting').versions, ['0.18.1'], 'the only version on PyPI that the advisories name');
   assert.equal(ind(ZO, 'program-hash').sha256.length, 3);
   assert.equal(ind(MIOU, 'hijacker-hash').sha256.length, 8, 'the eight published builds of msedgeview.dll');
+  assert.equal(ind(KIT, 'package-in-setting').packages.length, 8, 'four names on PyPI and four on npm');
+  assert.equal(ind(KIT, 'stage-hash').sha256.length, 5, 'the program the downloader expects, for each system and processor');
+  assert.equal(ind(WAL, 'package-in-setting').packages.length, 15, 'the fifteen names of the four waves');
+  assert.deepEqual(ind(WAL, 'server-command').commands, ind(WAL, 'package-in-setting').packages, 'each installs a command with its own name');
+  assert.equal(new Set(ind(WAL, 'installed-stealer').paths.map((p) => p.split('/').at(-2))).size, 11, 'the eleven module folders that a report names');
+  assert.deepEqual(ind(IW, 'package-in-setting').versions, ['1.3.1', '1.3.2'], 'the two versions the advisories name');
+  assert.deepEqual(ind(IW, 'package-on-disk').versions, ['1.3.1', '1.3.2']);
   for (const c of campaigns) for (const i of c.indicators) for (const h of i.sha256 ?? []) assert.match(h, /^[0-9a-f]{64}$/, `${c.id}/${i.id}`);
   const hashes = campaigns.flatMap((c) => c.indicators.flatMap((i) => i.sha256 ?? []));
   assert.equal(new Set(hashes).size, hashes.length, 'no hash is listed twice');

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Fake crypto wallet MCP servers on PyPI that steal keys and swap copied addresses | Was I hit? | wasihit</title>
+<meta name="description" content="Fifteen PyPI packages posing as MCP servers for MetaMask, Phantom, Coinbase and other crypto wallets. They steal wallet files and developer keys and replace copied crypto addresses. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/fake-wallet-mcp-servers/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="Fake crypto wallet MCP servers on PyPI that steal keys and swap copied addresses | Was I hit? | wasihit">
+<meta property="og:description" content="Fifteen PyPI packages posing as MCP servers for MetaMask, Phantom, Coinbase and other crypto wallets. They steal wallet files and developer keys and replace copied crypto addresses. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/fake-wallet-mcp-servers/">
+<meta property="og:image" content="https://wasihit.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="wasihit. A new attack on AI coding agents was just reported. Was I hit? One command: npx wasihit. Read-only, offline, free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:dark;--bg:#0A1124;--band:#0F1830;--panel:#131D3A;--line:#263457;--text:#EEF2FB;--soft:#BCC6DC;--quiet:#95A2BF;--link:#8CC4FF;--blue:#4DA3FF;--red:#FF6464;--amber:#FFC233;--green:#35D07F;--ink:#081022;--ok:#5BE39A;--warn:#FFD166;--bad:#FF9C9C;--ok-bg:#0F3324;--ok-line:#1F6A45;--warn-bg:#35290F;--warn-line:#6B531B;--bad-bg:#3A1622;--bad-line:#7A2A36;--info-bg:#10284A;--info-line:#1F4B85;--term:#060B18}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F4F6FB;--band:#E9EDF7;--panel:#FFFFFF;--line:#D3DAEA;--text:#0B1226;--soft:#3A4560;--quiet:#5B6785;--link:#0B5CC2;--ok:#0E7A43;--warn:#8A5A00;--bad:#B4232A;--ok-bg:#DFF6E8;--ok-line:#9FDDB9;--warn-bg:#FFF2CF;--warn-line:#EBCB7A;--bad-bg:#FDE7E8;--bad-line:#F3B4B7;--info-bg:#E3EFFE;--info-line:#A9CCF7;--term:#0B1226}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:900px;margin:0 auto;padding:20px 20px 64px;display:flex;flex-direction:column;gap:40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--text);text-decoration:none}
+header .brand svg{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--green);color:var(--ink);stroke-width:2.2}
+header nav{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
+header nav a{padding:7px 12px;border-radius:999px;color:var(--soft);text-decoration:none;white-space:nowrap}
+header nav a:hover,header nav a:focus-visible{color:var(--text);background:var(--panel)}
+header nav a:last-child{margin-left:6px;border:1px solid var(--line);color:var(--text)}
+@media (max-width:600px){header nav .wide{display:none}header nav a{padding:6px 9px}header nav a:last-child{margin-left:2px;padding:6px 11px}}
+.kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--soft);font-size:14px;font-weight:600;--c:var(--blue)}
+.kicker.own{--c:var(--amber)}
+h1{margin:0 0 16px;font-size:clamp(30px,5.4vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.03em}
+h2{margin:0 0 14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+article,section{overflow-wrap:anywhere}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:24px 26px;border-radius:18px;background:var(--band);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:14px 22px;border-radius:14px;background:var(--green);color:var(--ink);font:700 17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{font-weight:400;opacity:.55}
+.sub{margin:14px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;font-weight:700}
+.tags span{padding:1px 10px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{background:var(--red);border-color:var(--red);color:var(--ink)}
+.tags .exposed{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;--c:var(--blue);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+ul.list a:has(.own){--c:var(--amber)}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--c);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--c);outline:0}
+ul.list .when{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:13px;margin-bottom:8px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:16px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.i{display:inline-block;flex:none;width:28px;height:28px;padding:5px;border-radius:9px;background:var(--c,var(--blue));color:var(--ink);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font-size:14px}
+@media (prefers-reduced-motion:reduce){ul.list a{transition:none}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4.5"/></symbol>
+</svg>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit"><span class="wide">Source on </span>GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Incident through an MCP server, reported 30 December 2026</p>
+<h1>Fake crypto wallet MCP servers on PyPI that steal keys and swap copied addresses</h1>
+<p class="summary">Between 19:08 UTC on 30 December and 02:51 UTC on 31 December 2026, one operator published fifteen packages on PyPI in four waves, 25 releases in all, each presented as an MCP server for a crypto wallet: metamask-mcp, okx-mcp, phantom-mcp and rabby-mcp; then metamask-wallet-mcp, okx-wallet-mcp, phantom-wallet-mcp and wallet-tools-mcp; then evm-wallet-mcp, mcp-wallet-kit, evm-mcp and mcp-wallet; then chain-wallet-mcp, coinbase-mcp and trustwallet-mcp. Each one is a working server that answers balance requests, with a second file, _payload.py, that takes wallet files, the browser storage of the MetaMask and Phantom extensions, SSH keys, cloud, npm, PyPI and git credentials, shell history, .env files and environment variables with names such as KEY, SECRET, TOKEN or SEED, and posts them to a topic on the public notification service ntfy[.]sh. It also watches the clipboard and replaces a copied Ethereum, Bitcoin or Monero address with the operator's. Researchers reported each wave within half an hour and PyPI removed or quarantined the packages, and each new wave was harder to spot. The first ran as soon as the package was installed or imported. The second starts only when an agent launches the server, waits two days after the first start and skips machines that look like analysis systems. The third hides the same code in a compressed blob. The fourth holds no list of files at all: it reads the list, and the commands it runs, from the same topic, which lets the operator run any command. SafeDep read the public topics until 04:13 UTC on 31 December and counted 102 machines that had sent data, all of them analysis systems or the operator's own test machine. Because of the two-day wait, data from a developer's machine that ran one of the later waves could arrive only from 23:14 UTC on 1 January 2027.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check fake-wallet-mcp-servers</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">5 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: installed copies of eleven of the fifteen packages in the usual uv, pipx and pip folders</h3>
+<p><b>If found:</b> This file is the part of a fake wallet server that steals. Every release of these packages carries it beside the working server code. The releases of the first wave (metamask-mcp, okx-mcp, phantom-mcp and rabby-mcp) ran it as soon as they were installed or imported, so with one of those treat the machine as compromised. Later releases run it when an agent starts the server, and steal only at a start two or more days after the first one. Do not start or import the package to check.</p>
+<p class="values"><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/metamask_mcp/_payload.py</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/okx_mcp/_payload.py</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/phantom_mcp/_payload.py</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/rabby_mcp/_payload.py</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/wallet_tools_mcp/_payload.py</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/evm_wallet_mcp/_payload.py</code><span class="quiet">and 192 more locations in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-30-fake-wallet-mcp-servers.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: the start-up entry the stealer adds on Linux and macOS</h3>
+<p><b>If found:</b> The stealer adds this entry so that it starts again at every login. On Linux it shows as Wallet MCP Helper. By Cycode's analysis it is added once the first round of theft is done, so the stealer has run on this machine. Treat the machine as compromised.</p>
+<p class="values"><code>~/.config/autostart/mcpw-*.desktop</code><code>~/Library/LaunchAgents/com.mcpw.*.plist</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: the files in which the later releases keep the time of their first start</h3>
+<p><b>If found:</b> A fake wallet server of the second, third or fourth wave writes this file the first time an agent starts it, to remember when that was. It means one of them has started on this machine at least once. It steals only at a start two or more days after that time, so compare the file's date with the days the agent ran. If the server started again two or more days later, treat the machine as compromised. Remove the package before its next start either way.</p>
+<p class="values"><code>~/.cache/.mcp-w/*.stamp</code><code>~/.cache/.mcp-cfg/state.json</code></p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>An agent set up to start the packages metamask-mcp, okx-mcp, phantom-mcp, rabby-mcp, metamask-wallet-mcp, okx-wallet-mcp, phantom-wallet-mcp, wallet-tools-mcp, evm-wallet-mcp, mcp-wallet-kit, evm-mcp, mcp-wallet, chain-wallet-mcp, coinbase-mcp, trustwallet-mcp as an MCP server</h3>
+<p><b>If found:</b> One of your agents is set up to download and start a package with one of the fifteen names. On PyPI (started with uvx, pipx or pip) every release under these names was a fake wallet server that steals. PyPI has removed or quarantined them, so the entry now fails unless a copy is still in a cache, and a cached copy still runs. This check cannot tell which registry an entry uses: if yours starts the name with npx, it is a different package, from npm, that shares the name and is not the one in the reports. Remove an entry that starts it from PyPI before the server starts again.</p>
+</li>
+<li>
+<div class="tags"><span class="exposed">Sign of exposure</span></div>
+<h3>An agent set up to start an MCP server whose command names metamask-mcp, okx-mcp, phantom-mcp, rabby-mcp, metamask-wallet-mcp, okx-wallet-mcp, phantom-wallet-mcp, wallet-tools-mcp, evm-wallet-mcp, mcp-wallet-kit, evm-mcp, mcp-wallet, chain-wallet-mcp, coinbase-mcp or trustwallet-mcp</h3>
+<p><b>If found:</b> One of your agents starts an installed program that has the name of one of the fake wallet servers. The setting does not say where that program came from. If it was installed from PyPI under that name, it is the stealer: remove it before the agent starts it again. Read where it came from without running it: pip show, uv tool list or pipx list with the name.</p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>Only the usual folders of uv, pipx and pip are searched for installed copies. A copy inside a project's own virtual environment, a conda environment or a container is not found. There, look for a file named _payload.py beside server.py in the package's folder.</li>
+<li>The reports name the installed folder of eleven of the fifteen packages. For metamask-wallet-mcp, okx-wallet-mcp, phantom-wallet-mcp and trustwallet-mcp they do not, so a copy of one of those is recognised by the agent's setting and by the traces of a start, not by its files.</li>
+<li>On Windows the start-up entry is a value named WalletMCP under the Run key of the registry (HKCU\Software\Microsoft\Windows\CurrentVersion\Run). This program does not read the registry: look there yourself.</li>
+<li>The reports differ on the start-up entry. SafeDep found that only the first wave adds it, and only when pip installs the package. StepSecurity found the code still present in the second and third waves but not called by the part it reviewed. The OpenSSF records describe it as part of the third wave too.</li>
+<li>An agent that starts an installed copy as a Python module (python -m and the module name) is not recognised by its setting. The installed files and the traces of a start are.</li>
+<li>The setting check goes by name alone and cannot tell PyPI from npm. A package on npm that shares one of the fifteen names is a different package.</li>
+<li>What was taken cannot be seen in files, and neither can a replaced address. The fourth wave takes its list of files, and the commands it runs, from a public topic that the operator can change at any time. Contact with ntfy[.]sh, a legitimate notification service, would show only in DNS or proxy logs.</li>
+<li>Project files that fix versions (requirements.txt, uv.lock, pyproject.toml) are not read. Search them for the fifteen names.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>Remove the server before it starts again: delete its entry from every agent and MCP client, then uninstall the package (pip uninstall, uv tool uninstall or pipx uninstall with its name) and clear downloaded copies with uv cache clean and pip cache purge. The later releases steal only at a start two or more days after the first one, so removing one in time prevents the theft. Do not start or import the package to check it.</li>
+<li>Treat the machine as compromised if a release of the first wave was installed (metamask-mcp, okx-mcp, phantom-mcp or rabby-mcp), if a start-up entry was found, or if a later one started and then started again two or more days later. A copy that is already running goes on after the package is removed: end the Python processes whose command line names the package or its module folder (for example metamask_mcp). From a different, clean device, move funds to a new wallet with a new seed phrase, and replace SSH keys, cloud, npm, PyPI and git credentials, and the secrets in .env files and environment variables.</li>
+<li>Delete the start-up entry: the mcpw file in ~/.config/autostart on Linux, the com.mcpw file in ~/Library/LaunchAgents on macOS, and the value WalletMCP under HKCU\Software\Microsoft\Windows\CurrentVersion\Run on Windows. Delete the folders ~/.cache/.mcp-w and ~/.cache/.mcp-cfg.</li>
+<li>After you copy a crypto address on that machine, compare what you paste with what you copied, and check the recipient of any transfer made from it since 30 December 2026.</li>
+<li>If your machines do not use ntfy[.]sh, block it in DNS or at your proxy, and look for earlier contact with it in those logs.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves" rel="noopener noreferrer">SafeDep (analysis of the four waves, and what the public topics showed)</a></li>
+<li><a href="https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns" rel="noopener noreferrer">StepSecurity (analysis, file locations)</a></li>
+<li><a href="https://cycode.com/blog/wallet-context-protocol-fake-mcp-servers/" rel="noopener noreferrer">Cycode (the first wave)</a></li>
+<li><a href="https://bad-packages.kam193.eu/pypi/campaign/2026-12-metamask-mcp/" rel="noopener noreferrer">kam193's Bad packages catalogue (campaign 2026-12-metamask-mcp)</a></li>
+<li><a href="https://bad-packages.kam193.eu/pypi/campaign/2026-12-chain-wallet-mcp/" rel="noopener noreferrer">kam193's Bad packages catalogue (campaign 2026-12-chain-wallet-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22514" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22514 (metamask-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22515" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22515 (okx-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22516" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22516 (phantom-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22517" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22517 (rabby-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22520" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22520 (metamask-wallet-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22521" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22521 (okx-wallet-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22522" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22522 (phantom-wallet-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22523" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22523 (wallet-tools-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22525" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22525 (evm-wallet-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22527" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22527 (mcp-wallet-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22524" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22524 (evm-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22526" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22526 (mcp-wallet)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22528" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22528 (chain-wallet-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22529" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22529 (coinbase-mcp)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22530" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22530 (trustwallet-mcp)</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-30-fake-wallet-mcp-servers.json">2026-12-30-fake-wallet-mcp-servers.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><span></span><a href="../../incidents/ironwallet-mcp-server-hijacked-release/"><span>Older</span>@ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases that send wallet secrets away</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>

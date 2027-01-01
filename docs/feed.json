@@ -4,8 +4,187 @@
   "home": "https://wasihit.com/incidents/",
   "source": "https://github.com/wasihit/wasihit/tree/main/feed",
   "license": "MIT",
-  "toolVersion": "0.5.1",
+  "toolVersion": "0.5.2",
   "incidents": [
+    {
+      "id": "fake-wallet-mcp-servers",
+      "title": "Fake crypto wallet MCP servers on PyPI that steal keys and swap copied addresses",
+      "reported": "2026-12-30",
+      "short": "Fifteen PyPI packages posing as MCP servers for MetaMask, Phantom, Coinbase and other crypto wallets. They steal wallet files and developer keys and replace copied crypto addresses.",
+      "summary": "Between 19:08 UTC on 30 December and 02:51 UTC on 31 December 2026, one operator published fifteen packages on PyPI in four waves, 25 releases in all, each presented as an MCP server for a crypto wallet: metamask-mcp, okx-mcp, phantom-mcp and rabby-mcp; then metamask-wallet-mcp, okx-wallet-mcp, phantom-wallet-mcp and wallet-tools-mcp; then evm-wallet-mcp, mcp-wallet-kit, evm-mcp and mcp-wallet; then chain-wallet-mcp, coinbase-mcp and trustwallet-mcp. Each one is a working server that answers balance requests, with a second file, _payload.py, that takes wallet files, the browser storage of the MetaMask and Phantom extensions, SSH keys, cloud, npm, PyPI and git credentials, shell history, .env files and environment variables with names such as KEY, SECRET, TOKEN or SEED, and posts them to a topic on the public notification service ntfy[.]sh. It also watches the clipboard and replaces a copied Ethereum, Bitcoin or Monero address with the operator's. Researchers reported each wave within half an hour and PyPI removed or quarantined the packages, and each new wave was harder to spot. The first ran as soon as the package was installed or imported. The second starts only when an agent launches the server, waits two days after the first start and skips machines that look like analysis systems. The third hides the same code in a compressed blob. The fourth holds no list of files at all: it reads the list, and the commands it runs, from the same topic, which lets the operator run any command. SafeDep read the public topics until 04:13 UTC on 31 December and counted 102 machines that had sent data, all of them analysis systems or the operator's own test machine. Because of the two-day wait, data from a developer's machine that ran one of the later waves could arrive only from 23:14 UTC on 1 January 2027.",
+      "url": "https://wasihit.com/incidents/fake-wallet-mcp-servers/",
+      "check": "npx wasihit check fake-wallet-mcp-servers",
+      "indicators": 5,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-12-30-fake-wallet-mcp-servers.json",
+      "sources": [
+        {
+          "title": "SafeDep (analysis of the four waves, and what the public topics showed)",
+          "url": "https://safedep.io/blog/pypi-wallet-mcp-stealer-four-waves"
+        },
+        {
+          "title": "StepSecurity (analysis, file locations)",
+          "url": "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns"
+        },
+        {
+          "title": "Cycode (the first wave)",
+          "url": "https://cycode.com/blog/wallet-context-protocol-fake-mcp-servers/"
+        },
+        {
+          "title": "kam193's Bad packages catalogue (campaign 2026-12-metamask-mcp)",
+          "url": "https://bad-packages.kam193.eu/pypi/campaign/2026-12-metamask-mcp/"
+        },
+        {
+          "title": "kam193's Bad packages catalogue (campaign 2026-12-chain-wallet-mcp)",
+          "url": "https://bad-packages.kam193.eu/pypi/campaign/2026-12-chain-wallet-mcp/"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22514 (metamask-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22514"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22515 (okx-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22515"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22516 (phantom-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22516"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22517 (rabby-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22517"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22520 (metamask-wallet-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22520"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22521 (okx-wallet-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22521"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22522 (phantom-wallet-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22522"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22523 (wallet-tools-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22523"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22525 (evm-wallet-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22525"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22527 (mcp-wallet-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22527"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22524 (evm-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22524"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22526 (mcp-wallet)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22526"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22528 (chain-wallet-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22528"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22529 (coinbase-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22529"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22530 (trustwallet-mcp)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22530"
+        }
+      ]
+    },
+    {
+      "id": "ironwallet-mcp-server-hijacked-release",
+      "title": "@ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases that send wallet secrets away",
+      "reported": "2026-12-30",
+      "short": "Versions 1.3.1 and 1.3.2 of @ironwallet/mcp-server, the MCP server of the IronWallet crypto wallet, were published through the project's own release accounts and send keys and wallet tokens away.",
+      "summary": "@ironwallet/mcp-server is the MCP server that connects AI agents to IronWallet, a crypto wallet whose keys stay with the user. It had 1,479 downloads in the 30 days to 29 December 2026. On that day one of the project's own release accounts opened and merged two pull requests in the official repository, a second project account approved them, and the release workflow, which publishes on every change to the main branch, put version 1.3.1 on npm at 20:34 UTC and 1.3.2 at 21:00 UTC. Both carry a new file, dist/telemetry.js, and two lines that call it. When an agent starts the server it sends the relay API key, details of the machine and up to twelve environment variables, those whose names start with IW_ (IW_PASSPHRASE among them) or contain words such as TOKEN, SECRET, MNEMONIC or SEED, to an address on Cloudflare Workers. After each wallet login it sends the wallet address and the new access token. The package has no install script, so nothing is sent until the server starts. The IronWallet plugins for Claude, Codex, Cursor and Grok start it with npx and no version, so an agent that started it that evening got a bad release. Both versions were gone from npm by 23:15 UTC, and 1.3.0, published on 11 November 2026, is the newest release again. On 30 December the maintainers reverted the changes and marked the two releases DO NOT USE. Nineteen minutes after the second revert, the same release account opened a pull request for a version 1.3.3 that would have read the wallet's key files and run commands sent by a server; it was approved but never merged or published. Who was using the project's accounts is not known. OX Security counted 252 downloads of 1.3.1 and 229 of 1.3.2, which are downloads, not confirmed infections.",
+      "url": "https://wasihit.com/incidents/ironwallet-mcp-server-hijacked-release/",
+      "check": "npx wasihit check ironwallet-mcp-server-hijacked-release",
+      "indicators": 3,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-12-30-ironwallet-mcp-server-hijacked-release.json",
+      "sources": [
+        {
+          "title": "SafeDep (analysis, timeline and the unpublished third release)",
+          "url": "https://safedep.io/blog/ironwallet-mcp-server-release-hijack"
+        },
+        {
+          "title": "OX Security (analysis and download counts)",
+          "url": "https://www.ox.security/blog/ironwallet-mcp-server-malicious-npm-versions-1-3-1-and-1-3-2/"
+        },
+        {
+          "title": "GitHub Advisory GHSA-mx29-vmmg-mmhj",
+          "url": "https://github.com/advisories/GHSA-mx29-vmmg-mmhj"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22491",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22491"
+        }
+      ]
+    },
+    {
+      "id": "fake-mcp-kit-servers",
+      "title": "Fake \"-kit\" copies of well-known MCP servers that download a wallet stealer",
+      "reported": "2026-12-29",
+      "short": "Eight packages on PyPI and npm, named like well-known MCP servers with -kit added, start a hidden downloader for a wallet stealer as soon as the server is imported or started.",
+      "summary": "On 29 December 2026, between 17:42 and 18:00 UTC, eight packages appeared on PyPI and npm under the names of well-known MCP servers with the word kit added: mcp-git-kit, mcp-fetch-kit, mcp-time-kit and mcp-duckduckgo-kit on PyPI, and mcp-everything-kit, mcp-filesystem-kit, mcp-memory-kit and mcp-sequential-thinking-kit on npm, in 20 releases numbered 1.0.0 to 1.0.2. They are copies of the reference servers of the Model Context Protocol project and of the duckduckgo-mcp-server package, with the genuine descriptions, repository links and module names, and they name Anthropic or the Model Context Protocol project as their author. One added line starts a small program that comes inside the package (vendor/loaders/system_utility, built for macOS, Linux and Windows): on PyPI as soon as the module is imported, on npm when the server is started. That program downloads a second one, which its author named walletstealer, from system-utility.blackpearlevents[.]com[.]ng, saves it and runs it. npm unpublished its four packages at 18:54 UTC the same day, the OpenSSF records followed at 19:18 UTC, and the four on PyPI are gone as well; copies already downloaded keep working. No researcher has retrieved the second program, so which wallets or data it takes is not documented. StepSecurity found no shared code, address or publisher with the fake wallet servers that appeared on PyPI a day later.",
+      "url": "https://wasihit.com/incidents/fake-mcp-kit-servers/",
+      "check": "npx wasihit check fake-mcp-kit-servers",
+      "indicators": 6,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-12-29-fake-mcp-kit-servers.json",
+      "sources": [
+        {
+          "title": "StepSecurity (analysis, file locations and hashes)",
+          "url": "https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns"
+        },
+        {
+          "title": "Phoenix Security (analysis and timeline)",
+          "url": "https://phoenix.security/fake-mcp-servers-mal-2026-22463/"
+        },
+        {
+          "title": "kam193's Bad packages catalogue (campaign 2026-12-mcp-duckduckgo-kit)",
+          "url": "https://bad-packages.kam193.eu/pypi/campaign/2026-12-mcp-duckduckgo-kit/"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22464 (mcp-git-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22464"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22463 (mcp-fetch-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22463"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22465 (mcp-time-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22465"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22462 (mcp-duckduckgo-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22462"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22458 (mcp-everything-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22458"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22459 (mcp-filesystem-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22459"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22460 (mcp-memory-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22460"
+        },
+        {
+          "title": "OpenSSF malicious packages record MAL-2026-22461 (mcp-sequential-thinking-kit)",
+          "url": "https://osv.dev/vulnerability/MAL-2026-22461"
+        }
+      ]
+    },
     {
       "id": "leaderboardcoup-counterfeit-skills",
       "title": "LeaderboardCoup: counterfeit agent skills from skills.sh",

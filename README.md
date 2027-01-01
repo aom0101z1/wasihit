@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load and of the keys one of them could take.
 
-> Version 0.5.1, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
+> Version 0.5.2, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -29,9 +29,9 @@ as numbered steps. Add `--details` for the full one, with what was examined and 
 not be seen:
 
 ```
-wasihit 0.5.1  exposure check · read-only · offline · nothing leaves this machine
+wasihit 0.5.2  exposure check · read-only · offline · nothing leaves this machine
 
-[CLEAR]    No sign of the 10 known incidents.
+[CLEAR]    No sign of the 13 known incidents.
 [CLEAR]    Nothing at risk in the 3 checks of your own setup.
 [NOTE]     3 keys and logins could be used as they are by a program your agents start.
            SSH keys, AWS, npm. Nothing says one was taken: this is what there would be to lose.
@@ -63,6 +63,9 @@ exits as the check does. `--json` gives machine-readable output. `--help` lists 
 
 | Check | Reported | What it looks for |
 | --- | --- | --- |
+| Fake crypto wallet MCP servers on PyPI | 30 Dec 2026 | The stealer's file in installed copies of 11 of the 15 fake packages (the usual uv, pipx and pip folders, and uv's cache), the file a later release writes at its first start, the start-up entry on Linux and macOS, and any agent set up to start one of the 15 names, as a package or as an installed command |
+| @ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases | 30 Dec 2026 | Any agent set up to start the package, with whether the setting names a bad version, the last genuine one or none, and the two bad versions in npm's global folders and npx cache, by version and by the address they report to |
+| Fake "-kit" copies of well-known MCP servers | 29 Dec 2026 | The bundled downloader in installed copies of the 8 fake packages (the usual uv, pipx, pip and npm folders, with uv's and npx's caches), the program it saves on Windows, macOS and Linux (by location and by the 5 published hashes), and any agent set up to start one of the 8 names |
 | LeaderboardCoup: counterfeit skills from skills.sh | 21 Dec 2026 | Skills recorded as installed from the campaign's 64 sites and 490 repositories, the loader's code and published file hashes in every skill folder, the program it drops on Windows, and install commands in shell history |
 | zotero-mcp-server 0.18.1: a hijacked release | 10 Dec 2026 | The downloader's code in installed copies of the package (the usual uv, pipx and pip folders, and uv's cache), the marker it writes when it runs, the programs it saves on Windows and macOS (by location and hash), and any agent set up to start the server, with whether the installed copy could be read |
 | MIOU: fake Lighter and Aster MCP servers | 26 Nov 2026 | Any agent set up to start `main.py --demo` from a folder named like the fake servers, the clipboard hijacker the attack leaves on Windows (by location, and by the 8 published hashes), the `lighter-points-mcp` package in a setting and the files it keeps, and clone or install commands in shell history |

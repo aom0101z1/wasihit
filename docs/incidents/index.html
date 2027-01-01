@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Known attacks on AI coding agents | wasihit</title>
-<meta name="description" content="10 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
+<meta name="description" content="13 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
 <link rel="canonical" href="https://wasihit.com/incidents/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="wasihit">
 <meta property="og:title" content="Known attacks on AI coding agents | wasihit">
-<meta property="og:description" content="10 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
+<meta property="og:description" content="13 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
 <meta property="og:url" content="https://wasihit.com/incidents/">
 <meta property="og:image" content="https://wasihit.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -93,7 +93,7 @@ footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font
 </header>
 
 <article>
-<p class="kicker">10 incidents, newest first</p>
+<p class="kicker">13 incidents, newest first</p>
 <h1>Known attacks on AI coding agents</h1>
 <p class="summary">Incidents in which a skill, an editor extension, an MCP server or a package was used against the people who run coding agents. Each has a page that says what happened, how to check your own machine, and what to do if it was hit.</p>
 </article>
@@ -107,6 +107,9 @@ footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font
 <section>
 <h2>Incidents</h2>
 <ul class="list">
+<li><a href="fake-wallet-mcp-servers/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>MCP server, reported 30 December 2026</span><b>Fake crypto wallet MCP servers on PyPI that steal keys and swap copied addresses</b><span class="what">Fifteen PyPI packages posing as MCP servers for MetaMask, Phantom, Coinbase and other crypto wallets. They steal wallet files and developer keys and replace copied crypto addresses.</span></a></li>
+<li><a href="ironwallet-mcp-server-hijacked-release/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>MCP server, reported 30 December 2026</span><b>@ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases that send wallet secrets away</b><span class="what">Versions 1.3.1 and 1.3.2 of @ironwallet/mcp-server, the MCP server of the IronWallet crypto wallet, were published through the project's own release accounts and send keys and wallet tokens away.</span></a></li>
+<li><a href="fake-mcp-kit-servers/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>MCP server, reported 29 December 2026</span><b>Fake &quot;-kit&quot; copies of well-known MCP servers that download a wallet stealer</b><span class="what">Eight packages on PyPI and npm, named like well-known MCP servers with -kit added, start a hidden downloader for a wallet stealer as soon as the server is imported or started.</span></a></li>
 <li><a href="leaderboardcoup-counterfeit-skills/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-scroll"/></svg>Agent skill, reported 21 December 2026</span><b>LeaderboardCoup: counterfeit agent skills from skills.sh</b><span class="what">About 10,000 counterfeit copies of popular agent skills on skills.sh that install a password stealer, or in one case a backdoor.</span></a></li>
 <li><a href="zotero-mcp-server-hijacked-release/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>MCP server, reported 10 December 2026</span><b>zotero-mcp-server 0.18.1: a hijacked release that downloads malware</b><span class="what">Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs.</span></a></li>
 <li><a href="miou-fake-mcp-servers/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>MCP server, reported 26 November 2026</span><b>MIOU: fake Lighter and Aster MCP servers that start a stealer</b><span class="what">Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches.</span></a></li>

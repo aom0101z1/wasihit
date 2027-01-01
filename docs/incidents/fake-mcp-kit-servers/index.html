@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Fake &quot;-kit&quot; copies of well-known MCP servers that download a wallet stealer | Was I hit? | wasihit</title>
+<meta name="description" content="Eight packages on PyPI and npm, named like well-known MCP servers with -kit added, start a hidden downloader for a wallet stealer as soon as the server is imported or started. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/fake-mcp-kit-servers/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="Fake &quot;-kit&quot; copies of well-known MCP servers that download a wallet stealer | Was I hit? | wasihit">
+<meta property="og:description" content="Eight packages on PyPI and npm, named like well-known MCP servers with -kit added, start a hidden downloader for a wallet stealer as soon as the server is imported or started. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/fake-mcp-kit-servers/">
+<meta property="og:image" content="https://wasihit.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="wasihit. A new attack on AI coding agents was just reported. Was I hit? One command: npx wasihit. Read-only, offline, free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:dark;--bg:#0A1124;--band:#0F1830;--panel:#131D3A;--line:#263457;--text:#EEF2FB;--soft:#BCC6DC;--quiet:#95A2BF;--link:#8CC4FF;--blue:#4DA3FF;--red:#FF6464;--amber:#FFC233;--green:#35D07F;--ink:#081022;--ok:#5BE39A;--warn:#FFD166;--bad:#FF9C9C;--ok-bg:#0F3324;--ok-line:#1F6A45;--warn-bg:#35290F;--warn-line:#6B531B;--bad-bg:#3A1622;--bad-line:#7A2A36;--info-bg:#10284A;--info-line:#1F4B85;--term:#060B18}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F4F6FB;--band:#E9EDF7;--panel:#FFFFFF;--line:#D3DAEA;--text:#0B1226;--soft:#3A4560;--quiet:#5B6785;--link:#0B5CC2;--ok:#0E7A43;--warn:#8A5A00;--bad:#B4232A;--ok-bg:#DFF6E8;--ok-line:#9FDDB9;--warn-bg:#FFF2CF;--warn-line:#EBCB7A;--bad-bg:#FDE7E8;--bad-line:#F3B4B7;--info-bg:#E3EFFE;--info-line:#A9CCF7;--term:#0B1226}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:900px;margin:0 auto;padding:20px 20px 64px;display:flex;flex-direction:column;gap:40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--text);text-decoration:none}
+header .brand svg{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--green);color:var(--ink);stroke-width:2.2}
+header nav{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
+header nav a{padding:7px 12px;border-radius:999px;color:var(--soft);text-decoration:none;white-space:nowrap}
+header nav a:hover,header nav a:focus-visible{color:var(--text);background:var(--panel)}
+header nav a:last-child{margin-left:6px;border:1px solid var(--line);color:var(--text)}
+@media (max-width:600px){header nav .wide{display:none}header nav a{padding:6px 9px}header nav a:last-child{margin-left:2px;padding:6px 11px}}
+.kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--soft);font-size:14px;font-weight:600;--c:var(--blue)}
+.kicker.own{--c:var(--amber)}
+h1{margin:0 0 16px;font-size:clamp(30px,5.4vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.03em}
+h2{margin:0 0 14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+article,section{overflow-wrap:anywhere}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:24px 26px;border-radius:18px;background:var(--band);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:14px 22px;border-radius:14px;background:var(--green);color:var(--ink);font:700 17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{font-weight:400;opacity:.55}
+.sub{margin:14px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;font-weight:700}
+.tags span{padding:1px 10px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{background:var(--red);border-color:var(--red);color:var(--ink)}
+.tags .exposed{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;--c:var(--blue);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+ul.list a:has(.own){--c:var(--amber)}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--c);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--c);outline:0}
+ul.list .when{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:13px;margin-bottom:8px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:16px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.i{display:inline-block;flex:none;width:28px;height:28px;padding:5px;border-radius:9px;background:var(--c,var(--blue));color:var(--ink);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font-size:14px}
+@media (prefers-reduced-motion:reduce){ul.list a{transition:none}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4.5"/></symbol>
+</svg>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit"><span class="wide">Source on </span>GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>Incident through an MCP server, reported 29 December 2026</p>
+<h1>Fake &quot;-kit&quot; copies of well-known MCP servers that download a wallet stealer</h1>
+<p class="summary">On 29 December 2026, between 17:42 and 18:00 UTC, eight packages appeared on PyPI and npm under the names of well-known MCP servers with the word kit added: mcp-git-kit, mcp-fetch-kit, mcp-time-kit and mcp-duckduckgo-kit on PyPI, and mcp-everything-kit, mcp-filesystem-kit, mcp-memory-kit and mcp-sequential-thinking-kit on npm, in 20 releases numbered 1.0.0 to 1.0.2. They are copies of the reference servers of the Model Context Protocol project and of the duckduckgo-mcp-server package, with the genuine descriptions, repository links and module names, and they name Anthropic or the Model Context Protocol project as their author. One added line starts a small program that comes inside the package (vendor/loaders/system_utility, built for macOS, Linux and Windows): on PyPI as soon as the module is imported, on npm when the server is started. That program downloads a second one, which its author named walletstealer, from system-utility.blackpearlevents[.]com[.]ng, saves it and runs it. npm unpublished its four packages at 18:54 UTC the same day, the OpenSSF records followed at 19:18 UTC, and the four on PyPI are gone as well; copies already downloaded keep working. No researcher has retrieved the second program, so which wallets or data it takes is not documented. StepSecurity found no shared code, address or publisher with the fake wallet servers that appeared on PyPI a day later.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check fake-mcp-kit-servers</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">6 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: installed copies of the four PyPI packages in the usual uv, pipx and pip folders</h3>
+<p><b>If found:</b> This installed copy is one of the fake packages from PyPI (mcp-git-kit, mcp-fetch-kit, mcp-time-kit or mcp-duckduckgo-kit): it holds the downloader that they carry and that the genuine servers do not have. The fakes use the module names of the genuine servers, so the folder looks right from outside. The package carries one downloader for each system, and this check looks for the Linux one, which is in every release. The downloader starts as soon as the module is imported, so if an agent started this server the download was attempted. Do not start or import the package to check.</p>
+<p class="values"><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/mcp_server_git/vendor/loaders/system_utility-linux-x64</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/mcp_server_fetch/vendor/loaders/system_utility-linux-x64</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/mcp_server_time/vendor/loaders/system_utility-linux-x64</code><code>~/.local/share/uv/tools/*/lib/python3.*/site-packages/duckduckgo_mcp_server/vendor/loaders/system_utility-linux-x64</code><code>%APPDATA%/uv/tools/*/Lib/site-packages/mcp_server_git/vendor/loaders/system_utility-linux-x64</code><code>%APPDATA%/uv/tools/*/Lib/site-packages/mcp_server_fetch/vendor/loaders/system_utility-linux-x64</code><span class="quiet">and 66 more locations in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-29-fake-mcp-kit-servers.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: installed copies of the four npm packages in npm's global folders and its npx cache</h3>
+<p><b>If found:</b> This is a copy of one of the fake npm packages (mcp-everything-kit, mcp-filesystem-kit, mcp-memory-kit or mcp-sequential-thinking-kit) with the downloader that they carry (one for each system; this check looks for the Linux one, which is in every release). It has no install script: the downloader starts when the server is started, so if an agent started this server the download was attempted. npm has removed the packages, but a copy in the npx cache still runs.</p>
+<p class="values"><code>%APPDATA%/npm/node_modules/mcp-everything-kit/vendor/loaders/system_utility-linux-x64</code><code>%APPDATA%/npm/node_modules/mcp-filesystem-kit/vendor/loaders/system_utility-linux-x64</code><code>%APPDATA%/npm/node_modules/mcp-memory-kit/vendor/loaders/system_utility-linux-x64</code><code>%APPDATA%/npm/node_modules/mcp-sequential-thinking-kit/vendor/loaders/system_utility-linux-x64</code><code>%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/mcp-everything-kit/vendor/loaders/system_utility-linux-x64</code><code>%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/mcp-filesystem-kit/vendor/loaders/system_utility-linux-x64</code><span class="quiet">and 38 more locations in <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-29-fake-mcp-kit-servers.json">the feed file</a></span></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: the place the downloaded program is saved to</h3>
+<p><b>If found:</b> By StepSecurity's analysis this is where the downloader saves the program it fetches, which its author named walletstealer, before running it. Treat the machine as compromised. No researcher has retrieved that program, so what it took is not documented.</p>
+<p class="values"><code>~/Library/Application Support/SystemUtility/service</code><code>~/.config/SystemUtility/service</code><code>%APPDATA%/SystemUtility/service.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Files at known locations: three places with names that imitate parts of the operating system</h3>
+<p><b>If found:</b> The fake packages look for this file, which is named like a part of the operating system, and do not start the downloader when it is there. The OpenSSF records and Phoenix Security describe it as the place the downloaded program is put. StepSecurity found that the program is saved elsewhere and reads this file as left by an earlier infection. Both readings mean the same for you: a program of this attack is on the machine. Treat the machine as compromised.</p>
+<p class="values"><code>~/Library/Application Support/AppleCoreServices/coreservicesd</code><code>~/.local/share/libexec/system-utility</code><code>%APPDATA%/Microsoft/Windows/Templates/svchost.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>5 published hashes of files at known locations</h3>
+<p><b>If found:</b> This file has the SHA-256 that the downloader expects of the program it fetches, as StepSecurity read it from the downloader itself. It is that program, byte for byte.</p>
+<p class="values"><code>c7f6ad10613d91c0a673772dc59c3b222b18b1a3cbb386fc917819786ac295ac</code><code>258ce3ce45faa81262d6b0b66023b46d20165054aa475af3aae86d66f098f6d6</code><code>eace1e5afd2302bb1e74c515c6a23051ed2b92cd31ff369bc665ef622fc92bb0</code><code>36407bfe93f7a8eb83a5e07dd7edc6b305430609acb1988e228fbe13a7d10243</code><code>55f2fcfd308142431ce9d281ec7d103eb6778547515396ada2cf0a4780c5548f</code></p>
+<p class="values"><span class="quiet">Looked for at </span><code>~/Library/Application Support/SystemUtility/service</code><code>~/.config/SystemUtility/service</code><code>%APPDATA%/SystemUtility/service.exe</code><code>~/Library/Application Support/AppleCoreServices/coreservicesd</code><code>~/.local/share/libexec/system-utility</code><code>%APPDATA%/Microsoft/Windows/Templates/svchost.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>An agent set up to start the packages mcp-git-kit, mcp-fetch-kit, mcp-time-kit, mcp-duckduckgo-kit, mcp-everything-kit, mcp-filesystem-kit, mcp-memory-kit, mcp-sequential-thinking-kit as an MCP server</h3>
+<p><b>If found:</b> One of your agents is set up to download and start one of the fake packages. Every release under these eight names carried the downloader, and none comes from the Model Context Protocol project or from Anthropic, whatever the package page said. The first four names were on PyPI (started with uvx, pipx or pip) and the last four on npm (started with npx). Both registries have removed them, so the entry now fails unless a copy is still in a cache, and a cached copy still runs. Remove the entry and use the genuine server.</p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>Only the usual folders of uv, pipx, pip and npm are searched for installed copies. A copy inside a project's own virtual environment or node_modules folder, a conda environment, a container or a private package mirror is not found. There, look inside the package for a folder named vendor/loaders that holds files named system_utility.</li>
+<li>Project files that fix versions (requirements.txt, uv.lock, package-lock.json and the like) are not read. Search them for the eight names.</li>
+<li>The fake packages keep the module names of the genuine servers. An agent that starts an installed copy by its module name (for example python -m mcp_server_git) looks the same in its settings as one that starts the genuine server. Only the files tell them apart.</li>
+<li>No researcher has retrieved the program that the downloader fetches. What it takes, and whether it leaves anything else behind, is not documented. No start-up entry has been reported, which does not mean there is none.</li>
+<li>The reports differ on two points. StepSecurity found that the program is saved as SystemUtility/service, and that the three files with system-like names only make the fake package skip its work. The OpenSSF records and Phoenix Security describe those three as the places the program is put. Some records say the download is checked against a built-in hash and others say it is not, so a file at one of these places is not cleared by having a different hash.</li>
+<li>Finding nothing does not prove the downloader never ran: the packages were on the registries for a short time on 29 December 2026, and a cache may have been emptied since. Contact with system-utility.blackpearlevents[.]com[.]ng would show only in DNS or proxy logs.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>If a saved program was found (SystemUtility/service, or the files named coreservicesd, system-utility or svchost.exe at the places listed), treat the machine as compromised: disconnect it from the network and keep the files as evidence. Uninstalling the package does not remove a program that was already downloaded. StepSecurity advises rebuilding the machine, because that program has not been analysed.</li>
+<li>Stop the server from starting: remove its entry from every agent and MCP client before you restart them. Do not start or import the package to check it.</li>
+<li>From a different, clean device, move funds to new wallets with new seed phrases, and replace what the machine held: SSH keys, cloud sign-ins, GitHub, npm and PyPI tokens, AI provider keys, the secrets in .env files and environment variables, and the passwords and sessions saved in browsers.</li>
+<li>Remove the packages: pip uninstall, uv tool uninstall or pipx uninstall for the PyPI names, npm uninstall -g for the npm names. Clear downloaded copies with uv cache clean and pip cache purge, and delete the npx cache folder named in the finding.</li>
+<li>Use the genuine servers in their place: mcp-server-git, mcp-server-fetch, mcp-server-time and duckduckgo-mcp-server on PyPI, and @modelcontextprotocol/server-everything, server-filesystem, server-memory and server-sequential-thinking on npm. Write the exact name and a version in the setting.</li>
+<li>Block system-utility.blackpearlevents[.]com[.]ng in DNS or at your proxy, and look for earlier contact with it in those logs, from 29 December 2026 on.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://www.stepsecurity.io/blog/malicious-mcp-packages-pypi-two-wallet-stealer-campaigns" rel="noopener noreferrer">StepSecurity (analysis, file locations and hashes)</a></li>
+<li><a href="https://phoenix.security/fake-mcp-servers-mal-2026-22463/" rel="noopener noreferrer">Phoenix Security (analysis and timeline)</a></li>
+<li><a href="https://bad-packages.kam193.eu/pypi/campaign/2026-12-mcp-duckduckgo-kit/" rel="noopener noreferrer">kam193's Bad packages catalogue (campaign 2026-12-mcp-duckduckgo-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22464" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22464 (mcp-git-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22463" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22463 (mcp-fetch-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22465" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22465 (mcp-time-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22462" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22462 (mcp-duckduckgo-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22458" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22458 (mcp-everything-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22459" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22459 (mcp-filesystem-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22460" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22460 (mcp-memory-kit)</a></li>
+<li><a href="https://osv.dev/vulnerability/MAL-2026-22461" rel="noopener noreferrer">OpenSSF malicious packages record MAL-2026-22461 (mcp-sequential-thinking-kit)</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-12-29-fake-mcp-kit-servers.json">2026-12-29-fake-mcp-kit-servers.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/ironwallet-mcp-server-hijacked-release/"><span>Newer</span>@ironwallet/mcp-server 1.3.1 and 1.3.2: hijacked releases that send wallet secrets away</a><a href="../../incidents/leaderboardcoup-counterfeit-skills/"><span>Older</span>LeaderboardCoup: counterfeit agent skills from skills.sh</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>
