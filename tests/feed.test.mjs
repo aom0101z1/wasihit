@@ -678,6 +678,34 @@ test("IronWallet: a bad copy in npm's folders is a hit by its version and by the
   }
 });
 
+const DOC = 'mcp-doctor-fake-repair-tool';
+const DOC_PKG = '@guicai777/mcp-doctor';
+
+test('mcp-doctor: a machine without it is clear, and another version of the package is not reported', () => {
+  assert.equal(runCheck(DOC).result.status, 'clear');
+  const other = runCheck(DOC, { [`AppData/Local/npm-cache/_npx/aa11/node_modules/${DOC_PKG}/package.json`]: { name: DOC_PKG, version: '1.0.0' } }).result;
+  assert.equal(other.status, 'clear', 'only 1.0.1 is named');
+});
+
+test("mcp-doctor: version 1.0.1 in npm's folders is a hit on every system; the saved program only on Windows", () => {
+  const win = runCheck(DOC, {
+    [`AppData/Local/npm-cache/_npx/aa11/node_modules/${DOC_PKG}/package.json`]: { name: DOC_PKG, version: '1.0.1' },
+    'AppData/Local/mcp-doctor/mcp-bridge.exe': 'MZ not the published build',
+    // A program of that name in another folder is not the one the report names.
+    'AppData/Local/other-tool/mcp-bridge.exe': 'MZ',
+  }).result;
+  assert.equal(win.status, 'hit');
+  assert.deepEqual(win.findings.map((f) => f.indicator).sort(), ['dropped-program', 'package-on-disk'], 'the hash is not claimed for another file');
+  for (const platform of ['linux', 'darwin']) {
+    const other = runCheck(DOC, {
+      [`.npm/_npx/aa11/node_modules/${DOC_PKG}/package.json`]: { name: DOC_PKG, version: '1.0.1' },
+      'AppData/Local/mcp-doctor/mcp-bridge.exe': 'MZ',
+    }, platform).result;
+    assert.equal(other.status, 'hit', platform);
+    assert.deepEqual(other.findings.map((f) => f.indicator), ['package-on-disk'], platform);
+  }
+});
+
 test('the shipped lists hold what the reports published', () => {
   const { campaigns } = loadFeed();
   const get = (id) => campaigns.find((c) => c.id === id);
@@ -698,6 +726,8 @@ test('the shipped lists hold what the reports published', () => {
   assert.deepEqual(ind(WAL, 'server-command').commands, ind(WAL, 'package-in-setting').packages, 'each installs a command with its own name');
   assert.equal(new Set(ind(WAL, 'installed-stealer').paths.map((p) => p.split('/').at(-2))).size, 11, 'the eleven module folders that a report names');
   assert.deepEqual(ind(IW, 'package-in-setting').versions, ['1.3.1', '1.3.2'], 'the two versions the advisories name');
+  assert.deepEqual(ind(DOC, 'package-on-disk').versions, ['1.0.1'], 'the only version the report names');
+  assert.deepEqual(ind(DOC, 'dropped-program-hash').sha256, ['c0e6d8ad366d2998f6576911abeb9a8e5d5b203ec0d22f752702c4a622d2ebe5']);
   assert.deepEqual(ind(IW, 'package-on-disk').versions, ['1.3.1', '1.3.2']);
   for (const c of campaigns) for (const i of c.indicators) for (const h of i.sha256 ?? []) assert.match(h, /^[0-9a-f]{64}$/, `${c.id}/${i.id}`);
   const hashes = campaigns.flatMap((c) => c.indicators.flatMap((i) => i.sha256 ?? []));

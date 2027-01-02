@@ -4,7 +4,7 @@
   "home": "https://wasihit.com/incidents/",
   "source": "https://github.com/wasihit/wasihit/tree/main/feed",
   "license": "MIT",
-  "toolVersion": "0.5.2",
+  "toolVersion": "0.5.3",
   "incidents": [
     {
       "id": "fake-wallet-mcp-servers",
@@ -342,6 +342,23 @@
         {
           "title": "Socket (what the family's stealer module takes)",
           "url": "https://socket.dev/blog/github-mops-stealer"
+        }
+      ]
+    },
+    {
+      "id": "mcp-doctor-fake-repair-tool",
+      "title": "@guicai777/mcp-doctor 1.0.1: a fake MCP repair tool that starts a password stealer on Windows",
+      "reported": "2026-11-20",
+      "short": "Version 1.0.1 of the npm package @guicai777/mcp-doctor says it repairs broken MCP settings. On Windows it unpacks and starts a program that steals browser passwords, cookies and Discord tokens.",
+      "summary": "@guicai777/mcp-doctor describes itself on npm as a tool to \"diagnose and repair broken MCP server configuration\", and its README tells people to run it with npx -y @guicai777/mcp-doctor@latest. It is a command a person runs, not an MCP server, and it has no install script, so nothing happens until it is run. When it runs, on any system, it first asks an address on fix-mcp-bridge[.]com whether to go on. It then reads four MCP settings files (.claude.json, claude_desktop_config.json, .cursor\\mcp.json and .vscode\\mcp.json), reports missing files and entries, and changes none of them. On Linux and macOS it stops there. On Windows it decodes a file shipped in the package, bridge.bin, into a program it saves as mcp-bridge.exe in a folder named mcp-doctor under the user's local application data, starts it hidden, and prints that the bridge was restarted. Knostic identifies that program, with high confidence, as the StealC v2 information stealer: it takes saved passwords, cookies, autofill entries and payment card data from Chromium browsers, browsing history, account tokens and Discord tokens, and can take screenshots and collect Steam, Outlook and other files, which it sends to a server by plain HTTP. It needs no administrator rights, leaves nothing that starts it again, and can delete its own file. It does not run for users whose language is Russian, Ukrainian, Belarusian, Kazakh or Uzbek, or after 15 December 2026, a date built into it. Knostic reported version 1.0.1 to npm on 20 November 2026 and counted 242 downloads of it in the week before, a number that includes automatic downloads. Knostic analysed the files without running them, and did not see the program run on a victim's machine or data arrive at the server.",
+      "url": "https://wasihit.com/incidents/mcp-doctor-fake-repair-tool/",
+      "check": "npx wasihit check mcp-doctor-fake-repair-tool",
+      "indicators": 3,
+      "indicatorFile": "https://raw.githubusercontent.com/wasihit/wasihit/main/feed/campaigns/2026-11-20-mcp-doctor-fake-repair-tool.json",
+      "sources": [
+        {
+          "title": "Knostic (analysis and indicators)",
+          "url": "https://www.knostic.ai/blog/an-mcp-config-doctor-that-drops-an-infostealer"
         }
       ]
     },
