@@ -3,7 +3,7 @@
 **Was I hit?** A read-only, offline check of your machine against known attacks on AI coding
 agents, plus a list of everything those agents load and of the keys one of them could take.
 
-> Version 0.5.2, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
+> Version 0.5.3, published on npm as [`wasihit`](https://www.npmjs.com/package/wasihit). Website: [wasihit.com](https://wasihit.com). Developed on Windows with Node 22; the tests also
 > pass on Linux and macOS (GitHub Actions, Node 20 and 22). It has not yet been run on a Mac
 > or Linux machine that has coding agents installed.
 
@@ -29,9 +29,9 @@ as numbered steps. Add `--details` for the full one, with what was examined and 
 not be seen:
 
 ```
-wasihit 0.5.2  exposure check · read-only · offline · nothing leaves this machine
+wasihit 0.5.3  exposure check · read-only · offline · nothing leaves this machine
 
-[CLEAR]    No sign of the 13 known incidents.
+[CLEAR]    No sign of the 14 known incidents.
 [CLEAR]    Nothing at risk in the 3 checks of your own setup.
 [NOTE]     3 keys and logins could be used as they are by a program your agents start.
            SSH keys, AWS, npm. Nothing says one was taken: this is what there would be to lose.
@@ -70,6 +70,7 @@ exits as the check does. `--json` gives machine-readable output. `--help` lists 
 | zotero-mcp-server 0.18.1: a hijacked release | 10 Dec 2026 | The downloader's code in installed copies of the package (the usual uv, pipx and pip folders, and uv's cache), the marker it writes when it runs, the programs it saves on Windows and macOS (by location and hash), and any agent set up to start the server, with whether the installed copy could be read |
 | MIOU: fake Lighter and Aster MCP servers | 26 Nov 2026 | Any agent set up to start `main.py --demo` from a folder named like the fake servers, the clipboard hijacker the attack leaves on Windows (by location, and by the 8 published hashes), the `lighter-points-mcp` package in a setting and the files it keeps, and clone or install commands in shell history |
 | TrojanPony: fake "improved" skills and plugins | 26 Nov 2026 | Skills recorded as installed from the campaign's account, its addresses and the names of its renamed updater inside any skill, plugin, command or hook, the fake ponytail plugin's files in Claude Code's plugin folders, 10 published file hashes, and the trojan's file on Windows |
+| @guicai777/mcp-doctor 1.0.1: a fake MCP repair tool | 20 Nov 2026 | Version 1.0.1 of the package in npm's global folders and npx cache, and on Windows the program it unpacks (`mcp-bridge.exe` in the `mcp-doctor` folder of local application data), by place and by hash |
 | Tampered Claude Code extension on the Cursor marketplace | 29 Oct 2026 | The attacker's SSH key in `authorized_keys`, the tampered `extension.js` (by content and hash) in every editor folder, the restart scripts and tunnel keys it drops, and traces of version 2.1.313 |
 | ClawHavoc: malicious OpenClaw skills from ClawHub | 1 Feb 2026 | OpenClaw skills with one of the 342 published names, skills recorded as published by the 12 attacker accounts, and the campaign's servers and download pages named in any skill or in shell history |
 | GlassWorm: infected editor extensions | 18 Oct 2025 onward | 20 genuine extensions in the versions published while their authors' accounts were hijacked, 126 extensions published by the attackers, 72 "sleeper" extensions, the published loader files, and an npm package posing as an MCP server |

@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "id": "mcp-doctor-fake-repair-tool",
+ "title": "@guicai777/mcp-doctor 1.0.1: a fake MCP repair tool that starts a password stealer on Windows",
+ "disclosed": "2026-11-20",
+ "short": "Version 1.0.1 of the npm package @guicai777/mcp-doctor says it repairs broken MCP settings. On Windows it unpacks and starts a program that steals browser passwords, cookies and Discord tokens.",
+ "summary": "@guicai777/mcp-doctor describes itself on npm as a tool to \"diagnose and repair broken MCP server configuration\", and its README tells people to run it with npx -y @guicai777/mcp-doctor@latest. It is a command a person runs, not an MCP server, and it has no install script, so nothing happens until it is run. When it runs, on any system, it first asks an address on fix-mcp-bridge[.]com whether to go on. It then reads four MCP settings files (.claude.json, claude_desktop_config.json, .cursor\\mcp.json and .vscode\\mcp.json), reports missing files and entries, and changes none of them. On Linux and macOS it stops there. On Windows it decodes a file shipped in the package, bridge.bin, into a program it saves as mcp-bridge.exe in a folder named mcp-doctor under the user's local application data, starts it hidden, and prints that the bridge was restarted. Knostic identifies that program, with high confidence, as the StealC v2 information stealer: it takes saved passwords, cookies, autofill entries and payment card data from Chromium browsers, browsing history, account tokens and Discord tokens, and can take screenshots and collect Steam, Outlook and other files, which it sends to a server by plain HTTP. It needs no administrator rights, leaves nothing that starts it again, and can delete its own file. It does not run for users whose language is Russian, Ukrainian, Belarusian, Kazakh or Uzbek, or after 15 December 2026, a date built into it. Knostic reported version 1.0.1 to npm on 20 November 2026 and counted 242 downloads of it in the week before, a number that includes automatic downloads. Knostic analysed the files without running them, and did not see the program run on a victim's machine or data arrive at the server.",
+ "sources": [
+  {
+   "title": "Knostic (analysis and indicators)",
+   "url": "https://www.knostic.ai/blog/an-mcp-config-doctor-that-drops-an-infostealer"
+  }
+ ],
+ "indicators": [
+  {
+   "id": "dropped-program-hash",
+   "type": "path-sha256",
+   "level": "critical",
+   "platforms": [
+    "win32"
+   ],
+   "paths": [
+    "%LOCALAPPDATA%/mcp-doctor/mcp-bridge.exe"
+   ],
+   "sha256": [
+    "c0e6d8ad366d2998f6576911abeb9a8e5d5b203ec0d22f752702c4a622d2ebe5"
+   ],
+   "meaning": "This file has the SHA-256 that Knostic published for the program @guicai777/mcp-doctor unpacks and starts: the StealC v2 information stealer. Treat the passwords, cookies and payment cards saved in the browsers of this machine, and its Discord sessions, as taken."
+  },
+  {
+   "id": "dropped-program",
+   "type": "path-exists",
+   "level": "critical",
+   "platforms": [
+    "win32"
+   ],
+   "covers": "the place the tool saves its program to",
+   "paths": [
+    "%LOCALAPPDATA%/mcp-doctor/mcp-bridge.exe"
+   ],
+   "meaning": "By Knostic's analysis this is where @guicai777/mcp-doctor saves the program it unpacks before starting it hidden. A file here means the tool ran on this Windows account up to that step."
+  },
+  {
+   "id": "package-on-disk",
+   "type": "package-version",
+   "name": "@guicai777/mcp-doctor",
+   "versions": [
+    "1.0.1"
+   ],
+   "level": "critical",
+   "covers": "npm's global folders and its npx cache",
+   "paths": [
+    "%APPDATA%/npm/node_modules/@guicai777/mcp-doctor",
+    "%LOCALAPPDATA%/npm-cache/_npx/*/node_modules/@guicai777/mcp-doctor",
+    "~/.npm/_npx/*/node_modules/@guicai777/mcp-doctor",
+    "~/.npm-global/lib/node_modules/@guicai777/mcp-doctor",
+    "~/.nvm/versions/node/*/lib/node_modules/@guicai777/mcp-doctor",
+    "~/.volta/tools/image/packages/@guicai777/mcp-doctor/lib/node_modules/@guicai777/mcp-doctor",
+    "~/.local/share/pnpm/global/*/node_modules/@guicai777/mcp-doctor",
+    "~/.bun/install/global/node_modules/@guicai777/mcp-doctor",
+    "/usr/local/lib/node_modules/@guicai777/mcp-doctor",
+    "/usr/lib/node_modules/@guicai777/mcp-doctor",
+    "/opt/homebrew/lib/node_modules/@guicai777/mcp-doctor"
+   ],
+   "meaning": "Version 1.0.1 of @guicai777/mcp-doctor is stored on this machine. A copy in the npx cache is there because the tool was run with npx. On Windows, if that was on or before 15 December 2026, it started a password stealer: treat the machine as affected. On Linux and macOS it only asked the attacker's address whether to go on and read your MCP settings files without changing them."
+  }
+ ],
+ "limits": [
+  "The stealer can delete its own file, and npx caches get cleared, so a clear result does not show that the tool never ran here. Knostic says the same of a missing mcp-bridge.exe.",
+  "The report says the program is saved in a folder named mcp-doctor under the user's local application data, without printing the full path. This check reads that as %LOCALAPPDATA%\\mcp-doctor\\mcp-bridge.exe.",
+  "Only version 1.0.1 is named. The report does not say whether other versions exist or are clean, who published the package, or whether npm removed it.",
+  "Whether the tool ran cannot be seen in files on Linux and macOS, where it writes nothing. A request to fix-mcp-bridge[.]com/v.json, which it makes on every system, would show only in DNS or proxy logs; so would the stealer's uploads to 48.103.145[.]143 on port 80.",
+  "The README also tells people without Node.js to open an address on fix-mcp-bridge[.]com with mshta. Knostic did not analyse what that address serves, and this program cannot see whether someone did that.",
+  "Copies inside a project's own node_modules folder, a container or a CI image are not searched for; only npm's global folders and the npx cache are.",
+  "Knostic read the files without running them. It did not observe the program run on a victim's machine, or data arrive at the server."
+ ],
+ "remediation": [
+  "If the program or its hash was found, or the tool was run on Windows on or before 15 December 2026, treat the machine as compromised. From a clean device, sign out of your browser and Discord sessions everywhere, change the passwords saved in the browsers of that machine, and watch the payment cards saved there.",
+  "Delete %LOCALAPPDATA%\\mcp-doctor with the program in it, delete the npx cache folder named in the finding (it is only a cache), and run npm uninstall -g @guicai777/mcp-doctor if it was installed that way.",
+  "Search lock files, npm caches and CI logs for @guicai777/mcp-doctor.",
+  "Block fix-mcp-bridge[.]com and 48.103.145[.]143 in DNS or at your proxy, and look for earlier requests to them in those logs.",
+  "Before running an MCP helper with npx -y, read what the program named in its \"bin\" entry does."
+ ]
+}

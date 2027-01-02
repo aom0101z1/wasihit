@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Known attacks on AI coding agents | wasihit</title>
-<meta name="description" content="13 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
+<meta name="description" content="14 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
 <link rel="canonical" href="https://wasihit.com/incidents/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="wasihit">
 <meta property="og:title" content="Known attacks on AI coding agents | wasihit">
-<meta property="og:description" content="13 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
+<meta property="og:description" content="14 published incidents in which skills, editor extensions, MCP servers or packages were used against developers who run coding agents, and how to check a machine for each.">
 <meta property="og:url" content="https://wasihit.com/incidents/">
 <meta property="og:image" content="https://wasihit.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -78,6 +78,7 @@ footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font
 </head>
 <body>
 <svg class="defs" aria-hidden="true">
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.5v10L12 21.5 3.5 17V7z"/><path d="M3.5 7l8.5 4.5L20.5 7M12 11.5v10"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-2-2.4 2-2.3-2-2.3 2-2.4-2z"/><path d="M9.5 10.5v1M14.5 10.5v1"/></symbol>
 <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2.5V7M15 2.5V7"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4.5"/></symbol>
@@ -93,7 +94,7 @@ footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font
 </header>
 
 <article>
-<p class="kicker">13 incidents, newest first</p>
+<p class="kicker">14 incidents, newest first</p>
 <h1>Known attacks on AI coding agents</h1>
 <p class="summary">Incidents in which a skill, an editor extension, an MCP server or a package was used against the people who run coding agents. Each has a page that says what happened, how to check your own machine, and what to do if it was hit.</p>
 </article>
@@ -114,6 +115,7 @@ footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font
 <li><a href="zotero-mcp-server-hijacked-release/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>MCP server, reported 10 December 2026</span><b>zotero-mcp-server 0.18.1: a hijacked release that downloads malware</b><span class="what">Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs.</span></a></li>
 <li><a href="miou-fake-mcp-servers/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>MCP server, reported 26 November 2026</span><b>MIOU: fake Lighter and Aster MCP servers that start a stealer</b><span class="what">Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches.</span></a></li>
 <li><a href="trojanpony-fake-improved-skills/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-scroll"/></svg>Agent skill, reported 26 November 2026</span><b>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan</b><span class="what">Fake &quot;improved&quot; copies of popular agent skills and plugins, such as ponytail, that carry a renamed Notepad++ updater and a DLL that installs a Windows trojan.</span></a></li>
+<li><a href="mcp-doctor-fake-repair-tool/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Package, reported 20 November 2026</span><b>@guicai777/mcp-doctor 1.0.1: a fake MCP repair tool that starts a password stealer on Windows</b><span class="what">Version 1.0.1 of the npm package @guicai777/mcp-doctor says it repairs broken MCP settings. On Windows it unpacks and starts a program that steals browser passwords, cookies and Discord tokens.</span></a></li>
 <li><a href="cursor-claude-code-extension-backdoor/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-puzzle"/></svg>Editor extension, reported 29 October 2026</span><b>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)</b><span class="what">For about eleven hours Cursor's extension marketplace served a tampered Claude Code extension that planted an SSH key and opened a tunnel.</span></a></li>
 <li><a href="clawhavoc-clawhub-skills/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-scroll"/></svg>Agent skill, reported 1 February 2026</span><b>ClawHavoc: malicious OpenClaw skills from ClawHub</b><span class="what">Hundreds of OpenClaw skills on ClawHub that told users to install a password stealer as a &quot;prerequisite&quot;.</span></a></li>
 <li><a href="glassworm-editor-extensions/"><span class="when"><svg class="i" aria-hidden="true"><use href="#i-puzzle"/></svg>Editor extension, reported 18 October 2025</span><b>GlassWorm: infected editor extensions on Open VSX and the VS Code marketplace</b><span class="what">Hijacked and imitation editor extensions on Open VSX and the VS Code marketplace that steal developer tokens and spread.</span></a></li>

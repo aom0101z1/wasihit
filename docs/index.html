@@ -281,12 +281,12 @@ wasihit
 <p class="new"><span class="tag ok">New</span><a href="#recover">A recovery plan</a>: after a hit, which keys to change first and how to remove what was found.</p>
 </div>
 <!-- generated:hero (node scripts/build-site.mjs) -->
-<div class="shot" role="img" aria-label="A terminal window. The command npx wasihit is typed, and its short answer appears line by line: no sign of the 13 known incidents, nothing at risk in the checks of your own setup, and nothing to do next.">
+<div class="shot" role="img" aria-label="A terminal window. The command npx wasihit is typed, and its short answer appears line by line: no sign of the 14 known incidents, nothing at risk in the checks of your own setup, and nothing to do next.">
 <div class="bar"><span></span><span></span><span></span></div>
 <div class="out">
 <div class="ln"><b>$</b> <span class="typed">npx wasihit</span></div>
-<div class="ln dim">wasihit 0.5.2  exposure check · read-only · offline · nothing leaves this machine</div>
-<div class="ln wrap"><b class="ok">[CLEAR]</b>    No sign of the 13 known incidents.</div>
+<div class="ln dim">wasihit 0.5.3  exposure check · read-only · offline · nothing leaves this machine</div>
+<div class="ln wrap"><b class="ok">[CLEAR]</b>    No sign of the 14 known incidents.</div>
 <div class="ln wrap"><b class="ok">[CLEAR]</b>    Nothing at risk in the 3 checks of your own setup.</div>
 <div class="ln gap">What to do next</div>
 <div class="ln ok wrap">  Nothing. Run &quot;wasihit&quot; again when a new attack is reported.</div>
@@ -364,9 +364,9 @@ wasihit
 <li><svg class="i xl" aria-hidden="true"><use href="#i-enter"/></svg><div><h3>Type the command, press Enter</h3><p>Type <code>npx wasihit</code>. The first time, npx asks whether it may download wasihit: answer <code>y</code>. If npx is not found, install Node.js 20 or later from <a href="https://nodejs.org/">nodejs.org</a> and try again.</p></div></li>
 <li><svg class="i xl" aria-hidden="true"><use href="#i-clear"/></svg><div><h3>Read the result</h3><p>It takes a few seconds. The answer is short: what was found, each line starting with a word in colour, and then what to do next. With no attack found, it looks like this:</p></div></li>
 </ol>
-<pre class="term"><span class="dim">wasihit 0.5.2  exposure check · read-only · offline · nothing leaves this machine</span>
+<pre class="term"><span class="dim">wasihit 0.5.3  exposure check · read-only · offline · nothing leaves this machine</span>
 
-<span class="ok">[CLEAR]</span>    <b>No sign of the 13 known incidents.</b>
+<span class="ok">[CLEAR]</span>    <b>No sign of the 14 known incidents.</b>
 <span class="ok">[CLEAR]</span>    <b>Nothing at risk in the 3 checks of your own setup.</b>
 <span class="info">[NOTE]</span>     <b>3 keys and logins could be used as they are by a program your agents start.</b>
            SSH keys, AWS, npm. Nothing says one was taken: this is what there would be to lose.
@@ -398,6 +398,7 @@ wasihit
 <a class="card" href="incidents/zotero-mcp-server-hijacked-release/"><span class="when"><svg class="i l" aria-hidden="true"><use href="#i-plug"/></svg><span><b>MCP server</b>Reported 10 December 2026</span></span><h3>zotero-mcp-server 0.18.1: a hijacked release that downloads malware</h3><p>Version 0.18.1 of zotero-mcp-server, an MCP server for Zotero libraries, was published from its maintainer's hijacked account and downloads a program the first time it runs.</p></a>
 <a class="card" href="incidents/miou-fake-mcp-servers/"><span class="when"><svg class="i l" aria-hidden="true"><use href="#i-plug"/></svg><span><b>MCP server</b>Reported 26 November 2026</span></span><h3>MIOU: fake Lighter and Aster MCP servers that start a stealer</h3><p>Fake MCP servers for the Lighter and Aster exchanges on GitHub. Once pasted into an agent's settings, they start a password and wallet stealer on Windows every time the agent launches.</p></a>
 <a class="card" href="incidents/trojanpony-fake-improved-skills/"><span class="when"><svg class="i l" aria-hidden="true"><use href="#i-scroll"/></svg><span><b>Agent skill</b>Reported 26 November 2026</span></span><h3>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan</h3><p>Fake &quot;improved&quot; copies of popular agent skills and plugins, such as ponytail, that carry a renamed Notepad++ updater and a DLL that installs a Windows trojan.</p></a>
+<a class="card" href="incidents/mcp-doctor-fake-repair-tool/"><span class="when"><svg class="i l" aria-hidden="true"><use href="#i-box"/></svg><span><b>Package</b>Reported 20 November 2026</span></span><h3>@guicai777/mcp-doctor 1.0.1: a fake MCP repair tool that starts a password stealer on Windows</h3><p>Version 1.0.1 of the npm package @guicai777/mcp-doctor says it repairs broken MCP settings. On Windows it unpacks and starts a program that steals browser passwords, cookies and Discord tokens.</p></a>
 <a class="card" href="incidents/cursor-claude-code-extension-backdoor/"><span class="when"><svg class="i l" aria-hidden="true"><use href="#i-puzzle"/></svg><span><b>Editor extension</b>Reported 29 October 2026</span></span><h3>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)</h3><p>For about eleven hours Cursor's extension marketplace served a tampered Claude Code extension that planted an SSH key and opened a tunnel.</p></a>
 <a class="card" href="incidents/clawhavoc-clawhub-skills/"><span class="when"><svg class="i l" aria-hidden="true"><use href="#i-scroll"/></svg><span><b>Agent skill</b>Reported 1 February 2026</span></span><h3>ClawHavoc: malicious OpenClaw skills from ClawHub</h3><p>Hundreds of OpenClaw skills on ClawHub that told users to install a password stealer as a &quot;prerequisite&quot;.</p></a>
 <a class="card" href="incidents/glassworm-editor-extensions/"><span class="when"><svg class="i l" aria-hidden="true"><use href="#i-puzzle"/></svg><span><b>Editor extension</b>Reported 18 October 2025</span></span><h3>GlassWorm: infected editor extensions on Open VSX and the VS Code marketplace</h3><p>Hijacked and imitation editor extensions on Open VSX and the VS Code marketplace that steal developer tokens and spread.</p></a>

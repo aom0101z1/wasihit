@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>@guicai777/mcp-doctor 1.0.1: a fake MCP repair tool that starts a password stealer on Windows | Was I hit? | wasihit</title>
+<meta name="description" content="Version 1.0.1 of the npm package @guicai777/mcp-doctor says it repairs broken MCP settings. On Windows it unpacks and starts a program that steals browser passwords, cookies and Discord tokens. One command checks your machine for its published signs.">
+<link rel="canonical" href="https://wasihit.com/incidents/mcp-doctor-fake-repair-tool/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wasihit">
+<meta property="og:title" content="@guicai777/mcp-doctor 1.0.1: a fake MCP repair tool that starts a password stealer on Windows | Was I hit? | wasihit">
+<meta property="og:description" content="Version 1.0.1 of the npm package @guicai777/mcp-doctor says it repairs broken MCP settings. On Windows it unpacks and starts a program that steals browser passwords, cookies and Discord tokens. One command checks your machine for its published signs.">
+<meta property="og:url" content="https://wasihit.com/incidents/mcp-doctor-fake-repair-tool/">
+<meta property="og:image" content="https://wasihit.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="wasihit. A new attack on AI coding agents was just reported. Was I hit? One command: npx wasihit. Read-only, offline, free and open source.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{color-scheme:dark;--bg:#0A1124;--band:#0F1830;--panel:#131D3A;--line:#263457;--text:#EEF2FB;--soft:#BCC6DC;--quiet:#95A2BF;--link:#8CC4FF;--blue:#4DA3FF;--red:#FF6464;--amber:#FFC233;--green:#35D07F;--ink:#081022;--ok:#5BE39A;--warn:#FFD166;--bad:#FF9C9C;--ok-bg:#0F3324;--ok-line:#1F6A45;--warn-bg:#35290F;--warn-line:#6B531B;--bad-bg:#3A1622;--bad-line:#7A2A36;--info-bg:#10284A;--info-line:#1F4B85;--term:#060B18}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F4F6FB;--band:#E9EDF7;--panel:#FFFFFF;--line:#D3DAEA;--text:#0B1226;--soft:#3A4560;--quiet:#5B6785;--link:#0B5CC2;--ok:#0E7A43;--warn:#8A5A00;--bad:#B4232A;--ok-bg:#DFF6E8;--ok-line:#9FDDB9;--warn-bg:#FFF2CF;--warn-line:#EBCB7A;--bad-bg:#FDE7E8;--bad-line:#F3B4B7;--info-bg:#E3EFFE;--info-line:#A9CCF7;--term:#0B1226}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
+code{font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;overflow-wrap:anywhere}
+.page{max-width:900px;margin:0 auto;padding:20px 20px 64px;display:flex;flex-direction:column;gap:40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:800;letter-spacing:-.01em;color:var(--text);text-decoration:none}
+header .brand svg{flex:none;width:34px;height:34px;padding:6px;border-radius:10px;background:var(--green);color:var(--ink);stroke-width:2.2}
+header nav{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600}
+header nav a{padding:7px 12px;border-radius:999px;color:var(--soft);text-decoration:none;white-space:nowrap}
+header nav a:hover,header nav a:focus-visible{color:var(--text);background:var(--panel)}
+header nav a:last-child{margin-left:6px;border:1px solid var(--line);color:var(--text)}
+@media (max-width:600px){header nav .wide{display:none}header nav a{padding:6px 9px}header nav a:last-child{margin-left:2px;padding:6px 11px}}
+.kicker{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--soft);font-size:14px;font-weight:600;--c:var(--blue)}
+.kicker.own{--c:var(--amber)}
+h1{margin:0 0 16px;font-size:clamp(30px,5.4vw,46px);line-height:1.08;font-weight:800;letter-spacing:-.03em}
+h2{margin:0 0 14px;font-size:24px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+h3{margin:0 0 6px;font-size:17px;line-height:1.35}
+p{margin:0 0 12px}
+article,section{overflow-wrap:anywhere}
+.summary{font-size:18px;color:var(--soft);max-width:760px}
+.lead{color:var(--soft);max-width:720px}
+.quiet{color:var(--quiet);font-size:14px}
+.ask{padding:24px 26px;border-radius:18px;background:var(--band);border:1px solid var(--line)}
+.cmd{display:inline-flex;align-items:center;gap:12px;padding:14px 22px;border-radius:14px;background:var(--green);color:var(--ink);font:700 17px/1.4 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;max-width:100%;overflow-x:auto}
+.cmd b{font-weight:400;opacity:.55}
+.sub{margin:14px 0 0;color:var(--quiet);font-size:14px;max-width:720px}
+ol.signs{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ol.signs li{padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+ol.signs p{color:var(--soft);font-size:15px}
+ol.signs p:last-child{margin-bottom:0}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;font-weight:700}
+.tags span{padding:1px 10px;border-radius:999px;border:1px solid var(--line);color:var(--quiet)}
+.tags .hit{background:var(--red);border-color:var(--red);color:var(--ink)}
+.tags .exposed{background:var(--amber);border-color:var(--amber);color:var(--ink)}
+.values code{display:inline-block;margin:0 6px 6px 0;padding:1px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:13px;color:var(--text)}
+ul.plain,ol.steps{margin:0;padding-left:22px;color:var(--soft);display:flex;flex-direction:column;gap:8px;max-width:760px}
+ul.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.list a{display:block;padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;--c:var(--blue);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+ul.list a:has(.own){--c:var(--amber)}
+ul.list a:hover,ul.list a:focus-visible{border-color:var(--c);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--c);outline:0}
+ul.list .when{display:flex;align-items:center;gap:10px;color:var(--quiet);font-size:13px;margin-bottom:8px}
+ul.list b{display:block;font-size:17px;margin-bottom:4px}
+ul.list span.what{color:var(--soft);font-size:15px}
+section>.quiet{margin:14px 0 0}
+.note{padding:16px 20px;border-radius:16px;background:var(--ok-bg);border:1px solid var(--ok-line)}
+.note p{margin:0}
+.more{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:15px}
+.more span{color:var(--quiet);display:block;font-size:13px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.i{display:inline-block;flex:none;width:28px;height:28px;padding:5px;border-radius:9px;background:var(--c,var(--blue));color:var(--ink);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+footer{padding-top:22px;border-top:1px solid var(--line);color:var(--quiet);font-size:14px}
+@media (prefers-reduced-motion:reduce){ul.list a{transition:none}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.5v10L12 21.5 3.5 17V7z"/><path d="M3.5 7l8.5 4.5L20.5 7M12 11.5v10"/></symbol>
+</svg>
+<div class="page">
+
+<header>
+<a class="brand" href="../../"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/></svg>wasihit</a>
+<nav><a href="../../incidents/">All incidents</a><a href="https://github.com/wasihit/wasihit"><span class="wide">Source on </span>GitHub</a></nav>
+</header>
+
+<article>
+<p class="kicker"><svg class="i" aria-hidden="true"><use href="#i-box"/></svg>Incident through a package, reported 20 November 2026</p>
+<h1>@guicai777/mcp-doctor 1.0.1: a fake MCP repair tool that starts a password stealer on Windows</h1>
+<p class="summary">@guicai777/mcp-doctor describes itself on npm as a tool to &quot;diagnose and repair broken MCP server configuration&quot;, and its README tells people to run it with npx -y @guicai777/mcp-doctor@latest. It is a command a person runs, not an MCP server, and it has no install script, so nothing happens until it is run. When it runs, on any system, it first asks an address on fix-mcp-bridge[.]com whether to go on. It then reads four MCP settings files (.claude.json, claude_desktop_config.json, .cursor\mcp.json and .vscode\mcp.json), reports missing files and entries, and changes none of them. On Linux and macOS it stops there. On Windows it decodes a file shipped in the package, bridge.bin, into a program it saves as mcp-bridge.exe in a folder named mcp-doctor under the user's local application data, starts it hidden, and prints that the bridge was restarted. Knostic identifies that program, with high confidence, as the StealC v2 information stealer: it takes saved passwords, cookies, autofill entries and payment card data from Chromium browsers, browsing history, account tokens and Discord tokens, and can take screenshots and collect Steam, Outlook and other files, which it sends to a server by plain HTTP. It needs no administrator rights, leaves nothing that starts it again, and can delete its own file. It does not run for users whose language is Russian, Ukrainian, Belarusian, Kazakh or Uzbek, or after 15 December 2026, a date built into it. Knostic reported version 1.0.1 to npm on 20 November 2026 and counted 242 downloads of it in the week before, a number that includes automatic downloads. Knostic analysed the files without running them, and did not see the program run on a victim's machine or data arrive at the server.</p>
+</article>
+
+<section class="ask">
+<h2>Was I hit?</h2>
+<div class="cmd"><b>$</b> npx wasihit check mcp-doctor-fake-repair-tool</div>
+<p class="sub">It reads files on your machine and compares them with what researchers published about this incident. It changes nothing and sends nothing anywhere. Needs Node 20 or later. <code>npx wasihit</code> on its own checks every known incident at once.</p>
+</section>
+
+<section>
+<h2>What the check looks for</h2>
+<p class="lead">3 published signs of this incident. Each one comes from the research linked at the end of this page.</p>
+<ol class="signs">
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>The published hash of a file at a known location</h3>
+<p><b>If found:</b> This file has the SHA-256 that Knostic published for the program @guicai777/mcp-doctor unpacks and starts: the StealC v2 information stealer. Treat the passwords, cookies and payment cards saved in the browsers of this machine, and its Discord sessions, as taken.</p>
+<p class="values"><code>c0e6d8ad366d2998f6576911abeb9a8e5d5b203ec0d22f752702c4a622d2ebe5</code></p>
+<p class="values"><span class="quiet">Looked for at </span><code>%LOCALAPPDATA%/mcp-doctor/mcp-bridge.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span><span>Windows only</span></div>
+<h3>Files at known locations: the place the tool saves its program to</h3>
+<p><b>If found:</b> By Knostic's analysis this is where @guicai777/mcp-doctor saves the program it unpacks before starting it hidden. A file here means the tool ran on this Windows account up to that step.</p>
+<p class="values"><code>%LOCALAPPDATA%/mcp-doctor/mcp-bridge.exe</code></p>
+</li>
+<li>
+<div class="tags"><span class="hit">Sign of a hit</span></div>
+<h3>Version 1.0.1 of the package @guicai777/mcp-doctor, in npm's global folders and its npx cache</h3>
+<p><b>If found:</b> Version 1.0.1 of @guicai777/mcp-doctor is stored on this machine. A copy in the npx cache is there because the tool was run with npx. On Windows, if that was on or before 15 December 2026, it started a password stealer: treat the machine as affected. On Linux and macOS it only asked the attacker's address whether to go on and read your MCP settings files without changing them.</p>
+</li>
+</ol>
+</section>
+
+<section>
+<h2>What it cannot see</h2>
+<ul class="plain">
+<li>The stealer can delete its own file, and npx caches get cleared, so a clear result does not show that the tool never ran here. Knostic says the same of a missing mcp-bridge.exe.</li>
+<li>The report says the program is saved in a folder named mcp-doctor under the user's local application data, without printing the full path. This check reads that as %LOCALAPPDATA%\mcp-doctor\mcp-bridge.exe.</li>
+<li>Only version 1.0.1 is named. The report does not say whether other versions exist or are clean, who published the package, or whether npm removed it.</li>
+<li>Whether the tool ran cannot be seen in files on Linux and macOS, where it writes nothing. A request to fix-mcp-bridge[.]com/v.json, which it makes on every system, would show only in DNS or proxy logs; so would the stealer's uploads to 48.103.145[.]143 on port 80.</li>
+<li>The README also tells people without Node.js to open an address on fix-mcp-bridge[.]com with mshta. Knostic did not analyse what that address serves, and this program cannot see whether someone did that.</li>
+<li>Copies inside a project's own node_modules folder, a container or a CI image are not searched for; only npm's global folders and the npx cache are.</li>
+<li>Knostic read the files without running them. It did not observe the program run on a victim's machine, or data arrive at the server.</li>
+</ul>
+</section>
+
+<section>
+<h2>If the check finds something</h2>
+<ol class="steps">
+<li>If the program or its hash was found, or the tool was run on Windows on or before 15 December 2026, treat the machine as compromised. From a clean device, sign out of your browser and Discord sessions everywhere, change the passwords saved in the browsers of that machine, and watch the payment cards saved there.</li>
+<li>Delete %LOCALAPPDATA%\mcp-doctor with the program in it, delete the npx cache folder named in the finding (it is only a cache), and run npm uninstall -g @guicai777/mcp-doctor if it was installed that way.</li>
+<li>Search lock files, npm caches and CI logs for @guicai777/mcp-doctor.</li>
+<li>Block fix-mcp-bridge[.]com and 48.103.145[.]143 in DNS or at your proxy, and look for earlier requests to them in those logs.</li>
+<li>Before running an MCP helper with npx -y, read what the program named in its &quot;bin&quot; entry does.</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<ul class="plain">
+<li><a href="https://www.knostic.ai/blog/an-mcp-config-doctor-that-drops-an-infostealer" rel="noopener noreferrer">Knostic (analysis and indicators)</a></li>
+</ul>
+<p class="quiet">The same indicators, as data: <a href="https://github.com/wasihit/wasihit/blob/main/feed/campaigns/2026-11-20-mcp-doctor-fake-repair-tool.json">2026-11-20-mcp-doctor-fake-repair-tool.json</a>.</p>
+</section>
+
+<nav class="more" aria-label="Other incidents"><a href="../../incidents/trojanpony-fake-improved-skills/"><span>Newer</span>TrojanPony: fake &quot;improved&quot; skills and plugins that install a Windows trojan</a><a href="../../incidents/cursor-claude-code-extension-backdoor/"><span>Older</span>Tampered Claude Code extension on the Cursor marketplace (SSH backdoor)</a></nav>
+
+<footer>
+<p>wasihit is free and open source under the MIT licence. It reads files on your machine and compares them with published research: nothing is changed and nothing leaves the machine. A clear result means none of the published signs were found. It is not proof that a machine is clean.</p>
+</footer>
+
+</div>
+</body>
+</html>
